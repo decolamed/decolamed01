@@ -26,7 +26,10 @@ export type TipoHistoricoAdmin =
   // sobreviver), então quem grava precisa deixar nome e e-mail em `detalhes`
   // — senão fica um registro dizendo que alguém excluiu alguém.
   | "usuario_excluido"
-  | "email_alterado";
+  | "email_alterado"
+  // Prazo de acesso estendido pelo administrador (guarda o vencimento de antes
+  // e o de depois em `detalhes`).
+  | "acesso_estendido";
 
 /**
  * Grava uma linha de auditoria. Nunca deve derrubar a ação principal caso

@@ -23,7 +23,8 @@ import {
   atualizarPerfilDoUsuario,
   gerarCronogramaDoAluno,
   salvarDiaDaRota,
-  restaurarDiaDaRota
+  restaurarDiaDaRota,
+  estenderAcessoDoAluno
 } from "./actions";
 import { reenviarConvite, reenviarSenha } from "../actions";
 import type { Matricula, Pagamento, HistoricoAdmin, Profile, AlunoMissao } from "@/types/database";
@@ -71,7 +72,8 @@ const EVENTO_LABEL: Record<string, string> = {
   usuario_rebaixado_parceiro: "Permissão de parceiro removida",
   professor_criado_manual: "Cadastrado manualmente como professor",
   usuario_promovido_professor: "Promovido a professor",
-  usuario_rebaixado_professor: "Permissão de professor removida"
+  usuario_rebaixado_professor: "Permissão de professor removida",
+  acesso_estendido: "Prazo de acesso estendido"
 };
 
 function StatusBadge({ ativo }: { ativo: boolean }) {
@@ -355,6 +357,34 @@ export default async function AdminDetalhesUsuarioPage({
           <p className="mt-1 font-semibold text-navy-dark">
             {matriculaAtual?.acesso_expira_em ? formatarData(matriculaAtual.acesso_expira_em) : "Sem vencimento"}
           </p>
+          {matriculaAtual?.status === "ativa" && matriculaAtual.acesso_expira_em && (
+            <form action={estenderAcessoDoAluno.bind(null, params.id)} className="mt-3 space-y-2">
+              <div className="flex gap-2">
+                <input
+                  type="number"
+                  name="meses"
+                  min={1}
+                  max={24}
+                  placeholder="Meses"
+                  aria-label="Meses a somar"
+                  className="w-24 rounded-lg border p-2 text-sm"
+                />
+                <input
+                  type="date"
+                  name="novaData"
+                  aria-label="Ou nova data de vencimento"
+                  className="min-w-0 flex-1 rounded-lg border p-2 text-sm"
+                />
+              </div>
+              <p className="text-xs text-navy-dark/60">Preencha os meses a somar OU a nova data de vencimento.</p>
+              <SubmitButton
+                pendingText="Estendendo..."
+                className="w-full rounded-lg border-2 border-navy px-3 py-2 text-sm font-semibold text-navy hover:bg-navy hover:text-white"
+              >
+                ⏱️ Estender acesso
+              </SubmitButton>
+            </form>
+          )}
         </div>
 
         <div className="rounded-2xl bg-white p-6 shadow">

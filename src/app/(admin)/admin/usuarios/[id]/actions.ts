@@ -9,6 +9,7 @@ import { z } from "zod";
 import { salvarBriefingDoAluno } from "@/lib/briefing/salvar-briefing";
 import type { AlunoMissaoTipo } from "@/types/database";
 import { lerItensDoFormulario } from "@/lib/trilha/itens-do-mentor";
+import { dataISO, hojeISO, instanteNoFuso, somarMeses, FIM_DO_DIA } from "@/lib/site/data";
 
 // Cronograma individual de um aluno específico (aluno_missoes) — não mexe
 // em trilha_dias (o cronograma geral, compartilhado por todo mundo sem
@@ -365,4 +366,102 @@ export async function gerarCronogramaDoAluno(alunoId: string, formData: FormData
     `${destino}?sucesso=` +
       encodeURIComponent("Briefing salvo e cronograma gerado — já está disponível para o aluno.")
   );
+}
+
+
+// ----------------------------------------------------------------------------
+// Estender o acesso de um aluno
+// ----------------------------------------------------------------------------
+
+const estenderAcessoSchema = z.object({
+  meses: z.coerce.number().int().min(1, "Informe de 1 a 24 meses.").max(24, "Informe de 1 a 24 meses.").optional(),
+  novaData: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida.").optional()
+});
+
+/**
+ * Empurra `matriculas.acesso_expira_em` da matrícula atual do aluno.
+ *
+ * - Por meses: soma ao vencimento atual se ele ainda vale; se já venceu,
+ *   conta a partir de hoje (senão "+2 meses" de um acesso vencido em agosto
+ *   continuaria vencido).
+ * - Por data: define o novo último dia de acesso — precisa ser depois do
+ *   vencimento atual, para a ação nunca ENCURTAR o acesso sem querer.
+ * - Matrícula sem vencimento já é ilimitada: nada a estender.
+ * - Só matrícula ativa: estender prazo não deve reativar, por tabela, uma
+ *   matrícula bloqueada/cancelada/pendente.
+ *
+ * O vencimento vale até o fim do dia, no fuso da plataforma (mesma regra de
+ * `criarAlunoManual`).
+ */
+export async function estenderAcessoDoAluno(alunoId: string, formData: FormData) {
+  const admin = await requireAdmin();
+  const supabase = createAdminClient();
+  const voltar = `/admin/usuarios/${alunoId}`;
+  const falhar = (mensagem: string): never =>
+    redirect(`${voltar}?erro=${encodeURIComponent(mensagem)}`);
+
+  const parsed = estenderAcessoSchema.safeParse({
+    meses: formData.get("meses") || undefined,
+    novaData: formData.get("novaData") || undefined
+  });
+  if (!parsed.success) falhar(parsed.error.errors[0]?.message ?? "Dados inválidos.");
+  const { meses, novaData } = parsed.data!;
+  if (!meses && !novaData) falhar("Informe quantos meses somar ou a nova data de vencimento.");
+
+  const { data: matricula, error } = await supabase
+    .from("matriculas")
+    .select("id, status, acesso_expira_em")
+    .eq("aluno_id", alunoId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (error) {
+    console.error("Falha ao buscar a matrícula para estender o acesso:", alunoId, error.message);
+    falhar("Não foi possível carregar a matrícula deste aluno.");
+  }
+  if (!matricula) falhar("Este aluno não tem matrícula.");
+  if (matricula!.status !== "ativa") {
+    falhar("A matrícula não está ativa. Ative a matrícula antes de estender o prazo.");
+  }
+  if (!matricula!.acesso_expira_em) falhar("Esta matrícula já não tem vencimento (acesso ilimitado).");
+
+  const vencimentoAtual = new Date(matricula!.acesso_expira_em as string);
+  const hoje = hojeISO();
+  const diaAtual = dataISO(vencimentoAtual);
+
+  let diaNovo: string;
+  if (novaData) {
+    if (novaData <= diaAtual) falhar("A nova data precisa ser depois do vencimento atual.");
+    diaNovo = novaData;
+  } else {
+    const base = diaAtual >= hoje ? diaAtual : hoje;
+    diaNovo = somarMeses(base, meses!);
+  }
+  const novoVencimento = instanteNoFuso(diaNovo, FIM_DO_DIA).toISOString();
+
+  const { error: erroUpdate } = await supabase
+    .from("matriculas")
+    .update({ acesso_expira_em: novoVencimento, updated_at: new Date().toISOString() })
+    .eq("id", matricula!.id);
+
+  if (erroUpdate) {
+    console.error("Falha ao estender o acesso:", alunoId, erroUpdate.message);
+    falhar("Não foi possível estender o acesso.");
+  }
+
+  await registrarHistoricoAdmin(supabase, {
+    tipo: "acesso_estendido",
+    usuarioAlvoId: alunoId,
+    adminId: admin.id,
+    detalhes: {
+      vencimento_anterior: matricula!.acesso_expira_em,
+      vencimento_novo: novoVencimento,
+      ...(meses && !novaData ? { meses } : {})
+    }
+  });
+
+  revalidatePath(voltar);
+  const [a, m, d] = diaNovo.split("-");
+  redirect(`${voltar}?sucesso=${encodeURIComponent(`Acesso estendido até ${d}/${m}/${a}.`)}`);
 }

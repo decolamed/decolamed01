@@ -96,6 +96,17 @@ export function somarDias(dataIso: string, dias: number): string {
   return base.toISOString().slice(0, 10);
 }
 
+// Soma meses a uma data YYYY-MM-DD, mantendo o dia do mês quando ele existe
+// no mês de destino e usando o último dia dele quando não (31/01 + 1 mês =
+// 28/02, não 03/03). Também ao meio-dia UTC, pelo mesmo motivo de `somarDias`.
+export function somarMeses(dataIso: string, meses: number): string {
+  const [ano, mes, dia] = dataIso.split("-").map(Number);
+  const alvo = new Date(Date.UTC(ano, mes - 1 + meses, 1, 12));
+  const ultimoDia = new Date(Date.UTC(alvo.getUTCFullYear(), alvo.getUTCMonth() + 1, 0, 12)).getUTCDate();
+  alvo.setUTCDate(Math.min(dia, ultimoDia));
+  return alvo.toISOString().slice(0, 10);
+}
+
 // Diferença em dias inteiros entre duas datas YYYY-MM-DD (b − a).
 export function diffDias(a: string, b: string): number {
   const inicio = new Date(a + "T12:00:00Z").getTime();
