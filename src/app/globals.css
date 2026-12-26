@@ -37,7 +37,33 @@ body {
 }
 
 .dm-splash {
-  animation: dm-splash-out 400ms ease 900ms forwards;
+  animation: dm-splash-out 400ms ease 700ms forwards;
+}
+
+/* Antes da hidratação, quando ainda não sabemos qual abertura será. Os 2,5 s
+   são a rede de segurança descrita acima: em condições normais o React troca a
+   classe muito antes. */
+.dm-splash-espera {
+  animation: dm-splash-out 400ms ease 2500ms forwards;
+}
+
+/* Durante a abertura completa (2,6 s), a rede de segurança dá mais folga. */
+.dm-splash-voo {
+  animation: dm-splash-out 400ms ease 5000ms forwards;
+}
+
+@keyframes dm-splash-marca {
+  from {
+    opacity: 0;
+  }
+}
+
+.dm-splash-marca {
+  animation: dm-splash-marca 200ms ease 900ms backwards;
+}
+
+.dm-splash-saindo {
+  animation: dm-splash-out 220ms ease forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -46,5 +72,68 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Animações das telas do voo (src/components/aluno/voo). Ficam aqui, e não num
+   CSS module, porque os nomes são usados em estilos inline. */
+@keyframes voo-pop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.08);
+  }
+}
+
+@keyframes voo-carimbo {
+  from {
+    transform: rotate(8deg) scale(3);
+    opacity: 0;
+  }
+  70% {
+    transform: rotate(-5deg) scale(0.92);
+    opacity: 1;
+  }
+}
+
+@keyframes voo-cai {
+  from {
+    transform: translateY(-110vh) rotate(0);
+  }
+}
+
+@keyframes voo-boia {
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes voo-gira {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes voo-brilho {
+  0%,
+  100% {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+  50% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes voo-prova {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px rgba(255, 201, 77, 0.35), 0 0 12px rgba(255, 180, 50, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(255, 201, 77, 0.22), 0 0 26px rgba(255, 180, 50, 0.9);
   }
 }

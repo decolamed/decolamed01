@@ -16,14 +16,18 @@ import { marcarNotificacaoLida } from "./notificacoes-actions";
 import { salvarBriefingApp } from "./briefing/actions";
 import { salvarProgressoVideo, alternarConclusaoItem } from "./progresso-actions";
 import { OnboardingCarousel } from "@/components/onboarding/onboarding-carousel";
-import { dataISO, hojeISO, somarDias, dataBR, nomeDoDiaDaSemana, dataDoDiaTrilha } from "@/lib/site/data";
-import { chaveAula, chaveDeAula, chaveItemTrilha, chaveDeItemTrilha, itensQueContam, youtubeVideoId } from "@/lib/trilha/progresso";
-import { tituloDaProva } from "@/lib/trilha/rota";
+import { dataISO, hojeISO, somarDias, dataBR, nomeDoDiaDaSemana, dataDoDiaTrilha, diaDaSemana, diffDias } from "@/lib/site/data";
+import { chaveAula, chaveDeAula, chaveItemTrilha, chaveDeItemTrilha, youtubeVideoId } from "@/lib/trilha/progresso";
 import { chaveSessaoExtra, chaveSessaoMissao, chaveSessaoTrilha } from "@/lib/trilha/sessao-questoes";
 import { disponivelParaAluno } from "@/lib/site/avaliacoes";
 import { escreverSentimentos } from "@/lib/site/sentimentos";
 import { codigoDaQuestao } from "@/lib/site/questao-identidade";
 import { mesmaMateria, materiaCanonica, chaveMateria } from "@/lib/site/materia-canonica";
+import { montarDiasDoVoo, rotaConcluida, rotaTemDatas, semanasConcluidas, paginasDaSemana, diasDeMissao, type DiaDoVoo } from "@/lib/trilha/calendario-voo";
+import { CronogramaVoo } from "@/components/aluno/voo/cronograma-voo";
+import { Carimbo, CartaoDaProva, ListaDePassos, VeuVerde } from "@/components/aluno/voo/cartao-do-dia";
+import { CartaoASeguir, CartaoSequencia } from "@/components/aluno/voo/hoje-voo";
+import { FestaDaRota, FestaDaSemana } from "@/components/aluno/voo/festas";
 import styles from "./decola-app.module.css";
 import type {
   Questao,
@@ -184,6 +188,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
   // pra não chamar setState num componente já desmontado.
   timerAviso: ReturnType<typeof setTimeout> | null = null;
   timerNota: ReturnType<typeof setTimeout> | null = null;
+  timerFesta: ReturnType<typeof setTimeout> | null = null;
   state: any = {
     theme: null,
     // Em que tela o app abre.
@@ -288,10 +293,10 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
     calMonth: 0,
     calSel: null,
     aviso: null as string | null,
-    // A trilha é contínua: o que já passou continua na tela, marcado como
-    // concluído, para o aluno poder revisitar e reassistir. Começar recolhido
-    // dava a impressão de que os dias cumpridos sumiam do cronograma.
-    mostrarDiasAnteriores: true,
+    // Comemoração da rota na tela (semana completa ou cronograma completo).
+    // Ver conferirComemoracoes().
+    festa: null as null | { tipo: "semana"; chave: string } | { tipo: "rota" },
+    vezDoCronograma: 0,
     // Feedback visual do salvamento das anotações: "Salvando..." enquanto o
     // aluno digita, "Salvo ✓" logo depois. O salvamento sempre foi
     // automático, mas nada indicava isso na tela.
@@ -401,6 +406,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
       this.setState({ podeInstalarPWA: false, pwaInstalada: true, mostrarInstrucoesPWA: false });
     };
     window.addEventListener("appinstalled", this._installed);
+    this.conferirComemoracoes();
   }
   // O player é objeto imperativo: quem o mantém em dia com o state é esta
   // sincronização, e não o render. Ela é idempotente, então rodar a cada
@@ -408,6 +414,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
   // precisar ser recriado.
   componentDidUpdate() {
     this.sincronizarPlayerYoutube();
+    this.conferirComemoracoes();
   }
   componentWillUnmount() {
     window.removeEventListener("resize", this._r);
@@ -417,6 +424,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
     window.removeEventListener("appinstalled", this._installed);
     if (this.timerAviso) clearTimeout(this.timerAviso);
     if (this.timerNota) clearTimeout(this.timerNota);
+    if (this.timerFesta) clearTimeout(this.timerFesta);
     this.destruirPlayerYoutube();
   }
   // Chamado pelo botão "Instalar aplicativo" do tutorial. Se o navegador
@@ -1246,8 +1254,9 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
         id: "trilha-" + i,
         ic: this.iconeMissao(item.tipo),
         t: item.titulo,
-        d: dia!.titulo,
+        d: this.detalheDoItem(item),
         ia: false,
+        extra: !!item.extra,
         done: this.estaConcluido(chave),
         act: () => this.abrirItemTrilha(item, dia!.dia_numero, i),
         toggle: chave ? () => this.toggleItemGenerico(chave) : null
@@ -1851,7 +1860,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
     const items = [
       { k: "mapa", ic: "plane", t: "Hoje" },
       { k: "painel", ic: "gauge", t: "Painel" },
-      { k: "missoes", ic: "target", t: "Missões" },
+      { k: "plano", ic: "calendar", t: "Cronograma" },
       { k: "estudos", ic: "book", t: "Estudos" },
       { k: "mais", ic: "dots", t: "Mais" }
     ];
@@ -2187,7 +2196,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
       { k: "questoes", ic: "target", t: "Questões" },
       { k: "atividades", ic: "target", t: "Atividades", href: "/aluno/atividades" },
       { k: "copiloto", ic: "bot", t: "Copiloto IA" },
-      { k: "plano", ic: "calendar", t: "Cronograma" },
+      { k: "missoes", ic: "flag", t: "Missões" },
       { k: "raio-x", ic: "radar", t: "Raio-X", href: "/aluno/raio-x" },
       { k: "desempenho", ic: "gauge", t: "Desempenho", href: "/aluno/desempenho" },
       { k: "redacao", ic: "note", t: "Redação" },
@@ -2229,6 +2238,10 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
     const nextI = seq.findIndex((o) => !o.done);
     const pro = this.plan() === "voo-guiado";
     const wk = this.weakest();
+    const voo = this.vooDeHoje();
+    // "Voo completo" segue a regra de dia concluído de sempre: só os itens do
+    // cronograma contam. Um extra do Copiloto por fazer não apaga o verde.
+    const completo = voo ? voo.concluido : seq.length > 0 && nextI < 0;
     const hojeStr = this.props.dados.hojeStr;
     const dataProvaPainel = this.dataDaProva();
     const upcoming = (this.state.missoesLocal as AlunoMissao[])
@@ -2237,7 +2250,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
       .slice(0, 5)
       .map((m) => [m.titulo, new Date(m.data + "T12:00").toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short" })]);
     return this.screenWrap([
-      h("div", { key: "brand", style: { display: "flex", justifyContent: "center", padding: "20px 0 6px" } }, h("img", { src: "/assets/logo.png", alt: "Decola Med", style: { height: 50, filter: "drop-shadow(0 4px 10px rgba(1,20,40,.25))" } })),
+      h("div", { key: "brand", style: { display: "flex", justifyContent: "center", padding: "18px 0 4px" } }, h("img", { src: C.dark ? "/assets/voo/logo.webp" : "/assets/voo/logo-azul.webp", alt: "Decola Med", style: { height: 42, width: "auto" } })),
       h("div", { key: "hd", style: { padding: "6px 20px 6px", display: "flex", alignItems: "center", gap: 12 } }, [
         h("div", { key: "g", style: { flex: 1 } }, [
           h("div", { key: "a", style: { fontSize: 19, fontWeight: 900 } }, this.saudacao() + ", " + this.primeiroNome() + "!"),
@@ -2247,7 +2260,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
             (function (self) {
               const B = self.state.brief || {};
               const dd = B.prova ? Math.max(0, Math.ceil((+new Date(B.prova + "T12:00") - Date.now()) / 864e5)) : null;
-              return dd != null ? "Prova em " + dd + " dias · " + B.dias + " dias/sem · " + B.horas + "h/dia" : "Sua rota de estudos está pronta.";
+              return dd != null ? "Prova em " + dd + " dias · " + B.dias + " dias/sem · " + B.horas + "h/dia" : (pro ? "Voo Guiado" : "Plano Decolando") + " · sua rota de estudos está pronta";
             })(this)
           )
         ]),
@@ -2274,32 +2287,33 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
         )
       ]),
       h("div", { key: "ban", style: { marginTop: 10 } }, this.bannerRow()),
-      h(
-        "div",
-        { key: "plan", style: { margin: "12px 18px 0", display: "flex", gap: 12, alignItems: "center", padding: "13px 15px", borderRadius: 16, background: C.card, border: "1px solid " + C.line, boxShadow: "0 6px 16px rgba(1,30,50,.08)" } },
-        [
-          h("div", { key: "i", style: { fontSize: 24, animation: "dm-fly 3.5s ease-in-out infinite", lineHeight: 1 } }, "🚀"),
-          h("div", { key: "t", style: { flex: 1 } }, [
-            h("div", { key: "a", style: { fontSize: 13.5, fontWeight: 900, color: C.txt } }, "Tudo pronto para decolar!"),
-            h("div", { key: "b", style: { fontSize: 11, fontWeight: 600, color: C.sub, marginTop: 2 } }, "Estas são as missões programadas para hoje.")
-          ]),
-          h(
-            "span",
-            { key: "p", style: { fontSize: 9, fontWeight: 900, color: pro ? "#fff" : C.orange, background: pro ? C.orange : C.orangeSoft, padding: "4px 10px", borderRadius: 99, letterSpacing: ".05em", whiteSpace: "nowrap" } },
-            pro ? "VOO GUIADO · PRO" : "DECOLANDO"
+      h("div", { key: "seq", style: { margin: "12px 18px 0" } }, h(CartaoSequencia, { C, sequencia: this.sequenciaDias(), diasEstudados: this.diasEstudados(), hoje: hojeISO() })),
+      // No dia da prova não há missão: o cartão dourado toma o lugar dela.
+      dataProvaPainel === hojeStr
+        ? h(
+            "div",
+            { key: "hero", style: { margin: "12px 18px 0" } },
+            h(CartaoDaProva, {
+              C,
+              fundo: C.bg,
+              titulo: this.tituloDoDiaDaProva(),
+              prova: hojeStr,
+              hoje: hojeStr,
+              missoesRestantes: null,
+              irParaAtual: null
+            })
           )
-        ]
-      ),
-      h(
+        : h(
         "div",
         { key: "hero", style: { margin: "12px 18px 0" } },
-        card({ padding: 0, overflow: "hidden" }, [
-          h("div", { key: "top", onClick: () => this.setState({ upcomingOpen: !S.upcomingOpen }), style: { padding: "16px 16px 14px", background: C.headGrad, color: "#fff", cursor: "pointer" } }, [
-            h("div", { key: "r", style: { display: "flex", alignItems: "center", gap: 12 } }, [
+        card({ padding: 0, overflow: "hidden", borderRadius: 20 }, [
+          h("div", { key: "top", onClick: () => this.setState({ upcomingOpen: !S.upcomingOpen }), style: { position: "relative", padding: "16px 16px 14px", background: C.headGrad, color: "#fff", cursor: "pointer" } }, [
+            h(VeuVerde, { key: "veu", aceso: completo }),
+            h("div", { key: "r", style: { position: "relative", display: "flex", alignItems: "center", gap: 12 } }, [
               h(
                 "div",
                 { key: "i", style: { width: 46, height: 46, borderRadius: 99, background: "rgba(255,255,255,.15)", display: "flex", alignItems: "center", justifyContent: "center", animation: "dm-fly 3.5s ease-in-out infinite", flexShrink: 0 } },
-                I("plane", 22, "#F8935A")
+                I("plane", 22, completo ? "#fff" : "#F8935A")
               ),
               h("div", { key: "t", style: { flex: 1 } }, [
                 // "Missão do Dia · Missão 6" e "Sistema Digestório" estavam
@@ -2308,16 +2322,16 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
                 // inicial, independentemente da rota dele — nenhum dado
                 // errado, nenhuma consulta errada: um texto constante.
                 // Agora vêm da rota ativa, pela mesma fonte que o cronograma.
-                h("div", { key: "a", style: { fontSize: 10.5, fontWeight: 800, color: "rgba(255,255,255,.65)", letterSpacing: ".08em", textTransform: "uppercase" } }, this.rotuloMissaoDoDia()),
-                h("div", { key: "b", style: { fontSize: 17, fontWeight: 900 } }, this.tituloMissaoDoDia()),
-                h("div", { key: "c", style: { fontSize: 10.5, color: "rgba(255,255,255,.7)", fontWeight: 600, marginTop: 2 } }, seq.length + " passos · toque para ver as próximas missões")
+                h("div", { key: "a", style: { fontSize: 12, fontWeight: 700, color: completo ? "#d9f7e7" : "#b9d3e6" } }, this.rotuloMissaoDoDia()),
+                h("div", { key: "b", style: { fontSize: 18, fontWeight: 900, lineHeight: 1.2, marginTop: 1 } }, this.tituloMissaoDoDia()),
+                h("div", { key: "c", style: { fontSize: 12, color: completo ? "#d9f7e7" : "#b9d3e6", fontWeight: 600, marginTop: 3 } }, seq.length + (seq.length === 1 ? " passo" : " passos") + " · ver as próximas missões")
               ]),
               h("div", { key: "p", style: { textAlign: "right", display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 2 } }, [
-                h("div", { key: "v", style: { fontSize: 18, fontWeight: 900, color: "#F8935A" } }, pct + "%"),
+                completo ? h(Carimbo, { key: "v", animar: true }) : h("div", { key: "v", style: { fontSize: 18, fontWeight: 900, color: "#F8935A" } }, pct + "%"),
                 h("div", { key: "c", style: { transform: S.upcomingOpen ? "rotate(90deg)" : "none", transition: "transform .2s", display: "flex" } }, I("chevR", 15, "rgba(255,255,255,.6)"))
               ])
             ]),
-            h("div", { key: "bar", style: { display: "flex", marginTop: 12 } }, bar(pct, "#F8935A", 7, "rgba(255,255,255,.18)"))
+            h("div", { key: "bar", style: { position: "relative", display: "flex", marginTop: 12 } }, bar(completo ? 100 : pct, completo ? "#fff" : "#F8935A", 8, "rgba(255,255,255,.18)"))
           ]),
           S.upcomingOpen
             ? h("div", { key: "up", style: { padding: "12px 16px", background: C.card2, borderBottom: "1px solid " + C.line } }, [
@@ -2348,57 +2362,19 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
               ])
             : null,
           h("div", { key: "steps", style: { padding: "4px 16px 16px" } }, [
-            h("div", { key: "l", style: { fontSize: 10.5, fontWeight: 800, color: C.faint, letterSpacing: ".07em", textTransform: "uppercase", margin: "12px 0 2px" } }, "Sequência de hoje — siga na ordem"),
-            ...seq.map((o, i) => {
-              const dn = !!o.done;
-              const isNext = i === nextI;
-              return h("div", { key: "s" + i, style: { display: "flex", gap: 11, alignItems: "center", padding: "10px 0", borderBottom: i < seq.length - 1 ? "1px solid " + C.line : "none", opacity: dn ? 0.55 : 1 } }, [
-                h(
-                  "div",
-                  {
-                    key: "n",
-                    onClick: (e: any) => {
-                      e.stopPropagation();
-                      o.toggle?.();
-                    },
-                    title: o.toggle ? (dn ? "Desmarcar" : "Marcar como concluído") : undefined,
-                    style: {
-                      width: 28,
-                      height: 28,
-                      borderRadius: 99,
-                      flexShrink: 0,
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      cursor: o.toggle ? "pointer" : "default",
-                      fontSize: 12,
-                      fontWeight: 900,
-                      background: dn ? C.green : isNext ? C.orange : C.chip,
-                      color: dn || isNext ? "#fff" : C.sub
-                    }
-                  },
-                  dn ? I("check", 14, "#fff", 3) : i + 1
-                ),
-                h("div", { key: "t", onClick: o.act, style: { flex: 1, cursor: "pointer" } }, [
-                  h("div", { key: "a", style: { fontSize: 12.5, fontWeight: 800, textDecoration: dn ? "line-through" : "none", display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" } }, [
-                    o.t,
-                    o.ia ? h("span", { key: "g", style: { fontSize: 8.5, fontWeight: 900, color: C.orange, background: C.orangeSoft, padding: "2px 7px", borderRadius: 99, letterSpacing: ".04em" } }, "COPILOTO") : null
-                  ]),
-                  h("div", { key: "b", style: { fontSize: 10.5, color: C.sub, fontWeight: 600, marginTop: 1 } }, o.d)
-                ]),
-                h("div", { key: "go", onClick: o.act, style: { cursor: "pointer", display: "flex" } }, I("chevR", 16, isNext ? C.orange : C.faint))
-              ]);
-            }),
+            h("div", { key: "l", style: { fontSize: 12, fontWeight: 700, color: C.sub, margin: "10px 0 4px" } }, nextI < 0 ? "Todos os passos feitos" : completo ? "Missão cumprida. Ainda há extras, se quiser" : "Siga os passos na ordem"),
+            h(ListaDePassos, { key: "passos", C, passos: seq, atual: true }),
             nextI >= 0
-              ? btn("COMEÇAR PASSO " + (nextI + 1) + " →", seq[nextI].act, { marginTop: 14, padding: "13px" })
+              ? btn("Começar passo " + (nextI + 1), seq[nextI].act, { marginTop: 14, padding: "13px" })
               : h("div", { key: "done" }, [
                   h("div", { key: "a", style: { marginTop: 14, padding: "12px", borderRadius: 14, background: C.greenSoft, textAlign: "center", fontSize: 12.5, fontWeight: 800, color: C.green } }, "Missão do Dia concluída! ✓"),
                   this.state.recsLocal.length ? btn("VER RECOMENDAÇÕES DO COPILOTO →", () => this.nav("copiloto"), { marginTop: 10, padding: "12px", fontSize: 12.5 }) : null
                 ]),
-            h("div", { key: "pl", onClick: () => this.nav("plano"), style: { textAlign: "center", fontSize: 11, fontWeight: 800, color: C.orange, paddingTop: 12, cursor: "pointer" } }, "Ver cronograma completo →")
+            h("div", { key: "pl", onClick: () => this.nav("plano"), style: { textAlign: "center", fontSize: 13, fontWeight: 800, color: C.orange, paddingTop: 14, cursor: "pointer" } }, "Ver cronograma completo →")
           ])
         ])
       ),
+      h("div", { key: "aseguir", style: { margin: "12px 18px 0" } }, h(CartaoASeguir, { C, dias: this.diasDoVoo(), diaAtual: this.props.dados.trilhaHoje?.dia_numero ?? null, prova: this.provaNoCalendario(), abrir: () => this.nav("plano") })),
       h(
         "div",
         { key: "cop", style: { margin: "14px 18px 0" } },
@@ -2806,8 +2782,161 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
     return "Missão do Dia · Dia " + dia + (total ? " de " + total : "");
   }
 
+  /** "Biologia · Videoaula" — o que o aluno precisa saber antes de abrir o item. */
+  detalheDoItem(item: TrilhaItem): string {
+    return [item.materia, ROTULO_TIPO[item.tipo]].filter(Boolean).join(" · ");
+  }
+
+  // ---- Calendário do voo (3.0) ------------------------------------------
+  //
+  // Os mesmos dias que as telas já recebiam, no formato do calendário. O
+  // cálculo é refeito só quando o progresso muda: esta função é chamada em
+  // todo render e a rota pode ter 80 dias.
+  _voo: { progresso: unknown; dados: unknown; dias: DiaDoVoo[] } | null = null;
+  diasDoVoo(): DiaDoVoo[] {
+    const P = this.props.dados;
+    const progresso = this.state.progressoLocal;
+    if (this._voo && this._voo.progresso === progresso && this._voo.dados === P) return this._voo.dias;
+    const todos = [...P.trilhaAnteriores, ...(P.trilhaHoje ? [P.trilhaHoje] : []), ...P.trilhaProximos];
+    const dias = montarDiasDoVoo(
+      todos,
+      (chave) => this.estaConcluido(chave),
+      // Só datas REAIS da rota. dataDoDia() extrapola para o Decolando, e um
+      // bloco sem data marcada não pode aparecer num dia do calendário.
+      (numero) => P.datasDoCronograma?.[numero] ?? null
+    );
+    this._voo = { progresso, dados: P, dias };
+    return dias;
+  }
+
+  /** A data da prova, só quando a rota tem calendário para posicioná-la. */
+  provaNoCalendario(): string | null {
+    return rotaTemDatas(this.diasDoVoo()) ? this.dataDaProva() : null;
+  }
+
+  // O nome do vestibular sai de `configuracoes` (site.marca.vestibular).
+  tituloDoDiaDaProva(): string {
+    return ["Dia da prova", this.props.dados.nomeVestibular].filter(Boolean).join(" ");
+  }
+
+  /** O dia atual do aluno, com título e situação prontos para a tela. */
+  vooDeHoje(): DiaDoVoo | null {
+    const n = this.props.dados.trilhaHoje?.dia_numero;
+    return n ? this.diasDoVoo().find((d) => d.numero === n) ?? null : null;
+  }
+
+  passosDoVoo(numero: number) {
+    const P = this.props.dados;
+    // Hoje usa a sequência completa (com as missões e a revisão do Copiloto),
+    // a mesma da tela inicial: as duas telas não podem discordar.
+    if (P.trilhaHoje?.dia_numero === numero && this.dataDaProva() !== P.hojeStr) return this.todaySeq();
+    const dia = [...P.trilhaAnteriores, ...(P.trilhaHoje ? [P.trilhaHoje] : []), ...P.trilhaProximos].find((d) => d.dia_numero === numero);
+    return dia ? this.sequenciaDoDia(dia) : [];
+  }
+
+  // ---- Comemorações -----------------------------------------------------
+  //
+  // Cada semana completa e o fim do cronograma são comemorados UMA vez neste
+  // aparelho. O registro fica no localStorage: é só enfeite, não vale uma
+  // coluna no banco. Na primeira vez que esta versão abre, tudo que já estava
+  // concluído entra como visto — sem isso o aluno antigo receberia de uma vez
+  // a festa de semanas que terminou meses atrás.
+  _festasVistas: Set<string> | null = null;
+  _festaConferida: { progresso: unknown; tela: unknown } | null = null;
+  guardarFestas(vistas: Set<string>) {
+    this._festasVistas = vistas;
+    if (this.props.demoMode) return;
+    try {
+      localStorage.setItem("decola:festas:" + this.props.alunoId, JSON.stringify(Array.from(vistas)));
+    } catch {
+      // Navegador sem armazenamento: vale só para esta visita.
+    }
+  }
+  conferirComemoracoes() {
+    const S = this.state;
+    const c = this._festaConferida;
+    if (c && c.progresso === S.progressoLocal && c.tela === S.screen) return;
+    this._festaConferida = { progresso: S.progressoLocal, tela: S.screen };
+    const dias = this.diasDoVoo();
+    if (dias.length === 0) return;
+    const prontas = semanasConcluidas(dias, this.provaNoCalendario()).map((s) => "semana:" + s.chave);
+    if (rotaConcluida(dias)) prontas.push("rota");
+    if (!this._festasVistas) {
+      let salvas: string[] | null = null;
+      try {
+        const bruto = this.props.demoMode ? null : JSON.parse(localStorage.getItem("decola:festas:" + this.props.alunoId) ?? "null");
+        salvas = Array.isArray(bruto) ? bruto : null;
+      } catch {
+        salvas = null;
+      }
+      if (!salvas) return this.guardarFestas(new Set(prontas));
+      this._festasVistas = new Set(salvas);
+    }
+    const vistas = this._festasVistas;
+    const novas = prontas.filter((k) => !vistas.has(k));
+    // Só nas telas da rota: a festa não pode cobrir uma videoaula ou uma
+    // questão. A pendência continua e aparece quando o aluno voltar.
+    if (novas.length === 0 || S.festa || S.simView || !["mapa", "plano", "missoes"].includes(S.screen)) return;
+    this.guardarFestas(new Set([...Array.from(vistas), ...novas]));
+    const semana = novas.filter((k) => k !== "rota").pop();
+    // Um respiro para o aluno ver o avião pousar antes de a festa entrar.
+    this.timerFesta = setTimeout(() => {
+      // Saiu para uma aula ou questão nesse meio-tempo: a festa fica para a volta.
+      if (this.state.simView || !["mapa", "plano", "missoes"].includes(this.state.screen)) {
+        this.guardarFestas(new Set(Array.from(this._festasVistas ?? []).filter((k) => !novas.includes(k))));
+        this._festaConferida = null;
+        return;
+      }
+      this.setState({ festa: novas.includes("rota") ? { tipo: "rota" } : { tipo: "semana", chave: (semana as string).slice(7) } });
+    }, 1300);
+  }
+  comemoracao() {
+    const f = this.state.festa;
+    if (!f) return null;
+    const dias = this.diasDoVoo();
+    const prova = this.provaNoCalendario();
+    const fechar = () => this.setState({ festa: null });
+    if (f.tipo === "semana") {
+      const pagina = paginasDaSemana(dias, prova).find((p) => p.chave === f.chave);
+      if (!pagina) return null;
+      const missoes = diasDeMissao(pagina.dias);
+      const proxima = diasDeMissao(dias).find((d) => !d.concluido);
+      const CURTOS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+      return React.createElement(FestaDaSemana, {
+        key: "festa",
+        titulo: pagina.titulo,
+        dias: missoes.map((d) => (d.data ? CURTOS[diaDaSemana(d.data)] : String(d.numero))),
+        proxima: proxima ? (proxima.data ? nomeDoDiaDaSemana(proxima.data).toLowerCase() : "dia " + proxima.numero) + ", " + proxima.titulo : null,
+        fechar
+      });
+    }
+    const missoes = diasDeMissao(dias);
+    const respostas = this.props.dados.respostas;
+    const acertos = respostas.filter((r) => r.correta).length;
+    const faltam = prova ? diffDias(this.props.dados.hojeStr, prova) : null;
+    const numeros: [string, string][] = [[String(paginasDaSemana(missoes, null).length), "semanas"]];
+    if (respostas.length) {
+      numeros.push([String(respostas.length), "questões"]);
+      numeros.push([Math.round((acertos / respostas.length) * 100) + "%", "de acertos"]);
+    }
+    return React.createElement(FestaDaRota, {
+      key: "festa",
+      totalDeDias: missoes.length,
+      numeros,
+      texto:
+        "Você fez todas as missões. " +
+        (faltam === null || faltam < 0 ? "Agora é com você: boa prova!" : faltam === 0 ? "A prova é hoje. Boa prova!" : faltam === 1 ? "A prova é amanhã!" : "A prova é em " + faltam + " dias!"),
+      rotuloBotao: prova ? "Ver o dia da prova" : "Continuar",
+      // A vez nova remonta o cronograma: com a rota concluída, ele abre no dia
+      // da prova.
+      fechar: () => this.setState((s: any) => ({ festa: null, screen: "plano", vezDoCronograma: s.vezDoCronograma + 1 }))
+    });
+  }
+
   /** Título do dia atual da rota — nunca um tema escrito no código. */
   tituloMissaoDoDia(): string {
+    const voo = this.vooDeHoje();
+    if (voo) return voo.titulo;
     const dia = this.props.dados.trilhaHoje;
     if (dia?.titulo) return dia.titulo;
     const primeira = this.missoesHoje()[0];
@@ -2877,8 +3006,9 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
         id: "trilha-" + dia.dia_numero + "-" + i,
         ic: this.iconeMissao(item.tipo),
         t: item.titulo,
-        d: item.materia || dia.titulo || "",
+        d: this.detalheDoItem(item),
         ia: false,
+        extra: !!item.extra,
         done: this.estaConcluido(chave),
         act: () => this.abrirItemTrilha(item, dia.dia_numero, i),
         toggle: chave ? () => this.toggleItemGenerico(chave) : null
@@ -4141,9 +4271,9 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
     const lembrados = P.revisoes.filter((r) => r.lembrou).length;
     return acertos * 10 + lembrados * 5 + P.tentativas.length * 50;
   }
-  // Sequência real de dias com pelo menos uma atividade (questão, flashcard
-  // ou simulado), contando para trás a partir de hoje.
-  sequenciaDias() {
+  // Dias em que o aluno estudou de verdade: questão, flashcard, simulado ou
+  // um item do cronograma concluído (a videoaula, por exemplo, não contava).
+  diasEstudados(): Set<string> {
     const P = this.props.dados;
     // `created_at` é um instante em UTC: cortar os 10 primeiros caracteres
     // atribuiria a resposta dada às 22h ao dia seguinte. dataISO() converte
@@ -4152,8 +4282,19 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
     P.respostas.forEach((r) => dias.add(dataISO(new Date(r.created_at))));
     P.revisoes.forEach((r) => dias.add(dataISO(new Date(r.created_at))));
     P.tentativas.forEach((t) => dias.add(dataISO(new Date(t.created_at))));
+    (Object.values(this.state.progressoLocal) as (AlunoProgressoItem | undefined)[]).forEach((p) => {
+      if (p?.concluida && p.concluida_em) dias.add(dataISO(new Date(p.concluida_em)));
+    });
+    return dias;
+  }
+  // Dias seguidos de estudo. Se o aluno ainda não estudou hoje, conta a partir
+  // de ontem: a sequência só se perde quando o dia termina sem estudo — antes
+  // ela aparecia zerada toda manhã, até a primeira questão.
+  sequenciaDias() {
+    const dias = this.diasEstudados();
     let n = 0;
     let cur = hojeISO();
+    if (!dias.has(cur)) cur = somarDias(cur, -1);
     while (dias.has(cur)) {
       n++;
       cur = somarDias(cur, -1);
@@ -4674,219 +4815,6 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
       ]
     );
   }
-  // Uma linha de item do cronograma dentro do cartão-destaque de hoje —
-  // extraída porque a mesma linha aparece no cronograma e no resumo do dia,
-  // e duplicar esse bloco já tinha causado divergência entre as duas telas.
-  linhaItemTrilha(diaNumero: number, item: TrilhaItem, i: number) {
-    const { C, h, I } = this.ui();
-    const chave = this.chaveDeItemTrilha(diaNumero, i, item);
-    const concluido = this.estaConcluido(chave);
-    return h(
-      "div",
-      { key: i, style: { display: "flex", alignItems: "center", gap: 8, background: "rgba(255,255,255,.1)", borderRadius: 10, padding: "8px 10px" } },
-      [
-        h(
-          "div",
-          {
-            key: "c",
-            onClick: (e: any) => {
-              e.stopPropagation();
-              if (chave) this.toggleItemGenerico(chave);
-            },
-            title: concluido ? "Desmarcar" : "Marcar como concluído",
-            style: {
-              width: 22,
-              height: 22,
-              borderRadius: 99,
-              flexShrink: 0,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              cursor: chave ? "pointer" : "default",
-              background: concluido ? C.green : "rgba(255,255,255,.15)"
-            }
-          },
-          concluido ? I("check", 11, "#fff", 3) : null
-        ),
-        h(
-          "div",
-          { key: "t", onClick: () => this.abrirItemTrilha(item, diaNumero, i), style: { flex: 1, cursor: "pointer", fontSize: 12, color: "#fff", fontWeight: 700, textDecoration: concluido ? "line-through" : "none" } },
-          item.titulo
-        ),
-        h("div", { key: "go", onClick: () => this.abrirItemTrilha(item, diaNumero, i), style: { cursor: "pointer", display: "flex" } }, I("chevR", 14, "rgba(255,255,255,.7)"))
-      ]
-    );
-  }
-  // O dia da prova não é dia de estudo. Em vez das missões, o aluno vê o
-  // destino: é o dia para o qual todo o cronograma foi construído.
-  // `diaNumero` é null quando a prova não é um dia da rota — que é o caso
-  // normal agora: a rota termina na véspera, porque dia de prova não é dia de
-  // estudo. Nesse caso o cartão se identifica pela data.
-  cartaoDiaDaProva(diaNumero: number | null) {
-    const { C, h, card } = this.ui();
-    const prova = this.dataDaProva();
-    const rotulo = diaNumero != null
-      ? this.rotuloDataDoDia(diaNumero)
-      : prova
-      ? nomeDoDiaDaSemana(prova) + " · " + dataBR(prova)
-      : null;
-    return h(
-      "div",
-      { key: "prova" + (diaNumero ?? "hoje"), style: { margin: "0 18px 10px" } },
-      card({ padding: 18, background: C.headGrad, border: "none", color: "#fff" }, [
-        h(
-          "div",
-          { key: "l", style: { fontSize: 10, fontWeight: 900, letterSpacing: ".08em", textTransform: "uppercase", color: "rgba(255,255,255,.65)" } },
-          (diaNumero != null ? "Dia " + diaNumero : "Hoje") + (rotulo ? " · " + rotulo : "")
-        ),
-        // Rótulo exatamente como pedido: "DIA DA PROVA — VESTIBULAR FACAPE".
-        // O nome sai de `configuracoes` (site.marca.vestibular); sem ele
-        // configurado, fica só "DIA DA PROVA".
-        h("div", { key: "t", style: { fontSize: 19, fontWeight: 900, marginTop: 8, letterSpacing: "-.01em" } }, "🎯 " + tituloDaProva(this.props.dados.nomeVestibular)),
-        h(
-          "div",
-          { key: "s", style: { fontSize: 12, fontWeight: 600, color: "rgba(255,255,255,.8)", marginTop: 8, lineHeight: 1.55 } },
-          "Sem missões hoje. Descanse, confira o local de prova e leve documento e caneta. Você se preparou para este dia."
-        )
-      ])
-    );
-  }
-  // Véspera da prova. Só existe quando a rota tinha folga para reservá-la —
-  // numa janela apertada esse dia continua sendo de estudo.
-  cartaoVespera(dia: DiaDoCronograma) {
-    const { C, h, card } = this.ui();
-    const rotulo = this.rotuloDataDoDia(dia.dia_numero);
-    return h(
-      "div",
-      { key: "vespera" + dia.dia_numero, style: { margin: "0 18px 12px" } },
-      card({ padding: 16, border: "1.5px solid " + C.orange, background: C.orangeSoft }, [
-        h(
-          "div",
-          { key: "l", style: { fontSize: 10, fontWeight: 900, letterSpacing: ".07em", textTransform: "uppercase", color: C.orange } },
-          "Dia " + dia.dia_numero + (rotulo ? " · " + rotulo : "")
-        ),
-        h("div", { key: "t", style: { fontSize: 15, fontWeight: 900, color: C.txt, marginTop: 6 } }, "😴 " + dia.titulo),
-        h(
-          "div",
-          { key: "s", style: { fontSize: 11.5, fontWeight: 600, color: C.sub, marginTop: 5, lineHeight: 1.55 } },
-          "Nada de conteúdo novo hoje. Durma bem, separe documento e caneta e confira o local da prova."
-        )
-      ])
-    );
-  }
-
-  // Cartão de um dia do cronograma (usado nos dias anteriores e nos
-  // próximos). `passado` só muda a aparência — os itens continuam clicáveis,
-  // para o aluno poder concluir o que ficou para trás.
-  cartaoDiaTrilha(dia: DiaDoCronograma, passado: boolean) {
-    const { C, h, I, card } = this.ui();
-    // No dia da prova o cronograma dá lugar ao cartão do vestibular: nada de
-    // missão marcada para o dia do exame.
-    if (dia.tipo_rota === "prova" || this.ehDiaDaProva(dia.dia_numero)) return this.cartaoDiaDaProva(dia.dia_numero);
-    // Véspera reservada para descanso — sem itens, e é assim de propósito.
-    if (dia.tipo_rota === "descanso") return this.cartaoVespera(dia);
-    const itens = dia.itens || [];
-    // O bloco de questões extras não entra na conta: é complementar, e
-    // deixá-lo por fazer não pode segurar o dia em "4/5" para sempre.
-    const contam = itensQueContam(itens);
-    const feitos = contam.filter(({ item, indice }) => this.estaConcluido(this.chaveDeItemTrilha(dia.dia_numero, indice, item))).length;
-    const concluido = contam.length > 0 && feitos === contam.length;
-    // Um dia cumprido continua na trilha — não some, fica marcado. A opacidade
-    // reduzida some quando o dia está concluído: apagar um dia que o aluno
-    // completou é o oposto do reconhecimento que ele merece ali.
-    const opacidade = concluido ? 1 : passado ? 0.75 : 1;
-    return h(
-      "div",
-      { key: "trilha" + dia.dia_numero, style: { margin: "0 18px 12px", opacity: opacidade } },
-      card(
-        {
-          padding: 16,
-          ...(concluido ? { border: "1.5px solid " + C.green, background: C.greenSoft } : {})
-        },
-        [
-          h("div", { key: "t", style: { display: "flex", alignItems: "center", gap: 8 } }, [
-            // Selo de conclusão: o "confere" que sinaliza o passo cumprido.
-            concluido
-              ? h(
-                  "span",
-                  {
-                    key: "ok",
-                    style: { width: 18, height: 18, borderRadius: 99, background: C.green, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }
-                  },
-                  I("check", 10, "#fff", 3)
-                )
-              : null,
-            h("span", { key: "d", style: { fontSize: 10.5, fontWeight: 800, color: concluido ? C.green : C.faint, letterSpacing: ".06em", textTransform: "uppercase" } }, "Dia " + dia.dia_numero),
-            itens.length
-              ? h("span", { key: "c", style: { fontSize: 10, fontWeight: 800, color: concluido ? C.green : C.faint } }, feitos + "/" + contam.length)
-              : null,
-            concluido
-              ? h("span", { key: "lbl", style: { marginLeft: "auto", fontSize: 9, fontWeight: 900, color: "#fff", background: C.green, padding: "3px 8px", borderRadius: 99, letterSpacing: ".05em" } }, "CONCLUÍDO")
-              : null
-          ]),
-          // Data real do dia — "Dia 7" sozinho não diz ao aluno quando é.
-          this.rotuloDataDoDia(dia.dia_numero)
-            ? h("div", { key: "dt", style: { fontSize: 10.5, fontWeight: 700, color: C.sub, marginTop: 3 } }, this.rotuloDataDoDia(dia.dia_numero))
-            : null,
-          h("div", { key: "n", style: { fontSize: 13.5, fontWeight: 900, marginTop: 6, marginBottom: itens.length ? 10 : 0, lineHeight: 1.35 } }, dia.titulo),
-          // Barra de progresso do dia: mostra o avanço sem precisar contar os
-          // itens um a um.
-          itens.length && !concluido
-            ? h(
-                "div",
-                { key: "bar", style: { height: 4, borderRadius: 99, background: C.chip, overflow: "hidden", marginBottom: 8 } },
-                h("div", { key: "f", style: { width: Math.round((feitos / Math.max(1, contam.length)) * 100) + "%", height: "100%", background: C.green, borderRadius: 99, transition: "width .25s" } })
-              )
-            : null,
-          // Itens do dia numa coluna com respiro entre eles: empilhados sem
-          // gap, o cartão virava um bloco só e ficava difícil distinguir
-          // uma aula da próxima.
-          itens.length
-            ? h(
-                "div",
-                { key: "itens", style: { display: "flex", flexDirection: "column", gap: 6 } },
-                itens.map((item, i) => this.linhaItemTrilha(dia.dia_numero, item, i))
-              )
-            : null,
-          // O que o Copiloto marcou PARA ESTE DIA entra aqui dentro, e não
-          // numa lista solta no fim da página. Uma revisão marcada para
-          // sexta pertence ao bloco de sexta: fora dele, o aluno lia duas
-          // agendas concorrentes e não sabia qual valia.
-          ...this.missoesDoDia(dia)
-        ]
-      )
-    );
-  }
-
-  /**
-   * As missões individuais (Copiloto ou admin) agendadas para a data deste
-   * dia da rota, já renderizadas — vazio quando não há nenhuma.
-   *
-   * A ligação é pela DATA: `scheduled_date` do dia da rota contra `data` da
-   * missão. É o mesmo par que o Copiloto usa ao agendar, então o que ele
-   * decidiu para sexta aparece na sexta.
-   */
-  missoesDoDia(dia: DiaDoCronograma) {
-    const { C, h } = this.ui();
-    const data = (dia as { scheduled_date?: string }).scheduled_date ?? this.dataDoDia(dia.dia_numero);
-    if (!data) return [];
-    const doDia = (this.state.missoesLocal as AlunoMissao[]).filter((m) => m.data === data);
-    if (doDia.length === 0) return [];
-    return [
-      h(
-        "div",
-        { key: "missoes", style: { marginTop: 10, paddingTop: 10, borderTop: "1px dashed " + C.line } },
-        [
-          h(
-            "div",
-            { key: "l", style: { fontSize: 9.5, fontWeight: 900, color: C.orange, letterSpacing: ".06em", textTransform: "uppercase", marginBottom: 4 } },
-            doDia.some((m) => m.origem === "copiloto") ? "Adicionado pelo Copiloto" : "Atividades extras"
-          ),
-          ...doDia.map((m, i) => this.linhaMissao(m, i, doDia.length))
-        ]
-      )
-    ];
-  }
   /** Voo Guiado antes de o mentor enviar o cronograma inicial. */
   scrPlanoEmPreparo() {
     const { C, h, card, iconBox } = this.ui();
@@ -4942,7 +4870,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
       .filter((m) => m.data > hojeStr && !(dataProvaPlano && m.data === dataProvaPlano))
       .sort((a, b) => a.data.localeCompare(b.data) || b.prioridade - a.prioridade);
     // Datas que já têm um cartão de dia na tela — as missões delas são
-    // renderizadas DENTRO do cartão (missoesDoDia). Aqui sobra só o que não
+    // renderizadas entre os passos dele (sequenciaDoDia). Aqui sobra só o que não
     // tem dia correspondente, que sem esta lista simplesmente sumiria.
     const datasComCartao = new Set(
       [
@@ -4959,67 +4887,29 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
       .forEach((m) => porDia.set(m.data, [...(porDia.get(m.data) || []), m]));
     const semNada = !diaTrilha && hoje.length === 0 && proximas.length === 0 && this.props.dados.trilhaProximos.length === 0;
     return this.screenWrap([
-      this.head("Cronograma de Estudos", { back: "mapa" }),
-      temCopiloto
-        ? h(
-            "div",
-            { key: "info", style: { margin: "6px 18px 0" } },
-            card({ padding: 14 }, [
-              h("span", { key: "p", style: { fontSize: 9.5, fontWeight: 900, color: "#fff", background: C.orange, padding: "4px 10px", borderRadius: 99, letterSpacing: ".05em" } }, "VOO GUIADO · PRO"),
-              h(
-                "div",
-                { key: "t", style: { fontSize: 10.5, fontWeight: 600, color: C.faint, marginTop: 8, lineHeight: 1.55 } },
-                // Item 22: a mensagem descreve a rota que o aluno realmente
-                // tem — quantos dias, quando termina — em vez de falar de um
-                // "cronograma" genérico que não corresponde ao que está na
-                // tela. Números vêm da rota; nada é fixo no código.
-                (this.props.dados.totalDiasCronograma
-                  ? "Sua rota tem " + this.props.dados.totalDiasCronograma + " dias de estudo até a prova, com 2 simulados no caminho. "
-                  : "") +
-                "O Copiloto acompanha seu desempenho em questões, flashcards e simulados e acrescenta missões de reforço quando identifica um ponto fraco." +
-                (B.prova ? " Prova em " + B.prova.split("-").reverse().join("/") + "." : "")
-              )
-            ])
-          )
-        : null,
-      // Missão do dia do cronograma — a "trilha" é exatamente esta visão.
-      //
-      // Hoje é o dia da prova: nenhuma missão, só o cartão do vestibular. A
-      // rota termina na véspera (dia de prova não é dia de estudo), então
-      // esta checagem é por DATA, não por dia da rota.
-      this.dataDaProva() === this.props.dados.hojeStr
-        ? h("div", { key: "hero", style: { marginTop: 12 } }, this.cartaoDiaDaProva(null))
-        : diaTrilha && this.ehDiaDaProva(diaTrilha.dia_numero)
-        ? h("div", { key: "hero", style: { marginTop: 12 } }, this.cartaoDiaDaProva(diaTrilha.dia_numero))
-        : diaTrilha
-        ? h(
-            "div",
-            { key: "hero", style: { margin: "12px 18px 0" } },
-            card({ background: C.headGrad, border: "none", color: "#fff" }, [
-              h(
-                "div",
-                { key: "l", style: { fontSize: 10.5, fontWeight: 700, color: "rgba(255,255,255,.6)", letterSpacing: ".06em", textTransform: "uppercase", marginBottom: 6 } },
-                // "Hoje · Dia 2 de 19 · Quarta-feira · 12/08/2026". O total
-                // é o da ROTA do aluno, não o do template: era daí que saía
-                // "Dia 22" no segundo dia de estudo de uma janela de 19 dias.
-                "Hoje · Dia " + diaTrilha.dia_numero
-                  + (this.props.dados.totalDiasCronograma ? " de " + this.props.dados.totalDiasCronograma : "")
-                  + (this.rotuloDataDoDia(diaTrilha.dia_numero) ? " · " + this.rotuloDataDoDia(diaTrilha.dia_numero) : "")
-              ),
-              h("div", { key: "t", style: { fontSize: 17, fontWeight: 900 } }, diaTrilha.titulo),
-              diaTrilha.itens?.length
-                ? h(
-                    "div",
-                    { key: "at", style: { marginTop: 10, display: "flex", flexDirection: "column", gap: 6 } },
-                    diaTrilha.itens.map((item, i) => this.linhaItemTrilha(diaTrilha.dia_numero, item, i))
-                  )
-                : h("div", { key: "d", style: { fontSize: 12, color: "rgba(255,255,255,.7)", fontWeight: 600, marginTop: 6 } }, "Dia livre — aproveite pra revisar o que quiser.")
-            ])
-          )
-        : null,
+      this.head("Cronograma", { back: "mapa" }),
+      // Calendário e cartão do dia. Os itens de cada dia abrem e são marcados
+      // pelas mesmas funções de sempre (ver passosDoVoo).
+      h(
+        "div",
+        { key: "voo", style: { margin: "4px 18px 0" } },
+        h(CronogramaVoo, {
+          key: "voo" + this.state.vezDoCronograma,
+          C,
+          fundo: C.bg,
+          dias: this.diasDoVoo(),
+          diaAtual: diaTrilha?.dia_numero ?? null,
+          prova: this.provaNoCalendario(),
+          tituloProva: this.tituloDoDiaDaProva(),
+          hoje: hojeStr,
+          largo: this.wide(),
+          passosDoDia: (numero: number) => this.passosDoVoo(numero)
+        })
+      ),
       // Missões individuais de hoje (Copiloto ou cadastradas pelo admin),
       // somadas ao cronograma acima em vez de substituí-lo.
-      hoje.length
+      // Com o dia da rota na tela elas já estão entre os passos dele.
+      hoje.length && !diaTrilha
         ? h(
             "div",
             { key: "hojeMissoes", style: { margin: "12px 18px 0" } },
@@ -5065,42 +4955,28 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
             ]
           )
         : null,
-      // Dias já passados, recolhidos atrás de um toque. Ficam acessíveis para
-      // o aluno concluir o que ficou para trás — sumir com eles é o que dava
-      // a impressão de que o cronograma "perdia" dias.
-      this.props.dados.trilhaAnteriores.length
+      temCopiloto
         ? h(
             "div",
-            {
-              key: "lblAnt",
-              onClick: () => this.setState({ mostrarDiasAnteriores: !this.state.mostrarDiasAnteriores }),
-              style: { margin: "16px 18px 8px", padding: "10px 14px", borderRadius: 13, background: C.chip, display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }
-            },
-            [
+            { key: "info", style: { margin: "6px 18px 0" } },
+            card({ padding: 14 }, [
+              h("span", { key: "p", style: { fontSize: 9.5, fontWeight: 900, color: "#fff", background: C.orange, padding: "4px 10px", borderRadius: 99, letterSpacing: ".05em" } }, "VOO GUIADO · PRO"),
               h(
-                "span",
-                { key: "ch", style: { display: "flex", transform: this.state.mostrarDiasAnteriores ? "rotate(90deg)" : "none", transition: "transform .2s" } },
-                I("chevR", 15, C.sub)
-              ),
-              h("span", { key: "t", style: { flex: 1, fontSize: 12, fontWeight: 800, color: C.sub } },
-                this.props.dados.trilhaAnteriores.length + (this.props.dados.trilhaAnteriores.length === 1 ? " dia anterior" : " dias anteriores")
-                  + " · " + this.props.dados.trilhaAnteriores.filter((d) => {
-                      const its = itensQueContam(d.itens || []);
-                      return its.length > 0 && its.every(({ item, indice }) => this.estaConcluido(this.chaveDeItemTrilha(d.dia_numero, indice, item)));
-                    }).length + " concluído(s)")
-            ]
+                "div",
+                { key: "t", style: { fontSize: 10.5, fontWeight: 600, color: C.faint, marginTop: 8, lineHeight: 1.55 } },
+                // Item 22: a mensagem descreve a rota que o aluno realmente
+                // tem — quantos dias, quando termina — em vez de falar de um
+                // "cronograma" genérico que não corresponde ao que está na
+                // tela. Números vêm da rota; nada é fixo no código.
+                (this.props.dados.totalDiasCronograma
+                  ? "Sua rota tem " + this.props.dados.totalDiasCronograma + " dias de estudo até a prova, com 2 simulados no caminho. "
+                  : "") +
+                "O Copiloto acompanha seu desempenho em questões, flashcards e simulados e acrescenta missões de reforço quando identifica um ponto fraco." +
+                (B.prova ? " Prova em " + B.prova.split("-").reverse().join("/") + "." : "")
+              )
+            ])
           )
         : null,
-      ...(this.state.mostrarDiasAnteriores ? this.props.dados.trilhaAnteriores : []).map((dia) =>
-        this.cartaoDiaTrilha(dia, true)
-      ),
-      // Próximos dias do cronograma — todos, sem corte: o painel do admin é a
-      // fonte oficial, e se ele cadastrou 40 dias o aluno vê os 40.
-      this.props.dados.trilhaProximos.length
-        ? h("div", { key: "lblProx", style: { margin: "20px 20px 8px", fontSize: 11.5, fontWeight: 800, color: C.faint, letterSpacing: ".07em", textTransform: "uppercase" } },
-            "Próximos dias · " + this.props.dados.trilhaProximos.length)
-        : null,
-      ...this.props.dados.trilhaProximos.map((dia) => this.cartaoDiaTrilha(dia, false)),
       porDia.size
         ? h("div", { key: "lblFora", style: { margin: "20px 20px 8px", fontSize: 11.5, fontWeight: 800, color: C.faint, letterSpacing: ".07em", textTransform: "uppercase" } },
             "Agendado para depois do cronograma")
@@ -5968,6 +5844,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
     // (tela + overlay de onboarding) dispara o aviso de "key" ausente.
     return React.createElement("div", { className: styles.shell }, [
       React.createElement(React.Fragment, { key: "tela" }, this.app()),
+      this.comemoracao(),
       this.state.mostrarOnboarding
         ? React.createElement(OnboardingCarousel, { key: "onboarding", onFinish: () => this.setState({ mostrarOnboarding: false }) })
         : null
