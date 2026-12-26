@@ -826,46 +826,6 @@ insert into questoes (
   dificuldade, fonte, prova_codigo, prova_nome, ano, semestre, modalidade,
   numero_questao, idioma, anulada, imagens, ativo
 ) values (
-  'Física', null, 'Considere uma empresa especializada na
-fabricação de drones submarinos. Para projetar
-corretamente os sistemas de flutuação, é
-fundamental medir a força de empuxo exercida
-sobre diferentes materiais quando imersos em
-água (densidade 1𝑔/𝑐𝑚3). Como parte dos
-testes, utiliza-se um bloco de aço de formato
-cúbico, com aresta de 9,000 𝑐𝑚 e densidade de
-7,700 𝑔/𝑐𝑚³, para avaliar o empuxo.
-No experimento, o bloco de aço é submerso em
-um recipiente, de massa desprezível, contendo
-água (massa igual a 2,000 𝑘𝑔) e sustentado por
-uma mola graduada, enquanto o recipiente
-contendo água e o bloco suspenso é apoiado em
-um dos pratos de uma balança, o outro prato é
-equilibrado por uma massa 𝑚. Sabendo-se que
-ambos os pratos estão equidistantes do ponto de
-equilíbrio da balança, determine qual valor mais
-se aproxima da massa 𝑚.',
-  '[{"id": "a", "texto": "1998,542𝑔"}, {"id": "b", "texto": "1999,271𝑔"}, {"id": "c", "texto": "2000,000𝑔"}, {"id": "d", "texto": "2000,001𝑔"}, {"id": "e", "texto": "2001,458𝑔 QUÍMICA"}]'::jsonb, 'd', null,
-  'media', 'FACAPE 2025.2 - Ampla Concorrência',
-  '2025.2-ampla', 'FACAPE 2025.2 - Ampla Concorrência', 2025, 2,
-  'ampla', 25, null, false,
-  '[{"url": "/questoes-facape/2025.2-ampla-q25-1.png", "legenda": null, "ordem": 1}, {"url": "/questoes-facape/2025.2-ampla-q25-full1.png", "legenda": null, "ordem": 91}, {"url": "/questoes-facape/2025.2-ampla-q25-full2.png", "legenda": null, "ordem": 92}]'::jsonb, true
-)
-on conflict (prova_codigo, numero_questao, idioma) where prova_codigo is not null do update set
-  materia = excluded.materia,
-  assunto = excluded.assunto,
-  enunciado = excluded.enunciado,
-  alternativas = excluded.alternativas,
-  resposta_correta = excluded.resposta_correta,
-  explicacao = excluded.explicacao,
-  imagens = excluded.imagens,
-  updated_at = now();
-
-insert into questoes (
-  materia, assunto, enunciado, alternativas, resposta_correta, explicacao,
-  dificuldade, fonte, prova_codigo, prova_nome, ano, semestre, modalidade,
-  numero_questao, idioma, anulada, imagens, ativo
-) values (
   'Química', null, 'O Instituto Butantan é um dos maiores centros de
 pesquisa do mundo responsável por grande
 influência na pesquisa acadêmica nacional e
