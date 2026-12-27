@@ -32,14 +32,14 @@ export function AcaoDeCadastro({
 }) {
   return (
     <details className="group w-full rounded-2xl border border-navy-dark/10 bg-white shadow-sm sm:w-auto [&[open]]:w-full">
-      <summary className="flex cursor-pointer list-none items-center gap-2 rounded-2xl px-5 py-3.5 font-display text-sm font-bold text-navy-dark hover:bg-navy/5">
-        <span className="text-lg leading-none text-orange">+</span>
+      <summary className="flex cursor-pointer list-none items-center gap-2 rounded-2xl min-h-12 px-4 py-3 font-display text-sm font-bold text-navy-dark hover:bg-navy/5">
+        <span className="text-xl leading-none text-orange">+</span>
         {titulo}
         <span className="ml-auto text-navy-dark/30 transition-transform group-open:rotate-180">▾</span>
       </summary>
 
-      <div className="border-t border-navy-dark/10 p-5">
-        <p className="text-sm text-navy-dark/60">{descricao}</p>
+      <div className="border-t border-navy-dark/10 p-4 sm:p-5">
+        <p className="text-sm text-navy-dark/70">{descricao}</p>
         <div className="mt-4">{children}</div>
       </div>
     </details>

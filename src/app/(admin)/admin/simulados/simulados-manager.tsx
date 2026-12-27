@@ -3,8 +3,8 @@
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { PageHeader, Card } from "@/components/admin/card";
-import { Icon } from "@/components/admin/icon";
-import { Toggle, GhostButton, Toast, useToast } from "@/components/admin/interactive";
+import { Toggle, PrimaryButton, Toast, useToast } from "@/components/admin/interactive";
+import { BotaoIcone, LinhaDeConteudo } from "@/components/admin/lista";
 import { criarSimulado, alternarAtivoSimulado, duplicarSimulado, excluirSimulado } from "./actions";
 import { motivoIndisponivel } from "@/lib/site/avaliacoes";
 import type { Simulado } from "@/types/database";
@@ -52,9 +52,17 @@ export function SimuladosManager({ simulados, totalQuestoesPorId }: { simulados:
 
   return (
     <div>
-      <PageHeader title="Gerenciar Simulados" subtitle="Crie, edite, duplique, ative e desative os simulados dos alunos" />
+      <PageHeader
+        title="Simulados"
+        subtitle="Provas completas. A nota usa os pesos oficiais. Quais entram no cronograma, você escolhe em Configurações."
+        right={
+          <PrimaryButton onClick={criar} className={`w-full sm:w-auto ${pending ? "opacity-60" : ""}`}>
+            {pending ? "Criando..." : "+ Criar simulado"}
+          </PrimaryButton>
+        }
+      />
 
-      <Card className="!p-0 sm:!px-[18px]">
+      <Card className="!p-0">
         {simulados.map((s) => {
           const total = totalQuestoesPorId[s.id] ?? 0;
           // A mesma regra que a aba Atividades do aluno aplica. Sem isto o
@@ -65,55 +73,31 @@ export function SimuladosManager({ simulados, totalQuestoesPorId }: { simulados:
             temRedacao: Boolean((s as { redacao?: unknown }).redacao)
           });
           return (
-            <div key={s.id} className="flex flex-wrap items-center gap-3 border-b border-navy-dark/10 py-3.5 last:border-0">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-blue-soft text-navy-dark">
-                <Icon name="file" size={16} />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="font-bold text-navy-dark">{s.titulo}</p>
-                <p className="text-xs font-semibold text-navy-dark/50">
-                  {total} questões · {s.tempo_minutos} min · nota calculada pelos pesos oficiais
-                </p>
-                {motivo && s.ativo && (
-                  <p className="mt-1 text-xs font-bold text-orange-dark">⚠ {motivo}</p>
-                )}
-              </div>
-              <span
-                className={`text-[10px] font-extrabold ${
-                  motivo ? (s.ativo ? "text-orange-dark" : "text-navy-dark/35") : "text-green"
-                }`}
-              >
-                {!s.ativo ? "Desativado" : motivo ? "Ativo (invisível)" : "Ativo"}
-              </span>
+            <LinhaDeConteudo
+              key={s.id}
+              icone="file"
+              titulo={s.titulo}
+              detalhe={`${total} questões · ${s.tempo_minutos} min`}
+              aviso={motivo && s.ativo ? `⚠ ${motivo}` : null}
+              situacao={
+                <span className={motivo ? (s.ativo ? "text-orange-dark" : "text-navy-dark/70") : "text-green"}>
+                  {!s.ativo ? "Desativado" : motivo ? "Ativo (invisível)" : "Ativo"}
+                </span>
+              }
+            >
               <Toggle on={s.ativo} onClick={() => alternar(s.id, s.ativo)} />
-              <a href={`/admin/simulados/${s.id}`}>
-                <GhostButton>Editar</GhostButton>
+              <a
+                href={`/admin/simulados/${s.id}`}
+                className="flex h-10 items-center rounded-xl border border-navy-dark/15 px-3.5 text-sm font-bold text-navy-dark lg:h-9"
+              >
+                Editar
               </a>
-              <button
-                type="button"
-                onClick={() => duplicar(s.id)}
-                className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-navy-dark/5 text-navy-dark/60"
-                title="Duplicar"
-              >
-                <Icon name="copy" size={13} />
-              </button>
-              <button
-                type="button"
-                onClick={() => excluir(s.id)}
-                className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-red/10 text-red"
-                title="Excluir"
-              >
-                <Icon name="trash" size={13} />
-              </button>
-            </div>
+              <BotaoIcone icone="copy" titulo="Duplicar" onClick={() => duplicar(s.id)} />
+              <BotaoIcone icone="trash" titulo="Excluir" tom="perigo" onClick={() => excluir(s.id)} />
+            </LinhaDeConteudo>
           );
         })}
-        {simulados.length === 0 && <p className="py-6 text-center text-sm text-navy-dark/50">Nenhum simulado cadastrado ainda.</p>}
-        <div className="py-3">
-          <GhostButton onClick={criar} className={pending ? "opacity-60" : ""}>
-            {pending ? "Criando..." : "+ Criar simulado"}
-          </GhostButton>
-        </div>
+        {simulados.length === 0 && <p className="py-6 text-center text-sm text-navy-dark/70">Nenhum simulado cadastrado ainda.</p>}
       </Card>
 
       <Toast message={toast} />

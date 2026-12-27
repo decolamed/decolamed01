@@ -122,7 +122,7 @@ export default async function AdminVendasPage({ searchParams }: { searchParams: 
 
   return (
     <div>
-      <PageHeader title="Vendas" subtitle="Tudo que entrou, no período que você escolher. Use o filtro abaixo para mudar o intervalo." />
+      <PageHeader title="Vendas" subtitle="Tudo o que entrou no período escolhido." />
       <AdminAlert erro={falhaDeCarga ?? avisoDoResumo ?? searchParams.erro} sucesso={searchParams.sucesso} />
 
       {/* O NÚMERO QUE O ADMIN VEIO BUSCAR é o líquido, não o bruto.
@@ -130,34 +130,34 @@ export default async function AdminVendasPage({ searchParams }: { searchParams: 
           do gateway e as comissões, e essa diferença não aparecia em lugar
           nenhum. O caminho do dinheiro agora está escrito por inteiro logo
           abaixo do total: bruto → taxa → repasses → o que sobrou. */}
-      <div className="mt-5 grid gap-3 lg:grid-cols-[1.4fr_2fr]">
+      <div className="mt-5 grid gap-3 xl:grid-cols-[1.4fr_2fr]">
         <Card className="border-green/25 bg-green/[0.04]">
-          <p className="text-[11px] font-extrabold uppercase tracking-widest text-green/70">
+          <p className="text-xs font-bold text-green/70">
             Líquido no período
           </p>
           <p className="mt-1 font-display text-3xl font-extrabold text-green sm:text-4xl">
             {formatarCentavos(resumo.liquidoCentavos)}
           </p>
-          <p className="mt-1 text-xs font-semibold text-navy-dark/60">
+          <p className="mt-1 text-xs font-semibold text-navy-dark/70">
             O que ficou com você, {descreverPeriodo(searchParams.de, searchParams.ate).toLowerCase()}
           </p>
 
-          <dl className="mt-2.5 space-y-1 border-t border-green/20 pt-2.5 text-[11px] font-semibold">
-            <div className="flex justify-between text-navy-dark/60">
+          <dl className="mt-2.5 space-y-1 border-t border-green/20 pt-2.5 text-[13px] font-medium [&>div]:gap-3">
+            <div className="flex justify-between text-navy-dark/70">
               <dt>Vendas (o que os alunos pagaram)</dt>
               <dd>{formatarCentavos(resumo.totalCentavos)}</dd>
             </div>
-            <div className="flex justify-between text-navy-dark/50">
+            <div className="flex justify-between text-navy-dark/70">
               <dt>− Taxa do gateway</dt>
               <dd>{formatarCentavos(resumo.totalCentavos - resumo.recebidoCentavos)}</dd>
             </div>
-            <div className="flex justify-between text-navy-dark/50">
+            <div className="flex justify-between text-navy-dark/70">
               <dt>− Comissões a repassar</dt>
               <dd>{formatarCentavos(resumo.repassesCentavos)}</dd>
             </div>
           </dl>
 
-          <p className="mt-2 text-[11px] font-semibold text-navy-dark/50">
+          <p className="mt-2 text-xs font-semibold text-navy-dark/70">
             {resumo.quantidade} venda{resumo.quantidade !== 1 ? "s" : ""} paga
             {resumo.quantidade !== 1 ? "s" : ""} ·{" "}
             <Link href="/admin/repasses" className="underline">
@@ -178,48 +178,48 @@ export default async function AdminVendasPage({ searchParams }: { searchParams: 
 
       <div className="mt-3">
         <Card>
-          <h2 className="text-[11px] font-extrabold uppercase tracking-widest text-navy-dark/40">Vendas por plano no período</h2>
+          <h2 className="text-xs font-bold text-navy-dark/70">Vendas por plano no período</h2>
           <div className="mt-2.5 flex flex-wrap gap-2.5">
             {resumo.porPlano.map((dados) => (
               <div key={dados.plano} className="rounded-xl bg-navy/5 px-3.5 py-2.5">
                 <p className="text-sm font-bold text-navy-dark">{dados.plano}</p>
-                <p className="text-[11px] font-semibold text-navy-dark/60">
+                <p className="text-xs font-semibold text-navy-dark/70">
                   {dados.quantidade} venda{dados.quantidade !== 1 ? "s" : ""} · {formatarCentavos(dados.totalCentavos)}
                 </p>
               </div>
             ))}
             {resumo.porPlano.length === 0 && (
-              <p className="text-sm font-semibold text-navy-dark/50">Nenhuma venda paga no período/filtro selecionado.</p>
+              <p className="text-sm font-semibold text-navy-dark/70">Nenhuma venda paga no período/filtro selecionado.</p>
             )}
           </div>
         </Card>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <span className="text-[11px] font-extrabold uppercase tracking-widest text-navy-dark/40">Período rápido</span>
+      <div className="sem-barra -mx-4 mt-4 flex items-center gap-2 overflow-x-auto px-4 lg:mx-0 lg:px-0">
+        <span className="shrink-0 text-[13px] font-semibold text-navy-dark/70">Período</span>
         {atalhos.map((atalho) => (
           <Link
             key={atalho.rotulo}
             href={linkDoAtalho(atalho.de, atalho.ate)}
-            className="rounded-full border border-navy-dark/10 bg-white px-3 py-1.5 text-xs font-bold text-navy-dark hover:border-orange/40 hover:text-orange"
+            className="flex min-h-10 shrink-0 items-center rounded-full border border-navy-dark/15 bg-white px-3.5 text-[13px] font-bold text-navy-dark hover:border-orange/40 hover:text-orange"
           >
             {atalho.rotulo}
           </Link>
         ))}
       </div>
 
-      <form className="mt-3 flex flex-wrap items-end gap-3 rounded-2xl border border-navy-dark/10 bg-white p-[18px]" action="/admin/vendas">
+      <form className="mt-3 grid grid-cols-2 items-end gap-3 rounded-2xl border border-navy-dark/10 bg-white p-4 lg:flex lg:flex-wrap [&>div]:min-w-0" action="/admin/vendas">
         <div>
-          <label className="text-xs font-semibold text-navy-dark/60" htmlFor="de">De</label>
-          <input id="de" name="de" type="date" defaultValue={searchParams.de} className="mt-1 rounded-lg border p-2 text-sm" />
+          <label className="text-[13px] font-semibold text-navy-dark" htmlFor="de">De</label>
+          <input id="de" name="de" type="date" defaultValue={searchParams.de} className="mt-1 w-full rounded-xl border p-2.5 text-sm" />
         </div>
         <div>
-          <label className="text-xs font-semibold text-navy-dark/60" htmlFor="ate">Até</label>
-          <input id="ate" name="ate" type="date" defaultValue={searchParams.ate} className="mt-1 rounded-lg border p-2 text-sm" />
+          <label className="text-[13px] font-semibold text-navy-dark" htmlFor="ate">Até</label>
+          <input id="ate" name="ate" type="date" defaultValue={searchParams.ate} className="mt-1 w-full rounded-xl border p-2.5 text-sm" />
         </div>
         <div>
-          <label className="text-xs font-semibold text-navy-dark/60" htmlFor="planoId">Plano</label>
-          <select id="planoId" name="planoId" defaultValue={searchParams.planoId ?? ""} className="mt-1 rounded-lg border p-2 text-sm">
+          <label className="text-[13px] font-semibold text-navy-dark" htmlFor="planoId">Plano</label>
+          <select id="planoId" name="planoId" defaultValue={searchParams.planoId ?? ""} className="mt-1 w-full rounded-xl border p-2.5 text-sm">
             <option value="">Todos</option>
             {(planos ?? []).map((p: any) => (
               <option key={p.id} value={p.id}>{p.nome}</option>
@@ -227,8 +227,8 @@ export default async function AdminVendasPage({ searchParams }: { searchParams: 
           </select>
         </div>
         <div>
-          <label className="text-xs font-semibold text-navy-dark/60" htmlFor="status">Status</label>
-          <select id="status" name="status" defaultValue={searchParams.status ?? ""} className="mt-1 rounded-lg border p-2 text-sm">
+          <label className="text-[13px] font-semibold text-navy-dark" htmlFor="status">Status</label>
+          <select id="status" name="status" defaultValue={searchParams.status ?? ""} className="mt-1 w-full rounded-xl border p-2.5 text-sm">
             <option value="">Todos</option>
             <option value="pendente">Pendente</option>
             <option value="confirmado">Confirmado</option>
@@ -238,8 +238,8 @@ export default async function AdminVendasPage({ searchParams }: { searchParams: 
           </select>
         </div>
         <div>
-          <label className="text-xs font-semibold text-navy-dark/60" htmlFor="cupom">Cupom</label>
-          <select id="cupom" name="cupom" defaultValue={searchParams.cupom ?? ""} className="mt-1 rounded-lg border p-2 text-sm">
+          <label className="text-[13px] font-semibold text-navy-dark" htmlFor="cupom">Cupom</label>
+          <select id="cupom" name="cupom" defaultValue={searchParams.cupom ?? ""} className="mt-1 w-full rounded-xl border p-2.5 text-sm">
             <option value="">Todos</option>
             {(cupons ?? []).map((c: any) => (
               <option key={c.codigo} value={c.codigo}>{c.codigo}</option>
@@ -247,23 +247,24 @@ export default async function AdminVendasPage({ searchParams }: { searchParams: 
           </select>
         </div>
         <div>
-          <label className="text-xs font-semibold text-navy-dark/60" htmlFor="parceiroId">Parceiro</label>
-          <select id="parceiroId" name="parceiroId" defaultValue={searchParams.parceiroId ?? ""} className="mt-1 rounded-lg border p-2 text-sm">
+          <label className="text-[13px] font-semibold text-navy-dark" htmlFor="parceiroId">Parceiro</label>
+          <select id="parceiroId" name="parceiroId" defaultValue={searchParams.parceiroId ?? ""} className="mt-1 w-full rounded-xl border p-2.5 text-sm">
             <option value="">Todos</option>
             {(parceiros ?? []).map((p: any) => (
               <option key={p.id} value={p.id}>{p.nome}</option>
             ))}
           </select>
         </div>
-        <SubmitButton pendingText="..." className="rounded-lg bg-navy px-5 py-2 text-sm font-semibold text-white">
+        <SubmitButton pendingText="..." className="min-h-11 rounded-xl bg-navy px-5 py-2 text-sm font-bold text-white">
           Filtrar
         </SubmitButton>
-        <a href="/admin/vendas" className="text-sm text-navy-dark/50 underline">Limpar filtros</a>
+        <a href="/admin/vendas" className="flex min-h-11 items-center justify-center text-sm font-semibold text-navy underline">Limpar filtros</a>
       </form>
 
       <div className="mt-6">
         <TabelaResponsiva
           linhas={lista}
+          ampla
           chave={(v) => v.id}
           vazio="Nenhuma venda encontrada para este filtro."
           colunas={[
@@ -273,7 +274,7 @@ export default async function AdminVendasPage({ searchParams }: { searchParams: 
               celula: (v) => (
                 <div>
                   <p>{v.comprador_nome ?? "—"}</p>
-                  <p className="break-all text-xs text-navy-dark/50">{v.comprador_email ?? "—"}</p>
+                  <p className="break-all text-xs text-navy-dark/70">{v.comprador_email ?? "—"}</p>
                 </div>
               )
             },
@@ -289,7 +290,7 @@ export default async function AdminVendasPage({ searchParams }: { searchParams: 
                 <div>
                   <p>{formatarCentavos(v.valor_centavos)}</p>
                   {v.parcelas > 1 && v.valor_parcela_centavos ? (
-                    <p className="text-xs text-navy-dark/50">
+                    <p className="text-xs text-navy-dark/70">
                       {v.parcelas}× de {formatarCentavos(v.valor_parcela_centavos)}
                     </p>
                   ) : null}
@@ -302,7 +303,7 @@ export default async function AdminVendasPage({ searchParams }: { searchParams: 
                 <div>
                   <p>{formatarCentavos(recebidoDaVenda(v))}</p>
                   {recebidoDaVenda(v) < v.valor_centavos && (
-                    <p className="text-xs text-navy-dark/50">
+                    <p className="text-xs text-navy-dark/70">
                       −{formatarCentavos(v.valor_centavos - recebidoDaVenda(v))} de taxa
                     </p>
                   )}
@@ -315,7 +316,7 @@ export default async function AdminVendasPage({ searchParams }: { searchParams: 
                 <div>
                   <p className="font-semibold text-green">{formatarCentavos(liquidoDaVenda(v))}</p>
                   {repassesDaVenda(v) > 0 && (
-                    <p className="text-xs text-navy-dark/50">
+                    <p className="text-xs text-navy-dark/70">
                       −{formatarCentavos(repassesDaVenda(v))} de comissões
                     </p>
                   )}
@@ -365,7 +366,7 @@ export default async function AdminVendasPage({ searchParams }: { searchParams: 
         </p>
         <Link
           href="/admin/repasses"
-          className="mt-3 inline-block rounded-full bg-navy px-5 py-2.5 text-xs font-bold text-white hover:bg-navy-dark"
+          className="mt-3 inline-block rounded-xl bg-navy px-5 py-3 text-xs font-bold text-white hover:bg-navy-dark"
         >
           Abrir Repasses →
         </Link>

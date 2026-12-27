@@ -57,7 +57,7 @@ export function DesempenhoDoAluno({ dados, hoje }: { dados: DesempenhoCompleto; 
   if (resumo.semDados) {
     return (
       <Card className="p-6 text-center">
-        <p className="text-sm font-semibold text-navy-dark/60">
+        <p className="text-sm font-semibold text-navy-dark/70">
           Este aluno ainda não respondeu questões, revisou flashcards nem fez simulados. Não há desempenho para
           mostrar — e nenhum número aqui seria verdadeiro.
         </p>
@@ -105,17 +105,17 @@ export function DesempenhoDoAluno({ dados, hoje }: { dados: DesempenhoCompleto; 
           <div className="mt-4 flex items-end gap-2 overflow-x-auto pb-1">
             {evolucao.map((p) => (
               <div key={p.semana} className="flex min-w-[46px] flex-1 flex-col items-center gap-1.5">
-                <span className="text-[10px] font-extrabold text-navy-dark/60">{p.aproveitamento}%</span>
+                <span className="text-xs font-extrabold text-navy-dark/70">{p.aproveitamento}%</span>
                 <div className="flex h-24 w-full items-end rounded-md bg-navy-dark/5">
                   <div
                     className={`w-full rounded-md ${corDoAproveitamento(p.aproveitamento)}`}
                     style={{ height: `${Math.max(4, p.aproveitamento)}%` }}
                   />
                 </div>
-                <span className="text-[9px] font-semibold text-navy-dark/45">
+                <span className="text-xs font-semibold text-navy-dark/70">
                   {p.semana.slice(8, 10)}/{p.semana.slice(5, 7)}
                 </span>
-                <span className="text-[9px] font-semibold text-navy-dark/35">{p.total}q</span>
+                <span className="text-xs font-semibold text-navy-dark/70">{p.total}q</span>
               </div>
             ))}
           </div>
@@ -156,7 +156,7 @@ export function DesempenhoDoAluno({ dados, hoje }: { dados: DesempenhoCompleto; 
             ]}
           />
           {porAssunto.length > 15 && (
-            <p className="mt-2 text-[11px] font-semibold text-navy-dark/45">
+            <p className="mt-2 text-xs font-semibold text-navy-dark/70">
               Mostrando os 15 conteúdos com menor aproveitamento, de {porAssunto.length} com pelo menos 2 questões
               respondidas.
             </p>

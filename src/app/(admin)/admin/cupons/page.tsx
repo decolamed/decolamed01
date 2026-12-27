@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth/permissions";
 import { createAdminClient } from "@/lib/supabase/server";
+import { AcaoDeCadastro } from "@/components/admin/acao-de-cadastro";
+import { PageHeader } from "@/components/admin/card";
 import { AdminAlert } from "@/components/admin/admin-alert";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { TabelaResponsiva } from "@/components/admin/tabela-responsiva";
@@ -167,12 +169,100 @@ export default async function AdminCuponsPage({
 
   return (
     <div>
-      <h1 className="font-display text-xl font-bold text-navy-dark sm:text-2xl">Cupons</h1>
+      <PageHeader title="Cupons" subtitle="Descontos e links de afiliados." />
       <AdminAlert erro={falhaDeCarga ?? searchParams.erro} sucesso={searchParams.sucesso} />
+
+      <div className="mt-4">
+        <AcaoDeCadastro titulo="Novo cupom" descricao="Desconto em porcentagem ou valor fixo, com limite de usos, prazo e parceiro, se quiser.">
+        <form action={criarCupom} className="max-w-3xl space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="text-sm font-semibold" htmlFor="codigo">Código</label>
+              <input id="codigo" name="codigo" required placeholder="DECOLA10" className="mt-1 w-full rounded-xl border p-3 uppercase" />
+            </div>
+            <div>
+              <label className="text-sm font-semibold" htmlFor="tipo">Tipo de desconto</label>
+              <select id="tipo" name="tipo" className="mt-1 w-full rounded-xl border p-3">
+                <option value="percentual">Porcentagem (%)</option>
+                <option value="fixo">Valor fixo (R$)</option>
+              </select>
+            </div>
+            <div>
+              <label className="text-sm font-semibold" htmlFor="valor">Valor do desconto</label>
+              <input id="valor" name="valor" type="number" step="0.01" required className="mt-1 w-full rounded-xl border p-3" />
+            </div>
+            <div>
+              <label className="text-sm font-semibold" htmlFor="limite_usos">Limite de usos (vazio = ilimitado)</label>
+              <input id="limite_usos" name="limite_usos" type="number" className="mt-1 w-full rounded-xl border p-3" />
+            </div>
+            <div>
+              <label className="text-sm font-semibold" htmlFor="valido_ate">Válido até (vazio = sem prazo)</label>
+              <input id="valido_ate" name="valido_ate" type="date" className="mt-1 w-full rounded-xl border p-3" />
+            </div>
+            <div>
+              <label className="text-sm font-semibold" htmlFor="parceiro_id">Parceiro (afiliado) — opcional</label>
+              <select id="parceiro_id" name="parceiro_id" className="mt-1 w-full rounded-xl border p-3">
+                <option value="">Nenhum (cupom comum)</option>
+                {(parceiros ?? []).map((p: any) => (
+                  <option key={p.id} value={p.id}>{p.nome}</option>
+                ))}
+              </select>
+              <p className="mt-1 text-xs text-navy-dark/70">
+                Não vê o parceiro na lista? Torne a pessoa parceira em Alunos → Usuários primeiro.
+              </p>
+            </div>
+            <div>
+              <label className="text-sm font-semibold" htmlFor="percentual_comissao">% de comissão do parceiro</label>
+              <input
+                id="percentual_comissao"
+                name="percentual_comissao"
+                type="number"
+                min={0}
+                max={100}
+                step="0.01"
+                placeholder="0"
+                className="mt-1 w-full rounded-xl border p-3"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="text-sm font-semibold">Cursos/Planos aplicáveis</label>
+            <div className="mt-1.5 space-y-1.5">
+              <label className="flex items-center gap-2 text-sm">
+                <input type="radio" name={CAMPO_DA_RESTRICAO} value="todos" defaultChecked />
+                <span>Vale em <strong>todos</strong> os planos</span>
+              </label>
+              <label className="flex items-center gap-2 text-sm">
+                <input type="radio" name={CAMPO_DA_RESTRICAO} value={RESTRITO} />
+                <span>Somente nos planos marcados abaixo</span>
+              </label>
+            </div>
+            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+              {listaDePlanos.map((plano) => (
+                <label key={plano.id} className="flex items-center gap-2 rounded-xl border p-3 text-sm">
+                  <input type="checkbox" name="planos_aplicaveis" value={plano.id} />
+                  <span className={plano.ativo ? "" : "text-navy-dark/70"}>
+                    {plano.nome}
+                    {!plano.ativo && " (inativo)"}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </div>
+          <SubmitButton
+            pendingText="Cadastrando..."
+            className="w-full rounded-xl bg-orange px-6 py-3 font-display font-bold text-white hover:bg-orange-dark sm:w-auto"
+          >
+            Cadastrar cupom
+          </SubmitButton>
+        </form>
+        </AcaoDeCadastro>
+      </div>
 
       <div className="mt-6">
         <TabelaResponsiva
           linhas={lista}
+          ampla
           chave={(cupom) => cupom.id}
           vazio="Nenhum cupom cadastrado."
           colunas={[
@@ -188,24 +278,27 @@ export default async function AdminCuponsPage({
             { titulo: "Usos", celula: (cupom) => `${cupom.usos}${cupom.limite_usos ? ` / ${cupom.limite_usos}` : ""}` },
             { titulo: "Status", celula: (cupom) => (cupom.ativo ? "Ativo" : "Inativo") },
             {
-              titulo: "Cursos/Planos aplicáveis",
+              titulo: "Vale para",
+              blocoNoCelular: true,
               celula: (cupom) => (
                 <div>
                   {/* O estado ATUAL vem primeiro e em destaque: antes ele
                       ficava embaixo das caixas, e um cupom liberado em todos
                       os planos parecia restrito só porque nenhuma caixa
                       estava marcada. */}
-                  <p className="mb-1.5 text-xs font-bold text-navy-dark">
-                    Hoje: {descreverAplicacao(cupom.planos_aplicaveis, nomePorPlano)}
-                  </p>
+                  <details className="group/planos">
+                    <summary className="flex min-h-10 cursor-pointer items-center gap-2 text-sm font-semibold text-navy-dark">
+                      {descreverAplicacao(cupom.planos_aplicaveis, nomePorPlano)}
+                      <span className="text-[13px] font-bold text-navy underline group-open/planos:hidden">Alterar</span>
+                    </summary>
 
-                  <form action={salvarPlanosDoCupom} className="space-y-1">
+                  <form action={salvarPlanosDoCupom} className="space-y-2 pb-1">
                     <input type="hidden" name="id" value={cupom.id} />
 
                     {/* A decisão é declarada, não deduzida de "nenhuma caixa
                         marcada" — que significava TODOS e era o inverso do
                         que desmarcar sugere. */}
-                    <label className="flex items-center gap-1.5 text-xs">
+                    <label className="flex items-center gap-2 text-sm">
                       <input
                         type="radio"
                         name={CAMPO_DA_RESTRICAO}
@@ -214,7 +307,7 @@ export default async function AdminCuponsPage({
                       />
                       <span>Vale em todos os planos</span>
                     </label>
-                    <label className="flex items-center gap-1.5 text-xs">
+                    <label className="flex items-center gap-2 text-sm">
                       <input
                         type="radio"
                         name={CAMPO_DA_RESTRICAO}
@@ -226,14 +319,14 @@ export default async function AdminCuponsPage({
 
                     <div className="ml-4 space-y-1 border-l border-navy-dark/10 pl-2">
                       {listaDePlanos.map((plano) => (
-                        <label key={plano.id} className="flex items-center gap-1.5 text-xs">
+                        <label key={plano.id} className="flex items-center gap-2 text-sm">
                           <input
                             type="checkbox"
                             name="planos_aplicaveis"
                             value={plano.id}
                             defaultChecked={(cupom.planos_aplicaveis ?? []).includes(plano.id)}
                           />
-                          <span className={plano.ativo ? "" : "text-navy-dark/40"}>
+                          <span className={plano.ativo ? "" : "text-navy-dark/70"}>
                             {plano.nome}
                             {!plano.ativo && " (inativo)"}
                           </span>
@@ -241,20 +334,22 @@ export default async function AdminCuponsPage({
                       ))}
                     </div>
 
-                    <SubmitButton pendingText="..." className="text-orange-dark hover:underline text-xs">
+                    <SubmitButton pendingText="..." className="min-h-10 rounded-xl bg-navy-dark/5 px-4 text-sm font-bold text-navy-dark">
                       Salvar planos
                     </SubmitButton>
                   </form>
+                  </details>
                 </div>
               )
             },
             {
               titulo: "Parceiro (afiliado)",
+              blocoNoCelular: true,
               celula: (cupom) => (
                 <div>
-                  <form action={vincularParceiro} className="flex flex-wrap items-center gap-1">
+                  <form action={vincularParceiro} className="flex flex-wrap items-center gap-2">
                     <input type="hidden" name="id" value={cupom.id} />
-                    <select name="parceiro_id" defaultValue={cupom.parceiro_id ?? ""} className="rounded border p-1 text-xs">
+                    <select name="parceiro_id" defaultValue={cupom.parceiro_id ?? ""} className="min-w-0 flex-1 basis-full rounded-xl border p-2 text-sm 2xl:basis-auto">
                       <option value="">Sem parceiro</option>
                       {(parceiros ?? []).map((p: any) => (
                         <option key={p.id} value={p.id}>{p.nome}</option>
@@ -268,14 +363,14 @@ export default async function AdminCuponsPage({
                       min={0}
                       max={100}
                       step="0.01"
-                      className="w-16 rounded border p-1 text-xs"
+                      className="w-24 rounded-xl border p-2 text-sm"
                     />
-                    <SubmitButton pendingText="..." className="text-orange-dark hover:underline text-xs">
+                    <SubmitButton pendingText="..." className="min-h-11 rounded-xl bg-navy-dark/5 px-4 text-sm font-bold text-navy-dark xl:min-h-9">
                       Salvar
                     </SubmitButton>
                   </form>
                   {cupom.parceiros?.nome && (
-                    <p className="mt-1 text-xs text-navy-dark/50">
+                    <p className="mt-1 text-xs text-navy-dark/70">
                       {cupom.parceiros.nome} · {cupom.percentual_comissao}% de comissão
                     </p>
                   )}
@@ -299,92 +394,6 @@ export default async function AdminCuponsPage({
             </>
           )}
         />
-      </div>
-
-      <div className="mt-8 max-w-xl rounded-2xl bg-white p-6 shadow">
-        <h2 className="font-display font-bold text-navy-dark">Novo cupom</h2>
-        <form action={criarCupom} className="mt-4 space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="text-sm font-semibold" htmlFor="codigo">Código</label>
-              <input id="codigo" name="codigo" required placeholder="DECOLA10" className="mt-1 w-full rounded-lg border p-3 uppercase" />
-            </div>
-            <div>
-              <label className="text-sm font-semibold" htmlFor="tipo">Tipo de desconto</label>
-              <select id="tipo" name="tipo" className="mt-1 w-full rounded-lg border p-3">
-                <option value="percentual">Porcentagem (%)</option>
-                <option value="fixo">Valor fixo (R$)</option>
-              </select>
-            </div>
-            <div>
-              <label className="text-sm font-semibold" htmlFor="valor">Valor do desconto</label>
-              <input id="valor" name="valor" type="number" step="0.01" required className="mt-1 w-full rounded-lg border p-3" />
-            </div>
-            <div>
-              <label className="text-sm font-semibold" htmlFor="limite_usos">Limite de usos (vazio = ilimitado)</label>
-              <input id="limite_usos" name="limite_usos" type="number" className="mt-1 w-full rounded-lg border p-3" />
-            </div>
-            <div>
-              <label className="text-sm font-semibold" htmlFor="valido_ate">Válido até (vazio = sem prazo)</label>
-              <input id="valido_ate" name="valido_ate" type="date" className="mt-1 w-full rounded-lg border p-3" />
-            </div>
-            <div>
-              <label className="text-sm font-semibold" htmlFor="parceiro_id">Parceiro (afiliado) — opcional</label>
-              <select id="parceiro_id" name="parceiro_id" className="mt-1 w-full rounded-lg border p-3">
-                <option value="">Nenhum (cupom comum)</option>
-                {(parceiros ?? []).map((p: any) => (
-                  <option key={p.id} value={p.id}>{p.nome}</option>
-                ))}
-              </select>
-              <p className="mt-1 text-xs text-navy-dark/50">
-                Não vê o parceiro na lista? Torne o usuário parceiro em /admin/usuarios primeiro.
-              </p>
-            </div>
-            <div>
-              <label className="text-sm font-semibold" htmlFor="percentual_comissao">% de comissão do parceiro</label>
-              <input
-                id="percentual_comissao"
-                name="percentual_comissao"
-                type="number"
-                min={0}
-                max={100}
-                step="0.01"
-                placeholder="0"
-                className="mt-1 w-full rounded-lg border p-3"
-              />
-            </div>
-          </div>
-          <div>
-            <label className="text-sm font-semibold">Cursos/Planos aplicáveis</label>
-            <div className="mt-1.5 space-y-1.5">
-              <label className="flex items-center gap-2 text-sm">
-                <input type="radio" name={CAMPO_DA_RESTRICAO} value="todos" defaultChecked />
-                <span>Vale em <strong>todos</strong> os planos</span>
-              </label>
-              <label className="flex items-center gap-2 text-sm">
-                <input type="radio" name={CAMPO_DA_RESTRICAO} value={RESTRITO} />
-                <span>Somente nos planos marcados abaixo</span>
-              </label>
-            </div>
-            <div className="mt-2 grid gap-2 sm:grid-cols-2">
-              {listaDePlanos.map((plano) => (
-                <label key={plano.id} className="flex items-center gap-2 rounded-lg border p-2.5 text-sm">
-                  <input type="checkbox" name="planos_aplicaveis" value={plano.id} />
-                  <span className={plano.ativo ? "" : "text-navy-dark/40"}>
-                    {plano.nome}
-                    {!plano.ativo && " (inativo)"}
-                  </span>
-                </label>
-              ))}
-            </div>
-          </div>
-          <SubmitButton
-            pendingText="Cadastrando..."
-            className="rounded-full bg-orange px-6 py-3 font-display font-bold text-white hover:bg-orange-dark"
-          >
-            Cadastrar cupom
-          </SubmitButton>
-        </form>
       </div>
     </div>
   );

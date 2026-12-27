@@ -5,6 +5,8 @@ import { requireAdmin } from "@/lib/auth/permissions";
 import { createAdminClient } from "@/lib/supabase/server";
 import { CopiarLinkButton } from "@/components/admin/copiar-link-button";
 import { TabelaResponsiva } from "@/components/admin/tabela-responsiva";
+import { AcaoDeCadastro } from "@/components/admin/acao-de-cadastro";
+import { PageHeader } from "@/components/admin/card";
 import { AdminAlert } from "@/components/admin/admin-alert";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { slugificar } from "@/lib/site/slugificar";
@@ -119,71 +121,12 @@ export default async function AdminPlanosPage({
 
   return (
     <div>
-      <h1 className="font-display text-xl font-bold text-navy-dark sm:text-2xl">Planos</h1>
+      <PageHeader title="Planos" subtitle="Preço, duração e benefícios de cada plano." />
       <AdminAlert erro={searchParams.erro} sucesso={searchParams.sucesso} />
 
-      <div className="mt-6">
-        <TabelaResponsiva
-          linhas={lista}
-          chave={(plano) => plano.id}
-          vazio="Nenhum plano cadastrado."
-          colunas={[
-            { titulo: "Nome", principal: true, celula: (plano) => plano.nome },
-            {
-              titulo: "Preço",
-              celula: (plano) =>
-                (plano.preco_centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
-            },
-            { titulo: "Duração", celula: (plano) => (plano.duracao_meses ? `${plano.duracao_meses} meses` : "Ilimitado") },
-            {
-              titulo: "Comissão de redação",
-              celula: (plano) =>
-                plano.comissao_redacao_centavos > 0 && plano.professor_id ? (
-                  <div>
-                    <p className="font-semibold">
-                      {(plano.comissao_redacao_centavos / 100).toLocaleString("pt-BR", {
-                        style: "currency",
-                        currency: "BRL"
-                      })}
-                    </p>
-                    <p className="text-xs text-navy-dark/50">
-                      {nomeDoProfessor.get(plano.professor_id) ?? "professor removido"}
-                    </p>
-                  </div>
-                ) : (
-                  <span className="text-navy-dark/40">—</span>
-                )
-            },
-            { titulo: "Link público", celula: (plano) => <CopiarLinkButton path={`/inscricao/${plano.slug}`} /> },
-            { titulo: "Status", celula: (plano) => (plano.ativo ? "Ativo" : "Inativo") }
-          ]}
-          acoes={(plano) => (
-            <>
-              <Link href={`/admin/planos/${plano.id}/editar`} className="text-navy hover:underline">
-                Editar
-              </Link>
-              <Link href={`/admin/matriculas?planoId=${plano.id}`} className="text-navy hover:underline">
-                Ver inscritos
-              </Link>
-              <form action={alternarAtivo}>
-                <input type="hidden" name="id" value={plano.id} />
-                <input type="hidden" name="ativo" value={String(plano.ativo)} />
-                <button className="text-orange-dark hover:underline">
-                  {plano.ativo ? "Desativar" : "Ativar"}
-                </button>
-              </form>
-              <form action={excluirPlano}>
-                <input type="hidden" name="id" value={plano.id} />
-                <button className="text-red hover:underline">Excluir</button>
-              </form>
-            </>
-          )}
-        />
-      </div>
-
-      <div className="mt-8 max-w-xl rounded-2xl bg-white p-6 shadow">
-        <h2 className="font-display font-bold text-navy-dark">Novo plano</h2>
-        <form action={criarPlano} className="mt-4 space-y-4">
+      <div className="mt-4">
+        <AcaoDeCadastro titulo="Novo plano" descricao="Cria um plano com preço, duração e benefícios. Ele ganha um link de inscrição próprio.">
+        <form action={criarPlano} className="max-w-3xl space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Nome" name="nome" required />
             <Field label="Slug (para URL)" name="slug" required placeholder="plano-intensivo" />
@@ -247,7 +190,7 @@ export default async function AdminPlanosPage({
               </span>
             </label>
 
-            <p className="mt-3 text-xs text-navy-dark/60">
+            <p className="mt-3 text-xs text-navy-dark/70">
               O checkout mostra de 1x até o limite configurado, com o valor de cada parcela e o total. Máximo
               de 24 parcelas — é o teto do próprio Asaas.
             </p>
@@ -257,14 +200,78 @@ export default async function AdminPlanosPage({
 
           <div>
             <label className="text-sm font-semibold">Descrição</label>
-            <textarea name="descricao" rows={2} className="mt-1 w-full rounded-lg border p-3" />
+            <textarea name="descricao" rows={2} className="mt-1 w-full rounded-xl border p-3" />
           </div>
           <div>
             <label className="text-sm font-semibold">Benefícios (um por linha)</label>
-            <textarea name="beneficios" rows={4} className="mt-1 w-full rounded-lg border p-3" />
+            <textarea name="beneficios" rows={4} className="mt-1 w-full rounded-xl border p-3" />
           </div>
-          <SubmitButton pendingText="Cadastrando...">Cadastrar plano</SubmitButton>
+          <SubmitButton
+            pendingText="Cadastrando..."
+            className="w-full rounded-xl bg-orange px-6 py-3 font-display font-bold text-white hover:bg-orange-dark sm:w-auto"
+          >
+            Cadastrar plano</SubmitButton>
         </form>
+        </AcaoDeCadastro>
+      </div>
+
+      <div className="mt-6">
+        <TabelaResponsiva
+          linhas={lista}
+          chave={(plano) => plano.id}
+          vazio="Nenhum plano cadastrado."
+          colunas={[
+            { titulo: "Nome", principal: true, celula: (plano) => plano.nome },
+            {
+              titulo: "Preço",
+              celula: (plano) =>
+                (plano.preco_centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
+            },
+            { titulo: "Duração", celula: (plano) => (plano.duracao_meses ? `${plano.duracao_meses} meses` : "Ilimitado") },
+            {
+              titulo: "Comissão de redação",
+              celula: (plano) =>
+                plano.comissao_redacao_centavos > 0 && plano.professor_id ? (
+                  <div>
+                    <p className="font-semibold">
+                      {(plano.comissao_redacao_centavos / 100).toLocaleString("pt-BR", {
+                        style: "currency",
+                        currency: "BRL"
+                      })}
+                    </p>
+                    <p className="text-xs text-navy-dark/70">
+                      {nomeDoProfessor.get(plano.professor_id) ?? "professor removido"}
+                    </p>
+                  </div>
+                ) : (
+                  <span className="text-navy-dark/70">—</span>
+                )
+            },
+            { titulo: "Link público", celula: (plano) => <CopiarLinkButton path={`/inscricao/${plano.slug}`} /> },
+            { titulo: "Status", celula: (plano) => (plano.ativo ? "Ativo" : "Inativo") }
+          ]}
+          acoes={(plano) => (
+            <>
+              <Link href={`/admin/planos/${plano.id}/editar`} className="text-navy hover:underline">
+                Editar
+              </Link>
+              <Link href={`/admin/matriculas?planoId=${plano.id}`} className="text-navy hover:underline">
+                Ver inscritos
+              </Link>
+              <form action={alternarAtivo}>
+                <input type="hidden" name="id" value={plano.id} />
+                <input type="hidden" name="ativo" value={String(plano.ativo)} />
+                <button className="text-orange-dark hover:underline">
+                  {plano.ativo ? "Desativar" : "Ativar"}
+                </button>
+              </form>
+              <form action={excluirPlano}>
+                <input type="hidden" name="id" value={plano.id} />
+                <button className="text-red hover:underline">Excluir</button>
+              </form>
+            </>
+          )}
+        />
       </div>
     </div>
   );
@@ -298,7 +305,7 @@ export function Field({
         placeholder={placeholder}
         defaultValue={defaultValue}
         step={step}
-        className="mt-1 w-full rounded-lg border p-3"
+        className="mt-1 w-full rounded-xl border p-3"
       />
     </div>
   );

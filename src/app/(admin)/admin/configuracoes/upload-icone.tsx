@@ -101,17 +101,17 @@ export function UploadIcone({ valorAtual, nomeCampo }: { valorAtual: string; nom
                   setUrl("");
                   setErro(null);
                 }}
-                className="rounded-[10px] border border-navy-dark/15 px-4 py-2 text-xs font-extrabold text-navy-dark/60"
+                className="rounded-[10px] border border-navy-dark/15 px-4 py-2 text-xs font-extrabold text-navy-dark/70"
               >
                 Usar o padrão
               </button>
             )}
           </div>
-          <p className="mt-1.5 text-[11px] font-semibold text-navy-dark/45">
+          <p className="mt-1.5 text-xs font-semibold text-navy-dark/70">
             PNG quadrado (512×512) com fundo opaco funciona melhor. Máx. 2 MB.
             {url ? " Lembre de salvar as configurações abaixo." : ""}
           </p>
-          {erro && <p className="mt-1 text-[11px] font-bold text-red">{erro}</p>}
+          {erro && <p className="mt-1 text-xs font-bold text-red">{erro}</p>}
         </div>
       </div>
 

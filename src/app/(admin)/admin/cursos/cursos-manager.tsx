@@ -4,6 +4,7 @@ import { mesmaMateria } from "@/lib/site/materia-canonica";
 import { PageHeader, Card } from "@/components/admin/card";
 import { Icon } from "@/components/admin/icon";
 import { Toggle, Toast, useToast, PrimaryButton, GhostButton, TextArea, TextInput, FieldLabel } from "@/components/admin/interactive";
+import { BotaoIcone, FormularioLateral, LinhaDeConteudo } from "@/components/admin/lista";
 import { buscarInfoYoutube, type AulaYoutubeInfo } from "@/lib/importacao/youtube";
 import { criarConteudo, criarConteudosEmLote, atualizarConteudo, alternarAtivoConteudo, excluirConteudo, atualizarTitulosGenericos, revisarVideoaulas } from "./actions";
 import { normalizar } from "@/lib/trilha/catalogo";
@@ -245,26 +246,33 @@ export function CursosManager({ aulas: inicial }: { aulas: any[] }) {
 
   return (
     <div>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <PageHeader title="Cursos & Aulas" subtitle="Videoaulas cadastradas na Biblioteca — usadas pelo Cronograma e pelo Copiloto" />
-        <div className="flex flex-wrap gap-2">
+      <PageHeader
+        title="Aulas"
+        subtitle="Videoaulas da biblioteca, usadas pelo Cronograma e pelo Copiloto"
+        right={
+          <div className="flex w-full flex-wrap gap-2 [&>button]:flex-1 sm:w-auto sm:[&>button]:flex-none">
           {genericas > 0 && (
             <GhostButton onClick={corrigirTitulos} className={corrigindoTitulos ? "opacity-60" : ""}>
               {corrigindoTitulos ? progressoTitulos || "Buscando títulos…" : `🔎 Corrigir ${genericas} título(s) genérico(s)`}
             </GhostButton>
           )}
-          <GhostButton onClick={revisar} className={revisando ? "opacity-60" : ""}>
-            {revisando ? "Verificando no YouTube…" : "⏱️ Revisar aulas (duração e vídeos quebrados)"}
+          <GhostButton
+            onClick={revisar}
+            title="Confere no YouTube a duração e os vídeos quebrados"
+            className={revisando ? "opacity-60" : ""}
+          >
+            {revisando ? "Verificando no YouTube…" : "⏱️ Revisar aulas"}
           </GhostButton>
           <GhostButton onClick={() => setImportando((v) => !v)}>{importando ? "Fechar importação" : "Importar do YouTube"}</GhostButton>
-        </div>
-      </div>
+          </div>
+        }
+      />
 
       {relatorioRevisao && (
         <div className="mb-3 rounded-[11px] border border-navy-dark/15 bg-white p-3 text-xs font-semibold text-navy-dark">
           <div className="mb-1.5 flex items-center justify-between">
-            <span className="text-[11px] font-extrabold uppercase tracking-wide text-navy-dark/40">Revisão das aulas</span>
-            <button onClick={() => setRelatorioRevisao(null)} className="text-navy-dark/40 hover:text-navy-dark">
+            <span className="text-xs font-bold text-navy-dark/70">Revisão das aulas</span>
+            <button onClick={() => setRelatorioRevisao(null)} className="text-navy-dark/70 hover:text-navy-dark">
               fechar
             </button>
           </div>
@@ -288,7 +296,7 @@ export function CursosManager({ aulas: inicial }: { aulas: any[] }) {
       {importando && (
         <Card className="mb-3">
           <h2 className="text-sm font-extrabold text-navy-dark">Importar aulas do YouTube em massa</h2>
-          <p className="mt-1 text-xs text-navy-dark/50">
+          <p className="mt-1 text-xs text-navy-dark/70">
             Cole um link do YouTube por linha — o título vem automático e a matéria é sugerida (revise antes de
             importar).
           </p>
@@ -305,18 +313,18 @@ export function CursosManager({ aulas: inicial }: { aulas: any[] }) {
                 {previa.map((p, i) => (
                   <div key={i} className={`rounded-xl border p-3 text-xs ${p.erro ? "border-red/30 bg-red/5" : "border-green/30 bg-green/5"}`}>
                     {p.erro ? (
-                      <p className="font-bold text-red">{p.erro} <span className="font-normal text-navy-dark/50">({p.url})</span></p>
+                      <p className="font-bold text-red">{p.erro} <span className="font-normal text-navy-dark/70">({p.url})</span></p>
                     ) : (
                       <div className="flex flex-wrap items-center gap-2">
                         <TextInput
                           value={p.titulo ?? ""}
                           onChange={(e) => atualizarPrevia(i, "titulo", e.target.value)}
-                          className="!w-64 flex-1"
+                          className="sm:!w-64 sm:flex-1"
                         />
                         <TextInput
                           value={p.materiaEditada}
                           onChange={(e) => atualizarPrevia(i, "materiaEditada", e.target.value)}
-                          className="!w-36"
+                          className="flex-1 sm:!w-36 sm:flex-none"
                         />
                         <TextInput
                           type="number"
@@ -324,7 +332,7 @@ export function CursosManager({ aulas: inicial }: { aulas: any[] }) {
                           onChange={(e) => atualizarPrevia(i, "duracao", e.target.value)}
                           className="!w-20"
                         />
-                        <span className="text-navy-dark/40">min</span>
+                        <span className="text-navy-dark/70">min</span>
                       </div>
                     )}
                   </div>
@@ -338,9 +346,8 @@ export function CursosManager({ aulas: inicial }: { aulas: any[] }) {
         </Card>
       )}
 
-      <div className="grid gap-3 lg:grid-cols-[1fr_1.5fr]">
-        <Card>
-          <h2 className="text-sm font-extrabold text-navy-dark">{editId ? "Editar aula" : "Adicionar aula"}</h2>
+      <div className="grid gap-3 xl:grid-cols-[1fr_1.5fr]">
+        <FormularioLateral titulo={editId ? "Editar aula" : "Adicionar aula"} editando={editId}>
           <FieldLabel>Título</FieldLabel>
           <TextInput value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Introdução à Citologia" />
           <FieldLabel>Matéria</FieldLabel>
@@ -352,32 +359,32 @@ export function CursosManager({ aulas: inicial }: { aulas: any[] }) {
           <FieldLabel>Duração estimada (minutos)</FieldLabel>
           <TextInput type="number" value={duracao} onChange={(e) => setDuracao(e.target.value)} placeholder="30" />
           <div className="mt-4 flex gap-2">
-            <PrimaryButton onClick={salvar}>{editId ? "SALVAR ALTERAÇÕES" : "ADICIONAR AULA"}</PrimaryButton>
+            <PrimaryButton onClick={salvar}>{editId ? "Salvar alterações" : "Adicionar aula"}</PrimaryButton>
             {editId && <GhostButton onClick={limpar}>Cancelar</GhostButton>}
           </div>
-        </Card>
+        </FormularioLateral>
 
-        <Card className="!p-0 sm:!px-[18px]">
-          <div className="sticky top-0 z-10 -mx-[18px] space-y-2 border-b border-navy-dark/10 bg-white px-[18px] py-3">
-            <div className="flex items-center gap-2 rounded-[10px] border border-navy-dark/15 px-2.5 py-2">
-              <Icon name="search" size={14} className="shrink-0 text-navy-dark/40" />
+        <Card className="min-w-0 !p-0">
+          <div className="sticky top-[102px] z-10 space-y-2 rounded-t-2xl border-b border-navy-dark/10 bg-white px-4 py-3 lg:top-0">
+            <div className="flex items-center gap-2 rounded-xl border border-navy-dark/20 pl-3">
+              <Icon name="search" size={14} className="shrink-0 text-navy-dark/70" />
               <input
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
                 placeholder="Buscar por título, assunto, matéria ou link"
-                className="min-w-0 flex-1 text-xs font-semibold text-navy-dark outline-none"
+                className="min-w-0 flex-1 rounded-xl py-2 pr-2 text-sm font-medium text-navy-dark outline-none"
               />
               {busca && (
-                <button type="button" onClick={() => setBusca("")} className="shrink-0 text-navy-dark/40 hover:text-navy-dark" title="Limpar">
+                <button type="button" onClick={() => setBusca("")} className="shrink-0 p-3 text-navy-dark/70 hover:text-navy-dark" title="Limpar">
                   <Icon name="x" size={12} />
                 </button>
               )}
             </div>
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
               <select
                 value={filtroMateria}
                 onChange={(e) => { setFiltroMateria(e.target.value); setFiltroAssunto(""); }}
-                className="rounded-[9px] border border-navy-dark/15 px-2 py-1.5 text-[11px] font-bold text-navy-dark"
+                className="min-w-0 rounded-xl border border-navy-dark/20 px-2 py-2 text-sm font-semibold text-navy-dark"
               >
                 <option value="">Todas as matérias</option>
                 {materias.map((m) => <option key={m} value={m}>{m}</option>)}
@@ -386,7 +393,7 @@ export function CursosManager({ aulas: inicial }: { aulas: any[] }) {
                 value={filtroAssunto}
                 onChange={(e) => setFiltroAssunto(e.target.value)}
                 disabled={assuntos.length === 0}
-                className="rounded-[9px] border border-navy-dark/15 px-2 py-1.5 text-[11px] font-bold text-navy-dark disabled:opacity-40"
+                className="min-w-0 rounded-xl border border-navy-dark/20 px-2 py-2 text-sm font-semibold text-navy-dark disabled:opacity-50"
               >
                 <option value="">Todos os assuntos</option>
                 {assuntos.map((a) => <option key={a} value={a}>{a}</option>)}
@@ -395,41 +402,36 @@ export function CursosManager({ aulas: inicial }: { aulas: any[] }) {
                 <button
                   type="button"
                   onClick={() => { setBusca(""); setFiltroMateria(""); setFiltroAssunto(""); }}
-                  className="rounded-[9px] border border-navy-dark/15 px-2.5 py-1.5 text-[11px] font-extrabold text-navy-dark/60"
+                  className="min-h-10 rounded-xl border border-navy-dark/15 px-3 text-sm font-bold text-navy-dark/80"
                 >
                   Limpar filtros
                 </button>
               )}
-              <span className="ml-auto text-[11px] font-bold text-navy-dark/45">
+              <span className="justify-self-end text-[13px] font-semibold text-navy-dark/70 sm:ml-auto">
                 {aulasFiltradas.length} de {aulas.length}
               </span>
             </div>
           </div>
 
-          {aulas.length === 0 && <p className="py-6 text-center text-sm text-navy-dark/50">Nenhuma aula cadastrada ainda.</p>}
+          {aulas.length === 0 && <p className="py-6 text-center text-sm text-navy-dark/70">Nenhuma aula cadastrada ainda.</p>}
           {aulas.length > 0 && aulasFiltradas.length === 0 && (
-            <p className="py-6 text-center text-sm text-navy-dark/50">Nenhuma aula corresponde à busca.</p>
+            <p className="py-6 text-center text-sm text-navy-dark/70">Nenhuma aula corresponde à busca.</p>
           )}
           {materiasVisiveis.map((mat) => (
             <div key={mat}>
-              <p className="mt-3 px-0 text-[10px] font-extrabold uppercase tracking-widest text-navy-dark/40">{mat}</p>
-              {aulasFiltradas.filter((a) => mesmaMateria(a.materia, mat)).map((a, i, arr) => (
-                <div key={a.id} className={`flex flex-wrap items-center gap-3 py-3 ${i < arr.length - 1 ? "border-b border-navy-dark/10" : ""}`}>
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-navy/10 text-navy-dark">
-                    <Icon name="video" size={16} />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-bold text-navy-dark">{a.titulo}</p>
-                    <p className="text-xs font-semibold text-navy-dark/40">{a.assunto ? `${a.assunto} · ` : ""}{a.duracao_minutos} min</p>
-                  </div>
+              <p className="px-4 pt-4 text-sm font-extrabold text-navy">{mat}</p>
+              {aulasFiltradas.filter((a) => mesmaMateria(a.materia, mat)).map((a) => (
+                <LinhaDeConteudo
+                  key={a.id}
+                  icone="video"
+                  titulo={a.titulo}
+                  detalhe={`${a.assunto ? `${a.assunto} · ` : ""}${a.duracao_minutos} min`}
+                  situacao={<span className={a.ativo ? "text-green" : "text-navy-dark/70"}>{a.ativo ? "Visível" : "Oculta"}</span>}
+                >
                   <Toggle on={a.ativo} onClick={() => alternar(a.id, a.ativo)} />
-                  <button type="button" onClick={() => editar(a)} className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-navy-dark/5 text-navy-dark/60" title="Editar">
-                    <Icon name="pencil" size={14} />
-                  </button>
-                  <button type="button" onClick={() => excluir(a.id)} className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-red/10 text-red" title="Excluir">
-                    <Icon name="trash" size={13} />
-                  </button>
-                </div>
+                  <BotaoIcone icone="pencil" titulo="Editar" onClick={() => editar(a)} />
+                  <BotaoIcone icone="trash" titulo="Excluir" tom="perigo" onClick={() => excluir(a.id)} />
+                </LinhaDeConteudo>
               ))}
             </div>
           ))}

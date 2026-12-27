@@ -138,3 +138,80 @@ body {
     box-shadow: 0 0 0 6px rgba(255, 201, 77, 0.22), 0 0 26px rgba(255, 180, 50, 0.9);
   }
 }
+
+/* ============================================================================
+   PAINEL DE ADMINISTRAÇÃO — regras que valem em todas as telas dele.
+   Presas a `.painel-admin` (ver admin/layout.tsx): nada aqui alcança o app do
+   aluno nem as páginas públicas.
+   ============================================================================ */
+.sem-barra {
+  scrollbar-width: none;
+}
+.sem-barra::-webkit-scrollbar {
+  display: none;
+}
+
+.painel-admin summary {
+  list-style: none;
+}
+.painel-admin summary::-webkit-details-marker {
+  display: none;
+}
+
+.painel-admin :is(a, button, summary, input, select, textarea):focus-visible {
+  outline: 2px solid #f36c21;
+  outline-offset: 2px;
+}
+
+.painel-admin :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea) {
+  background-color: #fff;
+  color: #07223a;
+  max-width: 100%;
+}
+.painel-admin :is(input[type="checkbox"], input[type="radio"]) {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: #f36c21;
+}
+
+/* No celular o campo tem altura de toque e letra de 16px (abaixo disso o
+   navegador do iPhone dá zoom sozinho ao tocar no campo). */
+@media (max-width: 1023px) {
+  .painel-admin :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea) {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  /* Lista de escolha não abre teclado; em 14px o texto cabe inteiro. */
+  .painel-admin select:not([multiple]):not([size]) {
+    font-size: 14px;
+  }
+}
+
+/* Ações de um registro (editar, bloquear, excluir): cada uma é um botão de
+   verdade. Eram links soltos em linha, fáceis de errar com o dedo. A cor
+   continua vindo da classe de cada ação. */
+.acoes-do-registro :is(a, button):not([class*="bg-"]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 14px;
+  border: 1px solid rgba(7, 34, 58, 0.14);
+  border-radius: 12px;
+  background: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.acoes-do-registro :is(a, button):not([class*="bg-"]):hover {
+  background: rgba(7, 34, 58, 0.04);
+}
+@media (min-width: 1280px) {
+  .acoes-do-registro :is(a, button):not([class*="bg-"]) {
+    min-height: 34px;
+    padding: 0 11px;
+    font-size: 13px;
+    border-radius: 10px;
+  }
+}

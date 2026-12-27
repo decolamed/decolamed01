@@ -1,8 +1,8 @@
 "use client";
 import { useState, useTransition } from "react";
 import { PageHeader, Card } from "@/components/admin/card";
-import { Icon } from "@/components/admin/icon";
 import { Toggle, Toast, useToast, PrimaryButton, GhostButton, TextInput, FieldLabel } from "@/components/admin/interactive";
+import { BotaoIcone, LinhaDeConteudo } from "@/components/admin/lista";
 import { salvarBanner, alternarAtivoBanner, excluirBanner } from "./actions";
 
 const CORES = [
@@ -71,10 +71,15 @@ export function BannersManager({ banners: inicial }: { banners: any[] }) {
 
   return (
     <div>
-      <PageHeader title="Banners" subtitle="Banners exibidos no topo da home do aluno" />
-      <div className="mb-3 flex justify-end">
-        <PrimaryButton onClick={novo}>+ Novo banner</PrimaryButton>
-      </div>
+      <PageHeader
+        title="Banners"
+        subtitle="Avisos exibidos no topo do app do aluno"
+        right={
+          <PrimaryButton onClick={novo} className="w-full sm:w-auto">
+            + Novo banner
+          </PrimaryButton>
+        }
+      />
 
       {editId && (
         <Card className="mb-4">
@@ -90,35 +95,32 @@ export function BannersManager({ banners: inicial }: { banners: any[] }) {
           <div className="flex flex-wrap gap-2">
             {CORES.map(([nome, bg]) => (
               <button key={nome} type="button" onClick={() => setDraft({ ...draft, bg })} title={nome}
-                className={`h-8 w-8 rounded-[9px] border-2 ${draft.bg === bg ? "border-orange" : "border-transparent"}`}
+                className={`h-11 w-11 rounded-xl border-[3px] ${draft.bg === bg ? "border-orange" : "border-transparent"}`}
                 style={{ background: bg }} />
             ))}
           </div>
           <div className="mt-4 flex gap-2">
-            <PrimaryButton onClick={salvar}>SALVAR</PrimaryButton>
+            <PrimaryButton onClick={salvar}>Salvar</PrimaryButton>
             <GhostButton onClick={() => setEditId(null)}>Cancelar</GhostButton>
           </div>
         </Card>
       )}
 
-      <Card className="!p-0 sm:!px-[18px]">
-        {banners.map((b, i) => (
-          <div key={b.id} className={`flex flex-wrap items-center gap-3 py-3.5 ${i < banners.length - 1 ? "border-b border-navy-dark/10" : ""}`}>
-            <div className="h-10 w-16 shrink-0 rounded-[9px]" style={{ background: b.bg }} />
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-bold text-navy-dark">{b.titulo}</p>
-              <p className="truncate text-xs font-semibold text-navy-dark/40">{b.link || "sem link"}</p>
-            </div>
+      <Card className="!p-0">
+        {banners.map((b) => (
+          <LinhaDeConteudo
+            key={b.id}
+            marca={<span className="h-10 w-14 shrink-0 rounded-xl" style={{ background: b.bg }} />}
+            titulo={b.titulo}
+            detalhe={<span className="line-clamp-1 break-all">{b.link || "sem link"}</span>}
+            situacao={<span className={b.ativo ? "text-green" : "text-navy-dark/70"}>{b.ativo ? "No ar" : "Fora do ar"}</span>}
+          >
             <Toggle on={b.ativo} onClick={() => alternar(b.id, b.ativo)} />
-            <button type="button" onClick={() => editar(b)} className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-navy-dark/5 text-navy-dark/60" title="Editar">
-              <Icon name="pencil" size={13} />
-            </button>
-            <button type="button" onClick={() => excluir(b.id)} className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-red/10 text-red" title="Excluir">
-              <Icon name="trash" size={13} />
-            </button>
-          </div>
+            <BotaoIcone icone="pencil" titulo="Editar" onClick={() => editar(b)} />
+            <BotaoIcone icone="trash" titulo="Excluir" tom="perigo" onClick={() => excluir(b.id)} />
+          </LinhaDeConteudo>
         ))}
-        {banners.length === 0 && <p className="py-6 text-center text-sm text-navy-dark/50">Nenhum banner cadastrado.</p>}
+        {banners.length === 0 && <p className="py-6 text-center text-sm text-navy-dark/70">Nenhum banner cadastrado.</p>}
       </Card>
       <Toast message={toast} />
     </div>

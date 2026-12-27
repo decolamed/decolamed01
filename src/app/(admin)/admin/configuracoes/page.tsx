@@ -1,9 +1,14 @@
+import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { UploadIcone } from "./upload-icone";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth/permissions";
 import { createAdminClient } from "@/lib/supabase/server";
 import { AdminAlert } from "@/components/admin/admin-alert";
+import { PageHeader } from "@/components/admin/card";
+import { Icon } from "@/components/admin/icon";
+import { AREAS } from "@/components/admin/navegacao";
+import { SecaoRecolhivel } from "@/components/admin/secao-recolhivel";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { pingAsaas } from "@/lib/asaas/client";
 import { getGeminiApiKey, salvarGeminiApiKey, removerGeminiApiKey, gerarTextoGemini } from "@/lib/gemini/client";
@@ -20,6 +25,11 @@ import {
 } from "@/lib/trilha/simulados-da-rota";
 import { disponivelParaAluno, motivoIndisponivel } from "@/lib/site/avaliacoes";
 import { listaOuVazio } from "@/lib/supabase/resultado";
+
+// As outras telas da área de Configurações, para chegar a elas também por aqui.
+const OUTRAS_TELAS = (AREAS.find((a) => a.id === "configuracoes")?.itens ?? []).filter(
+  (i) => i.href !== "/admin/configuracoes"
+);
 
 const CAMPOS = [
   { chave: "site.marca.vestibular", label: "Nome do vestibular/instituição (ex.: FACAPE) — deixe vazio para textos genéricos" },
@@ -316,13 +326,13 @@ export default async function AdminConfiguracoesPage({
 
   return (
     <div>
-      <h1 className="font-display text-2xl font-bold text-navy-dark">Configurações do site</h1>
-      <p className="mt-2 text-navy-dark/70">
-        Textos e informações institucionais exibidos no site público — nada fica fixo no código.
-      </p>
-      <AdminAlert sucesso={searchParams.sucesso} />
+      <PageHeader title="Configurações" subtitle="Toque em um assunto para abrir. Cada um tem o próprio botão de salvar." />
+      <AdminAlert erro={searchParams.erro} sucesso={searchParams.sucesso} />
 
-      <form action={salvarConfiguracoes} className="mt-6 max-w-xl space-y-4 rounded-2xl bg-white p-6 shadow">
+      <div className="mt-4 max-w-3xl space-y-2.5">
+
+      <SecaoRecolhivel icone="gear" titulo="Dados gerais" resumo="Vestibular, ícone, WhatsApp, Instagram e links">
+      <form action={salvarConfiguracoes} className="space-y-4">
         {CAMPOS.map((campo) =>
           campo.upload ? (
             <div key={campo.chave}>
@@ -338,7 +348,7 @@ export default async function AdminConfiguracoesPage({
                 id={campo.chave}
                 name={campo.chave}
                 defaultValue={valores.get(campo.chave) ?? ""}
-                className="mt-1 w-full rounded-lg border p-3"
+                className="mt-1 w-full rounded-xl border p-3"
               />
               {/* "Testar link" abre o endereço salvo numa aba nova, para o
                   admin conferir o destino sem sair do painel. Só aparece
@@ -356,30 +366,15 @@ export default async function AdminConfiguracoesPage({
             </div>
           )
         )}
-        {/* Os pesos alimentam o Copiloto e a nota ponderada dos simulados, e
-            o admin procurava por eles aqui — a tela em si já existe,
-            faltava o caminho até ela. */}
-        <a
-          href="/admin/copiloto/pesos"
-          className="flex items-center justify-between rounded-lg border border-navy-dark/15 p-3 hover:bg-navy-dark/5"
-        >
-          <span>
-            <span className="block text-sm font-semibold text-navy-dark">Pesos das disciplinas</span>
-            <span className="block text-xs text-navy-dark/50">
-              Peso, quantidade de questões e pontuação máxima de cada disciplina — usados pelo Copiloto e pela nota
-              ponderada dos simulados.
-            </span>
-          </span>
-          <span className="text-navy-dark/40">→</span>
-        </a>
 
         <SubmitButton
           pendingText="Salvando..."
-          className="rounded-full bg-orange px-6 py-3 font-display font-bold text-white hover:bg-orange-dark"
+          className="w-full rounded-xl bg-orange px-6 py-3 font-display font-bold text-white hover:bg-orange-dark sm:w-auto"
         >
           Salvar alterações
         </SubmitButton>
       </form>
+      </SecaoRecolhivel>
 
       {/* ----------------------------------------------------------------
           Resumos dos livros
@@ -389,9 +384,9 @@ export default async function AdminConfiguracoesPage({
           aqui muda o destino em todos os lugares que mostram o resumo, em
           qualquer plano e em qualquer variação de cronograma.
           ---------------------------------------------------------------- */}
-      <form action={salvarResumosDosLivros} className="mt-8 max-w-xl rounded-2xl bg-white p-6 shadow">
-        <h2 className="font-display font-bold text-navy-dark">Resumos dos livros</h2>
-        <p className="mt-1 text-sm text-navy-dark/60">
+      <SecaoRecolhivel icone="book" titulo="Resumos dos livros" resumo="O link de cada um dos quatro resumos">
+      <form action={salvarResumosDosLivros}>
+        <p className="mt-1 text-sm text-navy-dark/70">
           Endereço de cada um dos quatro resumos obrigatórios. É a fonte única: o botão do resumo abre este link em
           todos os cronogramas — personalizado pelo Copiloto, padrão, Decolando ou Voo Guiado. Trocar aqui vale
           imediatamente para todos os alunos.
@@ -412,7 +407,7 @@ export default async function AdminConfiguracoesPage({
                   inputMode="url"
                   placeholder="https://..."
                   defaultValue={atual}
-                  className="mt-1 w-full rounded-lg border p-3"
+                  className="mt-1 w-full rounded-xl border p-3"
                 />
                 {atual !== "" && (
                   <a
@@ -428,16 +423,17 @@ export default async function AdminConfiguracoesPage({
             );
           })}
         </div>
-        <p className="mt-3 text-xs text-navy-dark/50">
+        <p className="mt-3 text-xs text-navy-dark/70">
           Campo em branco deixa o resumo sem botão — melhor do que um botão que abre uma página vazia.
         </p>
         <SubmitButton
           pendingText="Salvando..."
-          className="mt-5 rounded-full bg-orange px-6 py-3 font-display font-bold text-white hover:bg-orange-dark"
+          className="mt-5 w-full rounded-xl bg-orange px-6 py-3 font-display font-bold text-white hover:bg-orange-dark sm:w-auto"
         >
           Salvar alterações
         </SubmitButton>
       </form>
+      </SecaoRecolhivel>
 
       {/* ----------------------------------------------------------------
           Simulados da plataforma (os dois planos)
@@ -448,9 +444,9 @@ export default async function AdminConfiguracoesPage({
           No Decolando, o cronograma padrão (/admin/trilha) diz em que DIA há
           simulado; qual simulado abre sai daqui, igual ao Voo Guiado.
           ---------------------------------------------------------------- */}
-      <form action={salvarSimuladosDoVooGuiado} className="mt-8 max-w-xl rounded-2xl bg-white p-6 shadow">
-        <h2 className="font-display font-bold text-navy-dark">Simulados da plataforma</h2>
-        <p className="mt-1 text-sm text-navy-dark/60">
+      <SecaoRecolhivel icone="clock" titulo="Simulados da plataforma" resumo="Quais simulados entram no cronograma, e os extras">
+      <form action={salvarSimuladosDoVooGuiado}>
+        <p className="mt-1 text-sm text-navy-dark/70">
           Os dois simulados que todo aluno faz, no <strong>Decolando</strong> e no <strong>Voo Guiado</strong>. O dia de
           cada um continua vindo do cronograma; aqui você define <strong>quais</strong> são.
         </p>
@@ -468,7 +464,7 @@ export default async function AdminConfiguracoesPage({
                   id={chave}
                   name={chave}
                   defaultValue={atual}
-                  className="mt-1 w-full rounded-lg border bg-white p-3 text-sm"
+                  className="mt-1 w-full rounded-xl border bg-white p-3 text-sm"
                 >
                   <option value="">— nenhum —</option>
                   {simuladosDoCatalogo.map((s) => (
@@ -498,13 +494,13 @@ export default async function AdminConfiguracoesPage({
         {simuladosDoCatalogo.filter((s) => s.utilizavel).length < 2 && (
           <p className="mt-3 rounded-xl border border-orange/40 bg-orange/5 p-3 text-xs font-semibold text-orange-dark">
             Só há {simuladosDoCatalogo.filter((s) => s.utilizavel).length} simulado(s) que o aluno consegue abrir.
-            Cadastre outro em Conteúdo → Simulados para preencher as duas posições.
+            Cadastre outro em Estudo → Simulados para preencher as duas posições.
           </p>
         )}
 
         <div className="mt-6 border-t pt-5">
           <h3 className="font-display text-sm font-bold text-navy-dark">Simulados extras (para quem reinicia)</h3>
-          <p className="mt-1 text-sm text-navy-dark/60">
+          <p className="mt-1 text-sm text-navy-dark/70">
             Quando o aluno redefine o perfil e recomeça do zero, os simulados que ele já fez dão lugar a estes, na ordem
             da lista. Com um extra só, ele entra como primeiro e o Simulado 2 se repete. Com dois, nenhum se repete.
           </p>
@@ -518,7 +514,7 @@ export default async function AdminConfiguracoesPage({
                   id={`extra-${i}`}
                   name={CHAVE_DOS_EXTRAS}
                   defaultValue={atual}
-                  className="mt-1 w-full rounded-lg border bg-white p-3 text-sm"
+                  className="mt-1 w-full rounded-xl border bg-white p-3 text-sm"
                 >
                   <option value="">— nenhum —</option>
                   {simuladosDoCatalogo
@@ -533,24 +529,25 @@ export default async function AdminConfiguracoesPage({
               </div>
             ))}
           </div>
-          <p className="mt-2 text-xs text-navy-dark/50">Precisa de mais? Salve e aparecem outros dois campos.</p>
+          <p className="mt-2 text-xs text-navy-dark/70">Precisa de mais? Salve e aparecem outros dois campos.</p>
         </div>
 
-        <p className="mt-4 text-xs text-navy-dark/50">
+        <p className="mt-4 text-xs text-navy-dark/70">
           A troca vale para os cronogramas gerados a partir de agora. Alunos que já receberam um simulado continuam com
           o que foi atribuído — e um simulado já realizado nunca é substituído.
         </p>
         <SubmitButton
           pendingText="Salvando..."
-          className="mt-5 rounded-full bg-orange px-6 py-3 font-display font-bold text-white hover:bg-orange-dark"
+          className="mt-5 w-full rounded-xl bg-orange px-6 py-3 font-display font-bold text-white hover:bg-orange-dark sm:w-auto"
         >
           Salvar alterações
         </SubmitButton>
       </form>
+      </SecaoRecolhivel>
 
-      <form action={salvarConfigCopiloto} className="mt-8 max-w-xl rounded-2xl bg-white p-6 shadow">
-        <h2 className="font-display font-bold text-navy-dark">Algoritmo do Copiloto</h2>
-        <p className="mt-1 text-sm text-navy-dark/60">
+      <SecaoRecolhivel icone="bot" titulo="Algoritmo do Copiloto" resumo="Como ele monta e adapta as missões">
+      <form action={salvarConfigCopiloto}>
+        <p className="mt-1 text-sm text-navy-dark/70">
           Parâmetros que o algoritmo usa para montar as missões. Deixe um campo <strong>vazio</strong> para usar o
           valor padrão indicado ao lado. As mudanças valem na próxima rodada do Copiloto.
         </p>
@@ -568,23 +565,24 @@ export default async function AdminConfiguracoesPage({
                 step="1"
                 placeholder={`padrão: ${campo.padrao}`}
                 defaultValue={valores.get(campo.chave) ?? ""}
-                className="mt-1 w-full rounded-lg border p-3"
+                className="mt-1 w-full rounded-xl border p-3"
               />
-              <p className="mt-0.5 text-xs text-navy-dark/50">{campo.ajuda}</p>
+              <p className="mt-0.5 text-xs text-navy-dark/70">{campo.ajuda}</p>
             </div>
           ))}
         </div>
         <SubmitButton
           pendingText="Salvando..."
-          className="mt-5 rounded-full bg-orange px-6 py-3 font-display font-bold text-white hover:bg-orange-dark"
+          className="mt-5 w-full rounded-xl bg-orange px-6 py-3 font-display font-bold text-white hover:bg-orange-dark sm:w-auto"
         >
           Salvar parâmetros
         </SubmitButton>
       </form>
+      </SecaoRecolhivel>
 
-      <div className="mt-8 max-w-xl rounded-2xl bg-white p-6 shadow">
-        <h2 className="font-display font-bold text-navy-dark">Checkout Asaas</h2>
-        <p className="mt-1 text-sm text-navy-dark/60">
+      <SecaoRecolhivel icone="money" titulo="Pagamentos (Asaas)" resumo="Testar a conexão com os pagamentos" aberta={Boolean(searchParams.asaasOk || searchParams.asaasErro)}>
+      <div>
+        <p className="mt-1 text-sm text-navy-dark/70">
           A chave (<code className="font-mono">ASAAS_API_KEY</code>) e a URL da API (
           <code className="font-mono">ASAAS_API_URL</code>) ficam nas variáveis de ambiente do projeto, não aqui.
           Use este botão para confirmar que estão configuradas corretamente antes de investigar uma cobrança que
@@ -609,15 +607,16 @@ export default async function AdminConfiguracoesPage({
         )}
 
         <form action={testarAsaas} className="mt-4">
-          <SubmitButton pendingText="Testando..." className="rounded-full bg-navy px-5 py-2.5 text-sm font-semibold text-white hover:bg-navy-dark">
+          <SubmitButton pendingText="Testando..." className="rounded-xl bg-navy px-5 py-3 text-sm font-semibold text-white hover:bg-navy-dark">
             Testar conexão
           </SubmitButton>
         </form>
       </div>
+      </SecaoRecolhivel>
 
-      <div className="mt-8 max-w-xl rounded-2xl bg-white p-6 shadow">
-        <h2 className="font-display font-bold text-navy-dark">Chave da API do Gemini (Copiloto)</h2>
-        <p className="mt-1 text-sm text-navy-dark/60">
+      <SecaoRecolhivel icone="star4" titulo="Chave do Gemini" resumo="A inteligência artificial que escreve os textos" aberta={Boolean(searchParams.geminiSucesso || searchParams.geminiErro || searchParams.geminiTesteOk || searchParams.geminiTesteErro)}>
+      <div>
+        <p className="mt-1 text-sm text-navy-dark/70">
           Usada pelo Copiloto pra reescrever o motivo de cada recomendação de um jeito mais pessoal pro aluno. Sem
           essa chave, o Copiloto continua funcionando normalmente com os textos padrão — a chave só personaliza o
           texto.
@@ -653,7 +652,7 @@ export default async function AdminConfiguracoesPage({
         )}
 
         {geminiViaEnv && (
-          <p className="mt-3 text-xs text-navy-dark/50">
+          <p className="mt-3 text-xs text-navy-dark/70">
             A chave está fixada na variável de ambiente <code className="font-mono">GEMINI_API_KEY</code> do
             servidor, que tem prioridade sobre qualquer valor salvo aqui. Pra trocar, remova a variável de ambiente
             ou atualize-a diretamente na Vercel.
@@ -665,12 +664,12 @@ export default async function AdminConfiguracoesPage({
             type="password"
             name="gemini_api_key"
             placeholder="Cole a chave da API do Gemini"
-            className="w-full rounded-lg border p-3 text-sm"
+            className="w-full rounded-xl border p-3 text-sm"
             autoComplete="off"
           />
           <SubmitButton
             pendingText="Salvando..."
-            className="whitespace-nowrap rounded-full bg-orange px-5 py-2.5 text-sm font-semibold text-white hover:bg-orange-dark"
+            className="whitespace-nowrap rounded-xl bg-orange px-5 py-3 text-sm font-semibold text-white hover:bg-orange-dark"
           >
             Salvar chave
           </SubmitButton>
@@ -680,7 +679,7 @@ export default async function AdminConfiguracoesPage({
           <form action={testarGemini}>
             <SubmitButton
               pendingText="Testando..."
-              className="rounded-full bg-navy px-5 py-2.5 text-sm font-semibold text-white hover:bg-navy-dark"
+              className="rounded-xl bg-navy px-5 py-3 text-sm font-semibold text-white hover:bg-navy-dark"
             >
               Testar conexão
             </SubmitButton>
@@ -689,7 +688,7 @@ export default async function AdminConfiguracoesPage({
             <form action={removerGemini}>
               <SubmitButton
                 pendingText="Removendo..."
-                className="rounded-full border border-red/30 px-5 py-2.5 text-sm font-semibold text-red hover:bg-red-soft"
+                className="rounded-xl border border-red/30 px-5 py-3 text-sm font-semibold text-red hover:bg-red-soft"
               >
                 Remover chave
               </SubmitButton>
@@ -697,17 +696,18 @@ export default async function AdminConfiguracoesPage({
           )}
         </div>
       </div>
+      </SecaoRecolhivel>
 
-      <div className="mt-8 max-w-xl rounded-2xl bg-white p-6 shadow">
-        <h2 className="font-display font-bold text-navy-dark">Chave da YouTube Data API (Produção sob Demanda)</h2>
-        <p className="mt-1 text-sm text-navy-dark/60">
+      <SecaoRecolhivel icone="youtube" titulo="Chave do YouTube" resumo="A busca de videoaulas no YouTube" aberta={Boolean(searchParams.youtubeSucesso || searchParams.youtubeErro)}>
+      <div>
+        <p className="mt-1 text-sm text-navy-dark/70">
           Quando o Copiloto identifica um assunto crítico sem material suficiente na plataforma, ele gera
           flashcards com o Gemini e busca uma vídeo-aula <strong>real</strong> aqui — o Gemini sozinho não
           consegue verificar se um link de vídeo existe de verdade, então essa chave é obrigatória pra essa
           funcionalidade específica. Sem ela, o Copiloto continua gerando flashcards normalmente, só não busca
           vídeo.
         </p>
-        <p className="mt-2 text-xs text-navy-dark/50">
+        <p className="mt-2 text-xs text-navy-dark/70">
           Gratuita: crie em{" "}
           <a
             href="https://console.cloud.google.com/apis/library/youtube.googleapis.com"
@@ -742,7 +742,7 @@ export default async function AdminConfiguracoesPage({
         )}
 
         {youtubeViaEnv && (
-          <p className="mt-3 text-xs text-navy-dark/50">
+          <p className="mt-3 text-xs text-navy-dark/70">
             A chave está fixada na variável de ambiente <code className="font-mono">YOUTUBE_API_KEY</code> do
             servidor. Pra trocar, atualize-a diretamente na Vercel.
           </p>
@@ -753,12 +753,12 @@ export default async function AdminConfiguracoesPage({
             type="password"
             name="youtube_api_key"
             placeholder="Cole a chave da YouTube Data API"
-            className="w-full rounded-lg border p-3 text-sm"
+            className="w-full rounded-xl border p-3 text-sm"
             autoComplete="off"
           />
           <SubmitButton
             pendingText="Salvando..."
-            className="whitespace-nowrap rounded-full bg-orange px-5 py-2.5 text-sm font-semibold text-white hover:bg-orange-dark"
+            className="whitespace-nowrap rounded-xl bg-orange px-5 py-3 text-sm font-semibold text-white hover:bg-orange-dark"
           >
             Salvar chave
           </SubmitButton>
@@ -768,12 +768,34 @@ export default async function AdminConfiguracoesPage({
           <form action={removerYoutube} className="mt-3">
             <SubmitButton
               pendingText="Removendo..."
-              className="rounded-full border border-red/30 px-5 py-2.5 text-sm font-semibold text-red hover:bg-red-soft"
+              className="rounded-xl border border-red/30 px-5 py-3 text-sm font-semibold text-red hover:bg-red-soft"
             >
               Remover chave
             </SubmitButton>
           </form>
         )}
+      </div>
+      </SecaoRecolhivel>
+
+        <h2 className="px-1 pt-4 font-display text-base font-extrabold text-navy-dark">Aparência e Copiloto</h2>
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          {OUTRAS_TELAS.map((tela) => (
+            <Link
+              key={tela.href}
+              href={tela.href}
+              className="flex items-center gap-3 rounded-2xl border border-navy-dark/10 bg-white p-4 hover:border-orange/40"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-soft text-navy">
+                <Icon name={tela.icon} size={18} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-base font-extrabold leading-tight text-navy-dark">{tela.label}</span>
+                <span className="mt-0.5 block text-[13px] font-medium leading-snug text-navy-dark/70">{tela.descricao}</span>
+              </span>
+              <Icon name="chevR" size={16} className="shrink-0 text-navy-dark/70" />
+            </Link>
+          ))}
+        </div>
       </div>
     </div>
   );

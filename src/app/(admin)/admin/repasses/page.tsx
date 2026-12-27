@@ -116,22 +116,22 @@ export default async function AdminRepassesPage({ searchParams }: { searchParams
     <div>
       <PageHeader
         title="Repasses"
-        subtitle="Quanto você precisa pagar para cada professor e parceiro. Escolha o mês e dê baixa conforme for pagando."
+        subtitle="Quanto pagar a cada professor e parceiro. Dê baixa conforme for pagando."
       />
       <AdminAlert erro={aviso ?? searchParams.erro} sucesso={searchParams.sucesso} />
 
       {/* O total a pagar vem primeiro e sozinho — é o número que o admin veio
           buscar, do mesmo jeito que "Vendas no período" na tela ao lado. */}
-      <div className="mt-5 grid gap-3 lg:grid-cols-[1.4fr_2fr]">
+      <div className="mt-5 grid gap-3 xl:grid-cols-[1.4fr_2fr]">
         <Card className="border-orange/25 bg-orange/[0.04]">
-          <p className="text-[11px] font-extrabold uppercase tracking-widest text-orange-dark/70">A repassar no período</p>
+          <p className="text-xs font-bold text-orange-dark/70">A repassar no período</p>
           <p className="mt-1 font-display text-3xl font-extrabold text-orange-dark sm:text-4xl">
             {formatarCentavos(resumo.aPagarCentavos)}
           </p>
-          <p className="mt-1 text-xs font-semibold text-navy-dark/60">
+          <p className="mt-1 text-xs font-semibold text-navy-dark/70">
             {descreverPeriodoDeRepasse(searchParams.de, searchParams.ate)}
           </p>
-          <p className="mt-2.5 border-t border-orange/20 pt-2.5 text-[11px] font-semibold text-navy-dark/50">
+          <p className="mt-2.5 border-t border-orange/20 pt-2.5 text-xs font-semibold text-navy-dark/70">
             {resumo.porBeneficiario.length} pessoa{resumo.porBeneficiario.length !== 1 ? "s" : ""} ·{" "}
             {formatarCentavos(resumo.pagoCentavos)} já pago no período
           </p>
@@ -155,7 +155,7 @@ export default async function AdminRepassesPage({ searchParams }: { searchParams
       {/* ---- Por pessoa: o número individual, e o botão de quitar a folha ---- */}
       <div className="mt-3">
         <Card>
-          <h2 className="text-[11px] font-extrabold uppercase tracking-widest text-navy-dark/40">
+          <h2 className="text-xs font-bold text-navy-dark/70">
             Por pessoa, no período
           </h2>
           <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
@@ -166,7 +166,7 @@ export default async function AdminRepassesPage({ searchParams }: { searchParams
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <p className="font-bold text-navy-dark">{pessoa.nome}</p>
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-navy-dark/40">
+                      <p className="text-[13px] font-medium capitalize text-navy-dark/70">
                         {pessoa.papel}
                       </p>
                     </div>
@@ -176,16 +176,16 @@ export default async function AdminRepassesPage({ searchParams }: { searchParams
                         ...(searchParams.ate ? { ate: searchParams.ate } : {}),
                         beneficiarioId: pessoa.beneficiarioId
                       }).toString()}`}
-                      className="shrink-0 text-[11px] font-semibold text-navy underline"
+                      className="shrink-0 py-1 text-[13px] font-semibold text-navy underline"
                     >
-                      só esta
+                      Ver só esta
                     </Link>
                   </div>
 
                   <p className="mt-2 font-display text-2xl font-extrabold text-orange-dark">
                     {formatarCentavos(pessoa.aPagarCentavos)}
                   </p>
-                  <p className="text-[11px] font-semibold text-navy-dark/50">
+                  <p className="text-xs font-semibold text-navy-dark/70">
                     {pessoa.porTipo
                       .filter((t) => t.aPagarCentavos > 0)
                       .map((t) => `${TIPO_LABEL[t.tipo]}: ${formatarCentavos(t.aPagarCentavos)}`)
@@ -200,7 +200,7 @@ export default async function AdminRepassesPage({ searchParams }: { searchParams
                       <ConfirmSubmitButton
                         pendingText="Dando baixa..."
                         confirmMessage={`Marcar como pagas as ${pendentes.length} comissão(ões) de ${pessoa.nome}, no total de ${formatarCentavos(pessoa.aPagarCentavos)}?`}
-                        className="w-full rounded-lg bg-navy px-3 py-2 text-xs font-bold text-white hover:bg-navy-dark"
+                        className="min-h-11 w-full rounded-xl bg-navy px-3 text-sm font-bold text-white hover:bg-navy-dark"
                       >
                         Marcar tudo como pago
                       </ConfirmSubmitButton>
@@ -210,7 +210,7 @@ export default async function AdminRepassesPage({ searchParams }: { searchParams
               );
             })}
             {resumo.porBeneficiario.length === 0 && (
-              <p className="text-sm font-semibold text-navy-dark/50">
+              <p className="text-sm font-semibold text-navy-dark/70">
                 Nenhuma comissão no período e filtro selecionados.
               </p>
             )}
@@ -218,13 +218,13 @@ export default async function AdminRepassesPage({ searchParams }: { searchParams
         </Card>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <span className="text-[11px] font-extrabold uppercase tracking-widest text-navy-dark/40">Período rápido</span>
+      <div className="sem-barra -mx-4 mt-4 flex items-center gap-2 overflow-x-auto px-4 lg:mx-0 lg:px-0">
+        <span className="shrink-0 text-[13px] font-semibold text-navy-dark/70">Período</span>
         {atalhos.map((atalho) => (
           <Link
             key={atalho.rotulo}
             href={linkDoAtalho(atalho.de, atalho.ate)}
-            className="rounded-full border border-navy-dark/10 bg-white px-3 py-1.5 text-xs font-bold text-navy-dark hover:border-orange/40 hover:text-orange"
+            className="flex min-h-10 shrink-0 items-center rounded-full border border-navy-dark/15 bg-white px-3.5 text-[13px] font-bold text-navy-dark hover:border-orange/40 hover:text-orange"
           >
             {atalho.rotulo}
           </Link>
@@ -232,24 +232,24 @@ export default async function AdminRepassesPage({ searchParams }: { searchParams
       </div>
 
       <form
-        className="mt-3 flex flex-wrap items-end gap-3 rounded-2xl border border-navy-dark/10 bg-white p-[18px]"
+        className="mt-3 grid grid-cols-2 items-end gap-3 rounded-2xl border border-navy-dark/10 bg-white p-4 lg:flex lg:flex-wrap [&>div]:min-w-0"
         action="/admin/repasses"
       >
         <div>
-          <label className="text-xs font-semibold text-navy-dark/60" htmlFor="de">De (data da venda)</label>
-          <input id="de" name="de" type="date" defaultValue={searchParams.de} className="mt-1 rounded-lg border p-2 text-sm" />
+          <label className="text-[13px] font-semibold text-navy-dark" htmlFor="de">De (data da venda)</label>
+          <input id="de" name="de" type="date" defaultValue={searchParams.de} className="mt-1 w-full rounded-xl border p-2.5 text-sm" />
         </div>
         <div>
-          <label className="text-xs font-semibold text-navy-dark/60" htmlFor="ate">Até</label>
-          <input id="ate" name="ate" type="date" defaultValue={searchParams.ate} className="mt-1 rounded-lg border p-2 text-sm" />
+          <label className="text-[13px] font-semibold text-navy-dark" htmlFor="ate">Até</label>
+          <input id="ate" name="ate" type="date" defaultValue={searchParams.ate} className="mt-1 w-full rounded-xl border p-2.5 text-sm" />
         </div>
         <div>
-          <label className="text-xs font-semibold text-navy-dark/60" htmlFor="beneficiarioId">Pessoa</label>
+          <label className="text-[13px] font-semibold text-navy-dark" htmlFor="beneficiarioId">Pessoa</label>
           <select
             id="beneficiarioId"
             name="beneficiarioId"
             defaultValue={searchParams.beneficiarioId ?? ""}
-            className="mt-1 rounded-lg border p-2 text-sm"
+            className="mt-1 w-full rounded-xl border p-2.5 text-sm"
           >
             <option value="">Todas</option>
             {pessoas.map((p) => (
@@ -260,26 +260,26 @@ export default async function AdminRepassesPage({ searchParams }: { searchParams
           </select>
         </div>
         <div>
-          <label className="text-xs font-semibold text-navy-dark/60" htmlFor="tipo">Tipo de comissão</label>
-          <select id="tipo" name="tipo" defaultValue={searchParams.tipo ?? ""} className="mt-1 rounded-lg border p-2 text-sm">
+          <label className="text-[13px] font-semibold text-navy-dark" htmlFor="tipo">Tipo de comissão</label>
+          <select id="tipo" name="tipo" defaultValue={searchParams.tipo ?? ""} className="mt-1 w-full rounded-xl border p-2.5 text-sm">
             <option value="">Todos</option>
             <option value="cupom">{TIPO_LABEL.cupom}</option>
             <option value="redacao">{TIPO_LABEL.redacao}</option>
           </select>
         </div>
         <div>
-          <label className="text-xs font-semibold text-navy-dark/60" htmlFor="status">Status</label>
-          <select id="status" name="status" defaultValue={searchParams.status ?? ""} className="mt-1 rounded-lg border p-2 text-sm">
+          <label className="text-[13px] font-semibold text-navy-dark" htmlFor="status">Status</label>
+          <select id="status" name="status" defaultValue={searchParams.status ?? ""} className="mt-1 w-full rounded-xl border p-2.5 text-sm">
             <option value="">Todos</option>
             <option value="pendente">A pagar</option>
             <option value="paga">Pagas</option>
             <option value="cancelada">Canceladas</option>
           </select>
         </div>
-        <SubmitButton pendingText="..." className="rounded-lg bg-navy px-5 py-2 text-sm font-semibold text-white">
+        <SubmitButton pendingText="..." className="min-h-11 rounded-xl bg-navy px-5 py-2 text-sm font-bold text-white">
           Filtrar
         </SubmitButton>
-        <a href="/admin/repasses" className="text-sm text-navy-dark/50 underline">Limpar filtros</a>
+        <a href="/admin/repasses" className="flex min-h-11 items-center justify-center text-sm font-semibold text-navy underline">Limpar filtros</a>
       </form>
 
       {/* ---- A lista, comissão a comissão ---- */}
@@ -295,7 +295,7 @@ export default async function AdminRepassesPage({ searchParams }: { searchParams
               celula: (c) => (
                 <div>
                   <p>{c.beneficiario?.nome ?? "—"}</p>
-                  <p className="text-xs text-navy-dark/50">{c.beneficiario?.role ?? "—"}</p>
+                  <p className="text-xs text-navy-dark/70">{c.beneficiario?.role ?? "—"}</p>
                 </div>
               )
             },
@@ -305,7 +305,7 @@ export default async function AdminRepassesPage({ searchParams }: { searchParams
               celula: (c) => (
                 <div>
                   <p>{c.pagamento?.comprador_nome ?? "—"}</p>
-                  <p className="text-xs text-navy-dark/50">
+                  <p className="text-xs text-navy-dark/70">
                     {c.pagamento?.plano_nome ?? "—"} · {formatarData(c.pagamento?.data_pagamento ?? null)}
                   </p>
                 </div>
@@ -321,7 +321,7 @@ export default async function AdminRepassesPage({ searchParams }: { searchParams
                 <div>
                   <p>{STATUS_LABEL[c.status] ?? c.status}</p>
                   {c.data_pagamento && (
-                    <p className="text-xs text-navy-dark/50">pago em {formatarData(c.data_pagamento)}</p>
+                    <p className="text-xs text-navy-dark/70">pago em {formatarData(c.data_pagamento)}</p>
                   )}
                   {c.status === "pendente" && !ehDevida(c) && (
                     <p className="text-xs text-orange-dark">venda ainda não recebida</p>
@@ -337,7 +337,7 @@ export default async function AdminRepassesPage({ searchParams }: { searchParams
                 <input type="hidden" name="id" value={c.id} />
                 <SubmitButton
                   pendingText="..."
-                  className="rounded-lg bg-navy px-4 py-2 text-xs font-semibold text-white"
+                  className="text-green"
                 >
                   Marcar como paga
                 </SubmitButton>
@@ -355,7 +355,7 @@ export default async function AdminRepassesPage({ searchParams }: { searchParams
                 </ConfirmSubmitButton>
               </form>
             ) : (
-              <span className="text-navy-dark/40">—</span>
+              <span className="text-navy-dark/70">—</span>
             )
           }
         />

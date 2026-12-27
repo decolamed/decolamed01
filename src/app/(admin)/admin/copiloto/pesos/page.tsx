@@ -90,14 +90,14 @@ export default async function AdminPesosPage({
   return (
     <div>
       <PageHeader
-        title={`Pesos e Questões — ${nomeVestibular}`}
-        subtitle="Edite o peso e a quantidade de questões de cada matéria. O algoritmo do Copiloto recalcula a relevância automaticamente."
+        title={`Pesos das matérias — ${nomeVestibular}`}
+        subtitle="Peso e número de questões de cada matéria na prova. O Copiloto usa isto para priorizar o estudo."
       />
       <AdminAlert erro={searchParams.erro} sucesso={searchParams.sucesso} />
 
       {erroLeitura && (
         <Card className="mb-4 border-l-4 border-red">
-          <p className="text-xs font-extrabold uppercase tracking-wide text-red">Não foi possível ler os pesos</p>
+          <p className="text-xs font-bold text-red">Não foi possível ler os pesos</p>
           <p className="mt-1 text-sm text-navy-dark/70">
             A lista abaixo pode estar incompleta. Isto é uma falha de leitura, não de salvamento — o que você
             salvou continua no banco.
@@ -107,7 +107,7 @@ export default async function AdminPesosPage({
 
       {(pesosSemConteudo.length > 0 || conteudoSemPeso.length > 0) && (
         <Card className="mb-4 border-l-4 border-red">
-          <p className="text-xs font-extrabold uppercase tracking-wide text-red">Nomes que não se encontram</p>
+          <p className="text-xs font-bold text-red">Nomes que não se encontram</p>
           <p className="mt-1 text-sm text-navy-dark/70">
             O peso só vale quando o nome da matéria aqui é <strong>idêntico</strong> ao usado nas questões e
             flashcards. Onde os nomes divergem, o peso é ignorado e a matéria conta como peso 1 — sem nenhum
@@ -123,7 +123,7 @@ export default async function AdminPesosPage({
               <strong>Com conteúdo, mas sem peso cadastrado:</strong> {conteudoSemPeso.join(", ")}
             </p>
           )}
-          <p className="mt-2 text-xs text-navy-dark/60">
+          <p className="mt-2 text-xs text-navy-dark/70">
             Para resolver: use aqui exatamente os mesmos nomes do banco de questões (um peso por matéria), ou
             renomeie a matéria nas questões.
           </p>
@@ -132,11 +132,11 @@ export default async function AdminPesosPage({
 
       {/* Explicação da fórmula */}
       <Card className="mb-4 border-l-4 border-orange">
-        <p className="text-xs font-extrabold uppercase tracking-wide text-navy-dark/40">Como o algoritmo calcula a relevância</p>
+        <p className="text-xs font-bold text-navy-dark/70">Como o algoritmo calcula a relevância</p>
         <p className="mt-1 text-sm font-semibold text-navy-dark">
           relevância = (peso × qtd. questões) ÷ soma de todos os (peso × qtd. questões)
         </p>
-        <p className="mt-1 text-xs text-navy-dark/60">
+        <p className="mt-1 text-xs text-navy-dark/70">
           Exemplo: Linguagens (peso 2 × 10 questões = 20 pts) e Física (peso 2 × 5 questões = 10 pts) — mesmo peso,
           mas Linguagens tem o dobro de relevância na prova. O algoritmo prioriza corretamente.
         </p>
@@ -171,7 +171,7 @@ export default async function AdminPesosPage({
                         ? "bg-red/10 text-red"
                         : Number(relevancia) >= 15
                         ? "bg-orange/10 text-orange-dark"
-                        : "bg-navy/5 text-navy-dark/60"
+                        : "bg-navy/5 text-navy-dark/70"
                     }`}
                   >
                     {relevancia}%
@@ -183,14 +183,14 @@ export default async function AdminPesosPage({
               titulo: "Pontuação máx.",
               className: "text-center",
               celula: (p) =>
-                p.pontuacao_maxima != null ? Number(p.pontuacao_maxima) : <span className="text-navy-dark/35">rateio</span>
+                p.pontuacao_maxima != null ? Number(p.pontuacao_maxima) : <span className="text-navy-dark/70">rateio</span>
             },
-            { titulo: "Observação", celula: (p) => <span className="text-xs text-navy-dark/50">{p.observacao ?? "—"}</span> }
+            { titulo: "Observação", celula: (p) => <span className="text-xs text-navy-dark/70">{p.observacao ?? "—"}</span> }
           ]}
           acoes={(p) => (
             <form action={excluirPeso}>
               <input type="hidden" name="materia" value={p.materia} />
-              <SubmitButton pendingText="..." className="text-xs text-red hover:underline">
+              <SubmitButton pendingText="..." className="text-red">
                 Excluir
               </SubmitButton>
             </form>
@@ -201,46 +201,46 @@ export default async function AdminPesosPage({
       {/* Formulário de adição/atualização */}
       <Card className="max-w-xl">
         <h2 className="text-sm font-extrabold text-navy-dark">Adicionar / atualizar matéria</h2>
-        <p className="mt-0.5 text-xs text-navy-dark/50">
+        <p className="mt-0.5 text-xs text-navy-dark/70">
           Se a matéria já existir, os valores são atualizados — o algoritmo do Copiloto ajusta automaticamente.
         </p>
         <form action={salvarPeso} className="mt-4 space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="text-xs font-extrabold uppercase tracking-wide text-navy-dark/40">Matéria</label>
-              <input name="materia" required placeholder="Biologia" className="mt-1 w-full rounded-[10px] border border-navy-dark/15 px-3 py-2.5 text-sm font-bold text-navy-dark outline-none focus:border-navy" />
+              <label className="text-[13px] font-semibold text-navy-dark">Matéria</label>
+              <input name="materia" required placeholder="Biologia" className="mt-1 w-full rounded-xl border border-navy-dark/20 px-3 py-2.5 text-sm font-medium text-navy-dark outline-none focus:border-navy" />
             </div>
             <div>
-              <label className="text-xs font-extrabold uppercase tracking-wide text-navy-dark/40">Peso (multiplicador por questão)</label>
-              <input name="peso" type="number" step="0.5" min="0" defaultValue="1" required className="mt-1 w-full rounded-[10px] border border-navy-dark/15 px-3 py-2.5 text-sm font-bold text-navy-dark outline-none focus:border-navy" />
+              <label className="text-[13px] font-semibold text-navy-dark">Peso (multiplicador por questão)</label>
+              <input name="peso" type="number" step="0.5" min="0" defaultValue="1" required className="mt-1 w-full rounded-xl border border-navy-dark/20 px-3 py-2.5 text-sm font-medium text-navy-dark outline-none focus:border-navy" />
             </div>
             <div>
-              <label className="text-xs font-extrabold uppercase tracking-wide text-navy-dark/40">Qtd. de questões na prova</label>
-              <input name="qtd_questoes" type="number" min="0" defaultValue="10" required className="mt-1 w-full rounded-[10px] border border-navy-dark/15 px-3 py-2.5 text-sm font-bold text-navy-dark outline-none focus:border-navy" />
+              <label className="text-[13px] font-semibold text-navy-dark">Qtd. de questões na prova</label>
+              <input name="qtd_questoes" type="number" min="0" defaultValue="10" required className="mt-1 w-full rounded-xl border border-navy-dark/20 px-3 py-2.5 text-sm font-medium text-navy-dark outline-none focus:border-navy" />
             </div>
             <div>
-              <label className="text-xs font-extrabold uppercase tracking-wide text-navy-dark/40">Total de questões objetivas da prova</label>
-              <input name="total_questoes_prova" type="number" min="1" defaultValue="50" required className="mt-1 w-full rounded-[10px] border border-navy-dark/15 px-3 py-2.5 text-sm font-bold text-navy-dark outline-none focus:border-navy" />
+              <label className="text-[13px] font-semibold text-navy-dark">Total de questões objetivas da prova</label>
+              <input name="total_questoes_prova" type="number" min="1" defaultValue="50" required className="mt-1 w-full rounded-xl border border-navy-dark/20 px-3 py-2.5 text-sm font-medium text-navy-dark outline-none focus:border-navy" />
             </div>
           </div>
           <div>
-            <label className="text-xs font-extrabold uppercase tracking-wide text-navy-dark/40">
+            <label className="text-[13px] font-semibold text-navy-dark">
               Pontuação máxima da disciplina (opcional)
             </label>
             <input name="pontuacao_maxima" type="number" step="any" min="0" placeholder="deixe vazio para ratear pelo peso"
-              className="mt-1 w-full rounded-[10px] border border-navy-dark/15 px-3 py-2.5 text-sm font-bold text-navy-dark outline-none focus:border-navy" />
-            <p className="mt-1 text-[11px] font-semibold text-navy-dark/45">
+              className="mt-1 w-full rounded-xl border border-navy-dark/20 px-3 py-2.5 text-sm font-medium text-navy-dark outline-none focus:border-navy" />
+            <p className="mt-1 text-xs font-semibold text-navy-dark/70">
               Use quando o edital fixa quanto a disciplina vale. Vazio, o valor é distribuído
               proporcionalmente a peso × nº de questões dentro do valor total do simulado.
             </p>
           </div>
           <div>
-            <label className="text-xs font-extrabold uppercase tracking-wide text-navy-dark/40">Observação (opcional)</label>
-            <input name="observacao" className="mt-1 w-full rounded-[10px] border border-navy-dark/15 px-3 py-2.5 text-sm font-semibold text-navy-dark outline-none focus:border-navy" />
+            <label className="text-[13px] font-semibold text-navy-dark">Observação (opcional)</label>
+            <input name="observacao" className="mt-1 w-full rounded-xl border border-navy-dark/20 px-3 py-2.5 text-sm font-medium text-navy-dark outline-none focus:border-navy" />
           </div>
           <SubmitButton
             pendingText="Salvando..."
-            className="rounded-[11px] bg-orange px-6 py-3 text-xs font-bold uppercase tracking-wide text-white hover:bg-orange-dark"
+            className="w-full rounded-xl bg-orange px-6 py-3 text-sm font-bold text-white sm:w-auto hover:bg-orange-dark"
           >
             Salvar
           </SubmitButton>

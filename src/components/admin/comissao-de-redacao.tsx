@@ -24,7 +24,7 @@ export function ComissaoDeRedacao({
     <fieldset className="rounded-xl border border-navy/10 bg-navy/5 p-4">
       <legend className="px-2 text-sm font-bold text-navy-dark">Comissão de redação</legend>
 
-      <p className="text-xs text-navy-dark/60">
+      <p className="text-xs text-navy-dark/70">
         Valor <strong>fixo por venda</strong> devido à professora que corrige as redações deste plano. A cada
         venda confirmada, a comissão é registrada automaticamente como pendente e aparece no Financeiro dela
         e em Repasses.
@@ -39,7 +39,7 @@ export function ComissaoDeRedacao({
             id="professor_id"
             name="professor_id"
             defaultValue={professorPadrao ?? ""}
-            className="mt-1 w-full rounded-lg border p-3"
+            className="mt-1 w-full rounded-xl border p-3"
           >
             <option value="">Nenhuma — este plano não gera comissão de redação</option>
             {professores.map((p) => (
@@ -65,7 +65,7 @@ export function ComissaoDeRedacao({
         </p>
       )}
 
-      <p className="mt-3 text-xs text-navy-dark/60">
+      <p className="mt-3 text-xs text-navy-dark/70">
         O valor gravado é o que valia <strong>no dia da venda</strong>. Alterar a comissão aqui vale para as
         próximas vendas — as anteriores continuam com o valor que foi combinado na época.
       </p>

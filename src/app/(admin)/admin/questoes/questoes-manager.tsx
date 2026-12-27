@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { PageHeader, Card } from "@/components/admin/card";
 import { Icon } from "@/components/admin/icon";
 import { Chip, Toast, useToast, PrimaryButton, GhostButton, TextInput, TextArea, FieldLabel } from "@/components/admin/interactive";
+import { BotaoIcone, FormularioLateral } from "@/components/admin/lista";
 import { ImportadorTexto } from "@/components/admin/importador-texto";
 import { parseQuestoesTexto, type QuestaoParseada } from "@/lib/importacao/parse-questoes";
 import { ROTULO_MODALIDADE, rotuloModalidade } from "@/lib/site/filtro-questoes";
@@ -253,23 +254,25 @@ export function QuestoesManager({
 
   return (
     <div>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <PageHeader
+      <PageHeader
           title="Banco de Questões"
           subtitle={
             questoes.length === 0
               ? `Nenhuma questão cadastrada — crie ou importe questões da matriz do ${nomeVestibular}`
-              : `${questoes.length} questão${questoes.length === 1 ? "" : "ões"} cadastrada${questoes.length === 1 ? "" : "s"}` +
+              : `${questoes.length} ${questoes.length === 1 ? "questão" : "questões"} cadastrada${questoes.length === 1 ? "" : "s"}` +
                 (totalAtivas === questoes.length ? "" : ` · ${totalAtivas} ativa${totalAtivas === 1 ? "" : "s"}`) +
                 ` · matriz do ${nomeVestibular}`
           }
+          right={
+            <GhostButton onClick={() => setImportando((v) => !v)} className="w-full sm:w-auto">
+              {importando ? "Fechar importação" : "Importar em massa"}
+            </GhostButton>
+          }
         />
-        <GhostButton onClick={() => setImportando((v) => !v)}>{importando ? "Fechar importação" : "Importar em massa"}</GhostButton>
-      </div>
 
       {questoes.length > 0 && (
         <Card className="mb-3">
-          <h2 className="text-xs font-extrabold uppercase tracking-wide text-navy-dark/40">Por matéria</h2>
+          <h2 className="text-xs font-bold text-navy-dark/70">Por matéria</h2>
           <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5">
             {Array.from(contagemPorMateria.entries())
               .sort((a, b) => a[0].localeCompare(b[0], "pt-BR"))
@@ -285,7 +288,7 @@ export function QuestoesManager({
       {importando && (
         <Card className="mb-3">
           <h2 className="text-sm font-extrabold text-navy-dark">Importar questões em massa</h2>
-          <p className="mt-1 text-xs text-navy-dark/50">
+          <p className="mt-1 text-xs text-navy-dark/70">
             Cole o texto (ou envie um PDF) com uma questão por bloco, alternativas com letra e o gabarito indicado
             (ex.: &quot;Gabarito: B&quot;). Você revisa tudo antes de importar de verdade.
           </p>
@@ -312,7 +315,7 @@ export function QuestoesManager({
                   <div key={i} className={`rounded-xl border p-3 text-xs ${p.erro ? "border-red/30 bg-red/5" : "border-green/30 bg-green/5"}`}>
                     <p className="font-semibold text-navy-dark">{p.enunciado || "(sem enunciado)"}</p>
                     {p.alternativas.length > 0 && (
-                      <p className="mt-1 text-navy-dark/60">
+                      <p className="mt-1 text-navy-dark/70">
                         {p.alternativas.map((a) => `${a.letra.toUpperCase()}) ${a.texto}`).join(" · ")}
                       </p>
                     )}
@@ -321,7 +324,7 @@ export function QuestoesManager({
                     </p>
                   </div>
                 ))}
-                {previa.length === 0 && <p className="text-xs text-navy-dark/50">Nenhum bloco reconhecido nesse texto.</p>}
+                {previa.length === 0 && <p className="text-xs text-navy-dark/70">Nenhum bloco reconhecido nesse texto.</p>}
               </div>
               <PrimaryButton onClick={importarLote} className={`mt-3 ${pending ? "opacity-60" : ""}`}>
                 {pending ? "Importando..." : `Importar ${previa.filter((p) => !p.erro).length} questão(ões) válida(s)`}
@@ -331,8 +334,8 @@ export function QuestoesManager({
         </Card>
       )}
 
-      <div className="grid gap-3 lg:grid-cols-[1.4fr_1fr]">
-        <div>
+      <div className="grid gap-3 xl:grid-cols-[1.4fr_1fr]">
+        <div className="min-w-0">
           <Card className="mb-3">
             <TextInput
               value={busca}
@@ -340,18 +343,18 @@ export function QuestoesManager({
               placeholder="Pesquisar por código, ID, nº da questão, prova ou enunciado..."
               className="mb-3"
             />
-            <div className="mb-2 flex flex-wrap gap-2">
+            <div className="sem-barra -mx-4 mb-3 flex gap-2 overflow-x-auto px-4 sm:-mx-[18px] sm:px-[18px] xl:mx-0 xl:flex-wrap xl:px-0">
               {materias.map((m) => (
                 <Chip key={m} active={filtro === m} onClick={() => setFiltro(m)}>{m}</Chip>
               ))}
             </div>
             {(provas.length > 0 || anos.length > 0 || assuntos.length > 0) && (
-              <div className="mb-3 flex flex-wrap items-center gap-2">
+              <div className="mb-3 grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
                 {provas.length > 0 && (
                   <select
                     value={filtroProva}
                     onChange={(e) => setFiltroProva(e.target.value)}
-                    className="rounded-[10px] border border-navy-dark/15 bg-white px-2.5 py-1.5 text-xs font-semibold text-navy-dark outline-none focus:border-navy"
+                    className="min-w-0 rounded-xl border border-navy-dark/20 bg-white px-2.5 py-2 text-sm font-medium text-navy-dark outline-none focus:border-navy"
                   >
                     <option value="Todas">Todas as provas</option>
                     {provas.map((v) => <option key={v} value={v}>{v}</option>)}
@@ -361,7 +364,7 @@ export function QuestoesManager({
                   <select
                     value={filtroAno}
                     onChange={(e) => setFiltroAno(e.target.value)}
-                    className="rounded-[10px] border border-navy-dark/15 bg-white px-2.5 py-1.5 text-xs font-semibold text-navy-dark outline-none focus:border-navy"
+                    className="min-w-0 rounded-xl border border-navy-dark/20 bg-white px-2.5 py-2 text-sm font-medium text-navy-dark outline-none focus:border-navy"
                   >
                     <option value="Todos">Todos os anos</option>
                     {anos.map((v) => <option key={v} value={v}>{v}</option>)}
@@ -371,20 +374,20 @@ export function QuestoesManager({
                   <select
                     value={filtroAssunto}
                     onChange={(e) => setFiltroAssunto(e.target.value)}
-                    className="rounded-[10px] border border-navy-dark/15 bg-white px-2.5 py-1.5 text-xs font-semibold text-navy-dark outline-none focus:border-navy"
+                    className="min-w-0 rounded-xl border border-navy-dark/20 bg-white px-2.5 py-2 text-sm font-medium text-navy-dark outline-none focus:border-navy"
                   >
                     <option value="Todos">Todos os assuntos</option>
                     {assuntos.map((v) => <option key={v} value={v}>{v}</option>)}
                   </select>
                 )}
-                <span className="text-xs font-semibold text-navy-dark/50">
+                <span className="text-[13px] font-semibold text-navy-dark/70">
                   {lista.length} de {questoes.length}
                 </span>
                 {temFiltro && (
                   <button
                     type="button"
                     onClick={() => { setBusca(""); setFiltro("Todas"); setFiltroProva("Todas"); setFiltroAno("Todos"); setFiltroAssunto("Todos"); }}
-                    className="text-xs font-semibold text-navy-dark/50 underline"
+                    className="min-h-10 text-left text-[13px] font-semibold text-navy underline"
                   >
                     Limpar filtros
                   </button>
@@ -394,19 +397,19 @@ export function QuestoesManager({
             <div className="flex flex-col gap-2">
               {lista.map((q) => (
                 <div key={q.id} className={`rounded-xl border p-3 ${editId === q.id ? "border-orange bg-orange/5" : "border-navy-dark/10 bg-white"}`}>
-                  <p className="mb-2 text-sm font-semibold leading-snug text-navy-dark">{q.enunciado}</p>
+                  <p className="mb-2.5 line-clamp-4 text-sm font-semibold leading-snug text-navy-dark">{q.enunciado}</p>
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="rounded-full bg-navy-dark/5 px-2.5 py-1 font-mono text-[10px] font-extrabold text-navy-dark">{codigo(q.id)}</span>
-                    <span className="rounded-full bg-green/10 px-2.5 py-1 text-[10px] font-extrabold text-green">{q.materia}</span>
-                    {q.assunto && <span className="rounded-full bg-navy-dark/5 px-2.5 py-1 text-[10px] font-extrabold text-navy-dark/60">{q.assunto}</span>}
-                    <span className="rounded-full bg-orange/10 px-2.5 py-1 text-[10px] font-extrabold text-orange">
+                    <span className="rounded-full bg-navy-dark/5 px-2.5 py-1 font-mono text-xs font-bold text-navy-dark">{codigo(q.id)}</span>
+                    <span className="rounded-full bg-green/10 px-2.5 py-1 text-xs font-bold text-green">{q.materia}</span>
+                    {q.assunto && <span className="rounded-full bg-navy-dark/5 px-2.5 py-1 text-xs font-bold text-navy-dark/70">{q.assunto}</span>}
+                    <span className="rounded-full bg-orange/10 px-2.5 py-1 text-xs font-bold text-orange-dark">
                       {DIFICULDADE_LABEL[q.dificuldade] ?? q.dificuldade} · Gabarito {q.resposta_correta.toUpperCase()}
                     </span>
                     {/* Prova de origem no mesmo padrão visual das outras
                         etiquetas — é o que permite bater o olho e saber de
                         onde a questão veio, sem abrir a edição. */}
                     {(q.prova_nome || q.ano) && (
-                      <span className="rounded-full bg-navy/10 px-2.5 py-1 text-[10px] font-extrabold text-navy">
+                      <span className="rounded-full bg-navy/10 px-2.5 py-1 text-xs font-bold text-navy">
                         {[q.prova_nome, q.ano ? `${q.ano}${q.semestre ? `.${q.semestre}` : ""}` : null, rotuloModalidade(q.modalidade)]
                           .filter(Boolean)
                           .join(" ")}
@@ -414,37 +417,34 @@ export function QuestoesManager({
                       </span>
                     )}
                     {q.anulada && (
-                      <span className="rounded-full bg-red/10 px-2.5 py-1 text-[10px] font-extrabold text-red">Anulada</span>
+                      <span className="rounded-full bg-red/10 px-2.5 py-1 text-xs font-bold text-red">Anulada</span>
                     )}
                     {!(listaLocal[q.id] ?? q.ativo) && (
-                      <span className="rounded-full bg-red/10 px-2.5 py-1 text-[10px] font-extrabold text-red">Inativa</span>
+                      <span className="rounded-full bg-red/10 px-2.5 py-1 text-xs font-bold text-red">Inativa</span>
                     )}
                     {q.imagens?.length > 0 && (
-                      <span className="rounded-full bg-navy/10 px-2.5 py-1 text-[10px] font-extrabold text-navy">
+                      <span className="rounded-full bg-navy/10 px-2.5 py-1 text-xs font-bold text-navy">
                         🖼️ {q.imagens.length}
                       </span>
                     )}
-                    <div className="flex-1" />
-                    <button type="button" onClick={() => editar(q)} className="flex h-7 w-7 items-center justify-center rounded-[8px] bg-navy-dark/5 text-navy-dark/60" title="Editar">
-                      <Icon name="pencil" size={12} />
-                    </button>
+                  </div>
+                  <div className="mt-3 flex items-center justify-end gap-2">
                     <button
                       type="button"
                       onClick={() => alternarAtivo({ ...q, ativo: listaLocal[q.id] ?? q.ativo })}
-                      className="rounded-[8px] bg-navy-dark/5 px-2 py-1 text-[10px] font-extrabold text-navy-dark/60"
+                      className="mr-auto min-h-10 rounded-xl border border-navy-dark/15 px-3.5 text-sm font-bold text-navy-dark lg:min-h-9"
                       title={(listaLocal[q.id] ?? q.ativo) ? "Tirar do ar (sem excluir)" : "Voltar a exibir para os alunos"}
                     >
                       {(listaLocal[q.id] ?? q.ativo) ? "Desativar" : "Ativar"}
                     </button>
-                    <button type="button" onClick={() => excluir(q.id)} className="flex h-7 w-7 items-center justify-center rounded-[8px] bg-red/10 text-red" title="Excluir">
-                      <Icon name="trash" size={12} />
-                    </button>
+                    <BotaoIcone icone="pencil" titulo="Editar" onClick={() => editar(q)} />
+                    <BotaoIcone icone="trash" titulo="Excluir" tom="perigo" onClick={() => excluir(q.id)} />
                   </div>
                   {(usoPorQuestao[q.id]?.length ?? 0) > 0 && (
                     <div className="mt-2 flex flex-wrap gap-1.5 border-t border-navy-dark/10 pt-2">
-                      <span className="text-[10px] font-bold text-navy-dark/40">Usada em:</span>
+                      <span className="text-xs font-bold text-navy-dark/70">Usada em:</span>
                       {usoPorQuestao[q.id].map((u, i) => (
-                        <span key={i} className="rounded-full bg-navy-dark/5 px-2 py-0.5 text-[10px] font-bold text-navy-dark/60">
+                        <span key={i} className="rounded-full bg-navy-dark/5 px-2 py-0.5 text-xs font-bold text-navy-dark/70">
                           {u.tipo} · {u.titulo}
                         </span>
                       ))}
@@ -452,14 +452,13 @@ export function QuestoesManager({
                   )}
                 </div>
               ))}
-              {lista.length === 0 && <p className="py-4 text-center text-sm text-navy-dark/50">Nenhuma questão encontrada.</p>}
+              {lista.length === 0 && <p className="py-4 text-center text-sm text-navy-dark/70">Nenhuma questão encontrada.</p>}
             </div>
           </Card>
         </div>
 
-        <div ref={formRef} className="h-fit scroll-mt-4">
-        <Card className="h-fit">
-          <h2 className="text-sm font-extrabold text-navy-dark">{editId ? "Editar questão" : "Nova questão"}</h2>
+        <div ref={formRef} className="order-first min-w-0 scroll-mt-28 xl:order-none">
+        <FormularioLateral titulo={editId ? "Editar questão" : "Nova questão"} editando={editId}>
           <FieldLabel>Enunciado</FieldLabel>
           <TextArea rows={3} value={draft.enunciado} onChange={(e) => setDraft({ ...draft, enunciado: e.target.value })} placeholder="Digite o enunciado..." />
           <FieldLabel>Matéria</FieldLabel>
@@ -477,7 +476,7 @@ export function QuestoesManager({
             <select
               value={draft.modalidade ?? ""}
               onChange={(e) => setDraft({ ...draft, modalidade: e.target.value })}
-              className="w-full rounded-[10px] border border-navy-dark/15 px-3 py-2 text-xs font-semibold text-navy-dark outline-none"
+              className="w-full rounded-xl border border-navy-dark/20 bg-white px-3 py-2.5 text-sm font-medium text-navy-dark outline-none"
             >
               <option value="">Modalidade (opcional)</option>
               {Object.entries(ROTULO_MODALIDADE).map(([valor, rotulo]) => (
@@ -489,7 +488,7 @@ export function QuestoesManager({
             <TextInput type="number" value={draft.ano ?? ""} onChange={(e) => setDraft({ ...draft, ano: e.target.value })} placeholder="Ano (2025)" />
             <TextInput value={draft.semestre ?? ""} onChange={(e) => setDraft({ ...draft, semestre: e.target.value })} placeholder="Semestre (1 ou 2)" />
             <TextInput type="number" value={draft.numeroQuestao ?? ""} onChange={(e) => setDraft({ ...draft, numeroQuestao: e.target.value })} placeholder="Nº da questão" />
-            <label className="flex items-center gap-2 px-1 text-xs font-semibold text-navy-dark">
+            <label className="flex min-h-11 items-center gap-2 px-1 text-sm font-medium text-navy-dark">
               <input type="checkbox" checked={draft.anulada ?? false} onChange={(e) => setDraft({ ...draft, anulada: e.target.checked })} />
               Questão anulada
             </label>
@@ -509,14 +508,14 @@ export function QuestoesManager({
           </div>
 
           <FieldLabel>Dificuldade</FieldLabel>
-          <div className="flex gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
             {(["Fácil", "Média", "Difícil"] as const).map((n) => (
               <Chip key={n} active={draft.dificuldade === n} onClick={() => setDraft({ ...draft, dificuldade: n })}>{n}</Chip>
             ))}
           </div>
 
           <FieldLabel>Resposta correta</FieldLabel>
-          <div className="flex gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
             {(["a", "b", "c", "d", "e"] as const).map((o) => (
               <Chip key={o} active={draft.gabarito === o} onClick={() => setDraft({ ...draft, gabarito: o })}>{o.toUpperCase()}</Chip>
             ))}
@@ -524,7 +523,7 @@ export function QuestoesManager({
 
           <FieldLabel>Imagens da questão</FieldLabel>
           {imagens.length === 0 ? (
-            <p className="text-xs text-navy-dark/50">Nenhuma imagem. Questões de gráfico, mapa ou trecho de prova precisam de pelo menos uma.</p>
+            <p className="text-xs text-navy-dark/70">Nenhuma imagem. Questões de gráfico, mapa ou trecho de prova precisam de pelo menos uma.</p>
           ) : (
             <div className="flex flex-col gap-2">
               {imagens.map((img, i) => (
@@ -532,7 +531,7 @@ export function QuestoesManager({
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={img.url} alt={img.legenda ?? `Imagem ${i + 1}`} className="h-12 w-12 shrink-0 rounded-[6px] object-cover" />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[11px] font-semibold text-navy-dark">{img.url}</p>
+                    <p className="truncate text-xs font-semibold text-navy-dark">{img.url}</p>
                     <TextInput
                       value={img.legenda ?? ""}
                       placeholder="Legenda (opcional)"
@@ -545,12 +544,12 @@ export function QuestoesManager({
                   </div>
                   <div className="flex shrink-0 flex-col gap-1">
                     <button type="button" onClick={() => moverImagem(i, -1)} disabled={i === 0} title="Mover para cima"
-                      className="flex h-5 w-6 items-center justify-center rounded-[6px] bg-navy-dark/5 text-[10px] font-extrabold text-navy-dark/60 disabled:opacity-30">▲</button>
+                      className="flex h-8 w-9 items-center justify-center rounded-[6px] bg-navy-dark/5 text-xs font-extrabold text-navy-dark/70 disabled:opacity-30">▲</button>
                     <button type="button" onClick={() => moverImagem(i, 1)} disabled={i === imagens.length - 1} title="Mover para baixo"
-                      className="flex h-5 w-6 items-center justify-center rounded-[6px] bg-navy-dark/5 text-[10px] font-extrabold text-navy-dark/60 disabled:opacity-30">▼</button>
+                      className="flex h-8 w-9 items-center justify-center rounded-[6px] bg-navy-dark/5 text-xs font-extrabold text-navy-dark/70 disabled:opacity-30">▼</button>
                   </div>
                   <button type="button" onClick={() => removerImagem(i)} title="Remover imagem"
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] bg-red/10 text-red">
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red/10 text-red">
                     <Icon name="trash" size={12} />
                   </button>
                 </div>
@@ -568,11 +567,11 @@ export function QuestoesManager({
 
           <div className="mt-4 flex gap-2">
             <PrimaryButton onClick={salvar} className={pending ? "opacity-60" : ""}>
-              {pending ? "Salvando..." : editId ? "SALVAR ALTERAÇÕES" : "CADASTRAR QUESTÃO"}
+              {pending ? "Salvando..." : editId ? "Salvar alterações" : "Cadastrar questão"}
             </PrimaryButton>
             <GhostButton onClick={limpar}>Limpar</GhostButton>
           </div>
-        </Card>
+        </FormularioLateral>
         </div>
       </div>
 

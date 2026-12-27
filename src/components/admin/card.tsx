@@ -6,25 +6,25 @@ import type { ReactNode } from "react";
 // precisa de estado no cliente.
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-2xl border border-navy-dark/10 bg-white p-[18px] ${className}`}>{children}</div>;
+  return <div className={`rounded-2xl border border-navy-dark/10 bg-white p-4 sm:p-[18px] ${className}`}>{children}</div>;
 }
 
 export function StatCard({ label, value, tone = "navy" }: { label: string; value: ReactNode; tone?: "navy" | "green" | "orange" }) {
   const toneClass = tone === "green" ? "text-green" : tone === "orange" ? "text-orange" : "text-navy-dark";
   return (
     <Card>
-      <p className={`font-display text-xl font-extrabold sm:text-2xl ${toneClass}`}>{value}</p>
-      <p className="mt-1 text-[11px] font-bold uppercase tracking-wide text-navy-dark/40">{label}</p>
+      <p className="text-xs font-bold text-navy-dark/70">{label}</p>
+      <p className={`mt-1 break-words font-display text-lg font-extrabold sm:text-2xl ${toneClass}`}>{value}</p>
     </Card>
   );
 }
 
 export function PageHeader({ title, subtitle, right }: { title: string; subtitle?: string; right?: ReactNode }) {
   return (
-    <div className="mb-5 flex flex-wrap items-center gap-4">
-      <div className="min-w-0 flex-1">
+    <div className="mb-4 flex flex-wrap items-start justify-between gap-3 sm:mb-5">
+      <div className="min-w-0 max-w-3xl">
         <h1 className="font-display text-xl font-extrabold text-navy-dark sm:text-2xl">{title}</h1>
-        {subtitle && <p className="mt-0.5 text-xs font-semibold text-navy-dark/60 sm:text-sm">{subtitle}</p>}
+        {subtitle && <p className="mt-1 text-sm font-medium leading-snug text-navy-dark/70">{subtitle}</p>}
       </div>
       {right}
     </div>
@@ -36,9 +36,9 @@ export function Badge({ tone, children }: { tone: "green" | "red" | "orange" | "
     green: "bg-green/10 text-green",
     red: "bg-red/10 text-red",
     orange: "bg-orange/10 text-orange",
-    neutral: "bg-navy-dark/5 text-navy-dark/60"
+    neutral: "bg-navy-dark/5 text-navy-dark/70"
   };
-  return <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide ${classes[tone]}`}>{children}</span>;
+  return <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold ${classes[tone]}`}>{children}</span>;
 }
 
 // Aviso fixo no topo das seções de conteúdo que ainda não têm tabela no
@@ -59,7 +59,7 @@ export function PreviewBanner() {
 }
 
 export function SectionLabel({ children }: { children: ReactNode }) {
-  return <div className="mb-2 mt-4 text-[10px] font-extrabold uppercase tracking-widest text-navy-dark/40">{children}</div>;
+  return <div className="mb-2 mt-4 text-xs font-bold text-navy-dark/70">{children}</div>;
 }
 
 // Wrapper de tabela responsiva — o design usa grid de colunas fixas; aqui
@@ -73,7 +73,7 @@ export function TableCard({ children }: { children: ReactNode }) {
 }
 
 export function Th({ children }: { children: ReactNode }) {
-  return <th className="whitespace-nowrap border-b border-navy-dark/10 bg-navy-dark/[0.03] p-3 text-[10px] font-extrabold uppercase tracking-wide text-navy-dark/40">{children}</th>;
+  return <th className="whitespace-nowrap border-b border-navy-dark/10 bg-navy-dark/[0.03] p-3 text-xs font-bold text-navy-dark/70">{children}</th>;
 }
 
 export function Td({ children, className = "" }: { children: ReactNode; className?: string }) {

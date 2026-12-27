@@ -27,7 +27,7 @@ function BotaoExcluir() {
     <button
       type="submit"
       disabled={pending}
-      className="w-full rounded-lg bg-red px-4 py-2.5 text-xs font-extrabold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+      className="min-h-11 w-full rounded-xl bg-red px-4 py-2.5 text-sm font-bold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
     >
       {pending ? "Excluindo..." : "Excluir permanentemente"}
     </button>
@@ -67,15 +67,15 @@ export function ExcluirUsuario({
   }
 
   return (
-    <div className="mt-2 w-full rounded-xl border border-red/30 bg-red/[0.04] p-3">
-      <p className="text-xs font-extrabold uppercase tracking-wide text-red">Exclusão permanente</p>
+    <div className="mt-2 w-full min-w-0 rounded-xl border border-red/30 bg-red/[0.04] p-3">
+      <p className="text-xs font-bold text-red">Exclusão permanente</p>
 
-      <p className="mt-1.5 text-xs font-semibold leading-relaxed text-navy-dark">
+      <p className="mt-1.5 text-[13px] font-medium leading-relaxed text-navy-dark">
         Isto apaga <strong>{nome ?? email}</strong> e todo o estudo da pessoa: respostas, flashcards, simulados,
         cronograma, missões e Copiloto. <strong>Não tem como desfazer.</strong>
       </p>
 
-      <p className="mt-1.5 text-[11px] font-semibold leading-relaxed text-navy-dark/60">
+      <p className="mt-1.5 text-[13px] font-medium leading-relaxed text-navy-dark/70">
         As matrículas e os pagamentos continuam no faturamento, e o conteúdo que a pessoa tenha cadastrado
         continua no acervo. Se você só quer tirar o acesso, use <strong>Desativar</strong> — mantém tudo e pode
         ser desfeito.
@@ -83,8 +83,8 @@ export function ExcluirUsuario({
 
       <form action={acao} className="mt-3 space-y-2">
         <input type="hidden" name="id" value={id} />
-        <label className="block text-[11px] font-bold text-navy-dark/70" htmlFor={`confirmar-${id}`}>
-          Para confirmar, digite <span className="font-mono text-red">{email}</span>
+        <label className="block text-xs font-bold text-navy-dark/70" htmlFor={`confirmar-${id}`}>
+          Para confirmar, digite <span className="break-all font-mono text-red">{email}</span>
         </label>
         <input
           id={`confirmar-${id}`}
@@ -99,7 +99,7 @@ export function ExcluirUsuario({
         {confere ? (
           <BotaoExcluir />
         ) : (
-          <p className="text-[11px] font-semibold text-navy-dark/40">
+          <p className="text-xs font-semibold text-navy-dark/70">
             O botão aparece quando o e-mail estiver correto.
           </p>
         )}
@@ -110,7 +110,7 @@ export function ExcluirUsuario({
             setAberto(false);
             setDigitado("");
           }}
-          className="w-full rounded-lg border border-navy-dark/15 px-4 py-2 text-xs font-bold text-navy-dark/60 hover:bg-navy-dark/5"
+          className="w-full rounded-lg border border-navy-dark/15 px-4 py-2 text-xs font-bold text-navy-dark/70 hover:bg-navy-dark/5"
         >
           Cancelar
         </button>

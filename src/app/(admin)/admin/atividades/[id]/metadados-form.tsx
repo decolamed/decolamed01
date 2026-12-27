@@ -35,7 +35,7 @@ export function MetadadosForm({ atividade, rotuloNota }: { atividade: Atividade;
 
   return (
     <Card>
-      <h2 className="text-sm font-extrabold text-navy-dark">Configurações da atividade</h2>
+      <h2 className="text-base font-extrabold text-navy-dark">Configurações da atividade</h2>
       <FieldLabel>Título</FieldLabel>
       <TextInput value={titulo} onChange={(e) => setTitulo(e.target.value)} />
       <FieldLabel>Matéria (opcional)</FieldLabel>
@@ -44,7 +44,7 @@ export function MetadadosForm({ atividade, rotuloNota }: { atividade: Atividade;
       <TextArea rows={2} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
 
       <FieldLabel>Quando o aluno vê o gabarito</FieldLabel>
-      <div className="flex gap-1.5">
+      <div className="flex flex-wrap gap-1.5">
         <Chip active={gabaritoModo === "imediato"} onClick={() => setGabaritoModo("imediato")}>Imediato (questão a questão)</Chip>
         <Chip active={gabaritoModo === "apos_envio"} onClick={() => setGabaritoModo("apos_envio")}>Só depois de enviar tudo</Chip>
       </div>

@@ -86,7 +86,7 @@ export function SeletorQuestoes({
       value={filtros[k]}
       onChange={(e) => setFiltros((f) => ({ ...f, [k]: e.target.value }))}
       disabled={valores.length === 0}
-      className="rounded-[9px] border border-navy-dark/15 px-2 py-1.5 text-[11px] font-bold text-navy-dark disabled:opacity-40"
+      className="min-w-0 rounded-xl border border-navy-dark/20 bg-white px-2 py-2 text-sm font-medium text-navy-dark disabled:opacity-50"
     >
       <option value="">{label}</option>
       {valores.map((v) => (
@@ -106,22 +106,22 @@ export function SeletorQuestoes({
       ))}
 
       <div className="space-y-2 rounded-t-2xl border-b border-navy-dark/10 bg-white p-3">
-        <div className="flex items-center gap-2 rounded-[10px] border border-navy-dark/15 px-2.5 py-2">
-          <Icon name="search" size={14} className="shrink-0 text-navy-dark/40" />
+        <div className="flex items-center gap-2 rounded-xl border border-navy-dark/20 pl-3">
+          <Icon name="search" size={14} className="shrink-0 text-navy-dark/70" />
           <input
             value={filtros.busca}
             onChange={(e) => setFiltros((f) => ({ ...f, busca: e.target.value }))}
             placeholder="Buscar por enunciado, ID, número da questão ou prova"
-            className="min-w-0 flex-1 text-xs font-semibold text-navy-dark outline-none"
+            className="min-w-0 flex-1 rounded-xl py-2 pr-2 text-sm font-medium text-navy-dark outline-none"
           />
           {filtros.busca && (
-            <button type="button" onClick={() => setFiltros((f) => ({ ...f, busca: "" }))} className="text-navy-dark/40">
+            <button type="button" onClick={() => setFiltros((f) => ({ ...f, busca: "" }))} aria-label="Limpar busca" className="shrink-0 p-3 text-navy-dark/70">
               <Icon name="x" size={12} />
             </button>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="grid grid-cols-2 gap-2 lg:flex lg:flex-wrap">
           {campo("materia", "Todas as disciplinas", opcoes.materias)}
           {campo("assunto", "Todos os assuntos", opcoes.assuntos)}
           {campo("prova", "Todas as provas", opcoes.provas)}
@@ -131,7 +131,7 @@ export function SeletorQuestoes({
             <button
               type="button"
               onClick={() => setFiltros(FILTROS_VAZIOS)}
-              className="rounded-[9px] border border-navy-dark/15 px-2.5 py-1.5 text-[11px] font-extrabold text-navy-dark/60"
+              className="min-h-10 rounded-xl border border-navy-dark/15 px-3 text-sm font-bold text-navy-dark"
             >
               Limpar
             </button>
@@ -139,15 +139,15 @@ export function SeletorQuestoes({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[11px] font-bold text-navy-dark/50">
+          <span className="w-full text-[13px] font-semibold text-navy-dark/70 lg:w-auto">
             {filtradas.length} de {questoes.length} · <span className="text-navy">{selecao.size} selecionada(s)</span>
           </span>
-          <div className="flex-1" />
+          <div className="hidden flex-1 lg:block" />
           <button
             type="button"
             onClick={() => setSoSelecionadas((v) => !v)}
-            className={`rounded-[9px] px-2.5 py-1 text-[10.5px] font-extrabold ${
-              soSelecionadas ? "bg-navy-dark text-white" : "bg-navy-dark/5 text-navy-dark/60"
+            className={`min-h-10 rounded-xl px-3 text-[13px] font-bold ${
+              soSelecionadas ? "bg-navy-dark text-white" : "bg-navy-dark/5 text-navy-dark/70"
             }`}
           >
             Só as selecionadas
@@ -155,14 +155,14 @@ export function SeletorQuestoes({
           <button
             type="button"
             onClick={() => marcarVisiveis(true)}
-            className="rounded-[9px] bg-navy-dark/5 px-2.5 py-1 text-[10.5px] font-extrabold text-navy-dark/70"
+            className="min-h-10 rounded-xl bg-navy-dark/5 px-3 text-[13px] font-bold text-navy-dark"
           >
             Marcar {filtradas.length}
           </button>
           <button
             type="button"
             onClick={() => marcarVisiveis(false)}
-            className="rounded-[9px] bg-navy-dark/5 px-2.5 py-1 text-[10.5px] font-extrabold text-navy-dark/70"
+            className="min-h-10 rounded-xl bg-navy-dark/5 px-3 text-[13px] font-bold text-navy-dark"
           >
             Desmarcar
           </button>
@@ -180,22 +180,22 @@ export function SeletorQuestoes({
               <input type="checkbox" checked={selecao.has(q.id)} onChange={() => alternar(q.id)} className="mt-1" />
               <div className="min-w-0 flex-1">
                 <div className="mb-1 flex flex-wrap items-center gap-1.5">
-                  <span className="rounded-full bg-navy-dark/5 px-2 py-0.5 text-[10px] font-extrabold text-navy-dark/60">
+                  <span className="rounded-full bg-navy-dark/5 px-2 py-0.5 text-xs font-bold text-navy-dark/70">
                     {q.materia}
                   </span>
                   {q.assunto && (
-                    <span className="rounded-full bg-navy-dark/5 px-2 py-0.5 text-[10px] font-extrabold text-navy-dark/60">
+                    <span className="rounded-full bg-navy-dark/5 px-2 py-0.5 text-xs font-bold text-navy-dark/70">
                       {q.assunto}
                     </span>
                   )}
                   {prova && (
-                    <span className="rounded-full bg-navy/10 px-2 py-0.5 text-[10px] font-extrabold text-navy">{prova}</span>
+                    <span className="rounded-full bg-navy/10 px-2 py-0.5 text-xs font-bold text-navy">{prova}</span>
                   )}
                   {q.numero_questao != null && (
-                    <span className="text-[10px] font-extrabold text-navy-dark/40">nº {q.numero_questao}</span>
+                    <span className="text-xs font-extrabold text-navy-dark/70">nº {q.numero_questao}</span>
                   )}
                   {q.anulada && (
-                    <span className="rounded-full bg-red/10 px-2 py-0.5 text-[10px] font-extrabold text-red">ANULADA</span>
+                    <span className="rounded-full bg-red/10 px-2 py-0.5 text-xs font-bold text-red">Anulada</span>
                   )}
                   {/* Selos de reuso (4.6): informam, não impedem. O admin pode
                       querer a mesma questão em dois lugares — só não pode
@@ -203,17 +203,17 @@ export function SeletorQuestoes({
                   {emAtividades.length > 0 && (
                     <span
                       title={"Já usada em: " + emAtividades.join(", ")}
-                      className="rounded-full bg-orange/15 px-2 py-0.5 text-[10px] font-extrabold text-orange-dark"
+                      className="rounded-full bg-orange/15 px-2 py-0.5 text-xs font-bold text-orange-dark"
                     >
-                      ATIVIDADE{emAtividades.length > 1 ? ` ×${emAtividades.length}` : ""}
+                      Em atividade{emAtividades.length > 1 ? ` ×${emAtividades.length}` : ""}
                     </span>
                   )}
                   {emSimulados.length > 0 && (
                     <span
                       title={"Já usada em: " + emSimulados.join(", ")}
-                      className="rounded-full bg-green/15 px-2 py-0.5 text-[10px] font-extrabold text-green"
+                      className="rounded-full bg-green/15 px-2 py-0.5 text-xs font-bold text-green"
                     >
-                      SIMULADO{emSimulados.length > 1 ? ` ×${emSimulados.length}` : ""}
+                      Em simulado{emSimulados.length > 1 ? ` ×${emSimulados.length}` : ""}
                     </span>
                   )}
                 </div>
@@ -224,15 +224,15 @@ export function SeletorQuestoes({
         })}
 
         {filtradas.length > 300 && (
-          <p className="p-3 text-center text-[11px] font-bold text-navy-dark/45">
+          <p className="p-3 text-center text-xs font-bold text-navy-dark/70">
             Mostrando 300 de {filtradas.length}. Refine os filtros — as já selecionadas continuam salvas mesmo fora da
             lista.
           </p>
         )}
         {filtradas.length === 0 && (
-          <p className="p-6 text-center text-sm text-navy-dark/50">
+          <p className="p-6 text-center text-sm text-navy-dark/70">
             {questoes.length === 0
-              ? "Nenhuma questão ativa no banco ainda — cadastre em /admin/questoes primeiro."
+              ? "Nenhuma questão ativa no banco ainda — cadastre em Estudo → Banco de Questões primeiro."
               : "Nenhuma questão corresponde aos filtros."}
           </p>
         )}

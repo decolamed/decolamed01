@@ -91,18 +91,16 @@ export default async function AdminDashboardPage() {
 
   return (
     <div>
-      <PageHeader title="Visão geral" subtitle="O estado da plataforma agora. Toque em um número para abrir a tela correspondente." />
+      <PageHeader title="Visão geral" subtitle="Toque em um número para abrir a tela dele." />
 
       {/* 2 colunas no celular, 3 no tablet, 5 só quando cabe de verdade — em
           `lg:grid-cols-5` num tablet os cartões ficavam estreitos demais e o
           valor quebrava em duas linhas. */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         {cards.map((card) => (
-          <Link key={card.label} href={card.href} className="group block">
+          <Link key={card.label} href={card.href} className={`block min-w-0 ${card.destaque ? "col-span-2 sm:col-span-1" : ""}`}>
             <Card
-              className={`h-full transition hover:border-orange/40 hover:shadow-sm ${
-                card.destaque ? "col-span-2 sm:col-span-1" : ""
-              }`}
+              className="h-full transition hover:border-orange/40 hover:shadow-sm"
             >
               <span
                 className={`flex h-9 w-9 items-center justify-center rounded-xl ${
@@ -111,15 +109,15 @@ export default async function AdminDashboardPage() {
               >
                 <Icon name={card.icone} size={18} />
               </span>
-              <p className="mt-3 text-[11px] font-extrabold uppercase tracking-wide text-navy-dark/40">{card.label}</p>
+              <p className="mt-3 text-[13px] font-semibold text-navy-dark/70">{card.label}</p>
               <p
-                className={`mt-0.5 font-display text-2xl font-extrabold sm:text-[28px] ${
+                className={`mt-0.5 font-display text-2xl font-extrabold sm:text-[28px] xl:text-2xl 2xl:text-[28px] ${
                   card.destaque ? "text-green" : "text-navy-dark"
                 }`}
               >
                 {card.valor}
               </p>
-              {card.detalhe && <p className="mt-1 text-[11px] font-semibold text-navy-dark/50">{card.detalhe}</p>}
+              {card.detalhe && <p className="mt-1 text-[13px] font-medium text-navy-dark/70">{card.detalhe}</p>}
             </Card>
           </Link>
         ))}
@@ -128,24 +126,24 @@ export default async function AdminDashboardPage() {
       <div className="mt-5">
         <Card>
           <div className="flex items-center justify-between gap-3">
-            <h2 className="font-display text-sm font-extrabold text-navy-dark">Últimas vendas</h2>
-            <Link href="/admin/vendas" className="text-xs font-bold text-navy hover:underline">
+            <h2 className="font-display text-base font-extrabold text-navy-dark">Últimas vendas</h2>
+            <Link href="/admin/vendas" className="flex min-h-10 items-center text-sm font-bold text-navy hover:underline">
               Ver todas
             </Link>
           </div>
           {vendas.length === 0 ? (
-            <p className="mt-3 text-sm font-semibold text-navy-dark/50">Nenhuma venda confirmada ainda.</p>
+            <p className="mt-3 text-sm font-semibold text-navy-dark/70">Nenhuma venda confirmada ainda.</p>
           ) : (
             <ul className="mt-3 divide-y divide-navy-dark/10">
               {vendas.map((v) => (
-                <li key={v.id} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 py-2.5">
+                <li key={v.id} className="flex items-center justify-between gap-3 py-3">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-bold text-navy-dark">{v.comprador_nome ?? "—"}</p>
-                    <p className="truncate text-[11px] font-semibold text-navy-dark/50">
+                    <p className="truncate text-[13px] font-medium text-navy-dark/70">
                       {v.plano_nome ?? "Sem plano"} · {formatarData(v.data_pagamento)}
                     </p>
                   </div>
-                  <p className="font-display text-sm font-extrabold text-green">{formatarCentavos(v.valor_centavos)}</p>
+                  <p className="shrink-0 font-display text-sm font-extrabold text-green">{formatarCentavos(v.valor_centavos)}</p>
                 </li>
               ))}
             </ul>

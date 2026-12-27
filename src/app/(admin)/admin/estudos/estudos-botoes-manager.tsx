@@ -3,6 +3,7 @@ import { useState, useTransition } from "react";
 import { PageHeader, Card } from "@/components/admin/card";
 import { Icon } from "@/components/admin/icon";
 import { Toggle, Toast, useToast, PrimaryButton, GhostButton, TextInput, FieldLabel } from "@/components/admin/interactive";
+import { BotaoIcone, FormularioLateral, LinhaDeConteudo } from "@/components/admin/lista";
 import { criarBotaoEstudos, atualizarBotaoEstudos, alternarAtivoBotaoEstudos, excluirBotaoEstudos } from "./actions";
 import type { EstudosBotao, EstudosBotaoTipo } from "@/types/database";
 
@@ -105,20 +106,19 @@ export function EstudosBotoesManager({
 
   return (
     <div>
-      <PageHeader title="Botões da aba Estudos" subtitle="Atalhos personalizados que aparecem pro aluno em Estudos, sem precisar alterar código" />
-      <div className="grid gap-3 lg:grid-cols-[1fr_1.4fr]">
-        <Card>
-          <h2 className="text-sm font-extrabold text-navy-dark">{editId ? "Editar botão" : "Adicionar botão"}</h2>
+      <PageHeader title="Botões de Estudos" subtitle="Atalhos que aparecem para o aluno em Estudos, na parte Mais recursos" />
+      <div className="grid gap-3 xl:grid-cols-[1fr_1.4fr]">
+        <FormularioLateral titulo={editId ? "Editar botão" : "Adicionar botão"} editando={editId}>
           <FieldLabel>Nome</FieldLabel>
           <TextInput value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Ex.: Bagagem Essencial" />
           <FieldLabel>Ícone</FieldLabel>
-          <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-8">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(42px,1fr))] gap-1.5">
             {ICONES.map((ic) => (
               <button
                 key={ic}
                 type="button"
                 onClick={() => setIcone(ic)}
-                className={`flex h-9 w-9 items-center justify-center rounded-[9px] ${icone === ic ? "bg-orange text-white" : "bg-navy-dark/5 text-navy-dark/60"}`}
+                className={`flex h-11 items-center justify-center rounded-xl ${icone === ic ? "bg-orange text-white" : "bg-navy-dark/5 text-navy-dark/70"}`}
                 title={ic}
               >
                 <Icon name={ic} size={15} />
@@ -132,7 +132,7 @@ export function EstudosBotoesManager({
               setTipo(e.target.value as EstudosBotaoTipo);
               setLink("");
             }}
-            className="w-full rounded-[10px] border border-navy-dark/15 bg-white px-3 py-2.5 text-xs font-semibold text-navy-dark outline-none focus:border-navy"
+            className="w-full rounded-xl border border-navy-dark/20 bg-white px-3 py-2.5 text-sm font-medium text-navy-dark outline-none focus:border-navy"
           >
             {TIPOS.map((t) => (
               <option key={t.valor} value={t.valor}>
@@ -144,7 +144,7 @@ export function EstudosBotoesManager({
           <select
             value={planoId}
             onChange={(e) => setPlanoId(e.target.value)}
-            className="w-full rounded-[10px] border border-navy-dark/15 bg-white px-3 py-2.5 text-xs font-semibold text-navy-dark outline-none focus:border-navy"
+            className="w-full rounded-xl border border-navy-dark/20 bg-white px-3 py-2.5 text-sm font-medium text-navy-dark outline-none focus:border-navy"
           >
             <option value="">Todos os cursos</option>
             {cursos.map((c) => (
@@ -158,7 +158,7 @@ export function EstudosBotoesManager({
             <select
               value={link}
               onChange={(e) => setLink(e.target.value)}
-              className="w-full rounded-[10px] border border-navy-dark/15 bg-white px-3 py-2.5 text-xs font-semibold text-navy-dark outline-none focus:border-navy"
+              className="w-full rounded-xl border border-navy-dark/20 bg-white px-3 py-2.5 text-sm font-medium text-navy-dark outline-none focus:border-navy"
             >
               <option value="">Selecione...</option>
               {TELAS_APP.map((t) => (
@@ -171,36 +171,34 @@ export function EstudosBotoesManager({
             <TextInput value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://..." />
           )}
           {editId && (
-            <GhostButton onClick={limpar} className="mt-4 mr-2">Cancelar</GhostButton>
+            <GhostButton onClick={limpar} className="mr-2 mt-4">Cancelar</GhostButton>
           )}
           <PrimaryButton onClick={salvar} className="mt-4">
-            {editId ? "SALVAR ALTERAÇÕES" : "ADICIONAR BOTÃO"}
+            {editId ? "Salvar alterações" : "Adicionar botão"}
           </PrimaryButton>
-        </Card>
-        <Card className="!p-0 sm:!px-[18px]">
-          {botoes.map((b, i) => (
-            <div key={b.id} className={`flex items-center gap-3 py-3.5 ${i < botoes.length - 1 ? "border-b border-navy-dark/10" : ""}`}>
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-blue-soft text-navy-dark">
-                <Icon name={b.icone} size={15} />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-bold text-navy-dark">{b.titulo}</p>
-                <p className="truncate text-xs font-semibold text-navy-dark/40">
-                  {TIPOS.find((t) => t.valor === b.tipo)?.label} · {b.link}
+        </FormularioLateral>
+        <Card className="min-w-0 !p-0">
+          {botoes.map((b) => (
+            <LinhaDeConteudo
+              key={b.id}
+              icone={b.icone}
+              titulo={b.titulo}
+              detalhe={
+                <>
+                  {TIPOS.find((t) => t.valor === b.tipo)?.label}
                   {" · "}
                   {b.plano_id ? (cursos.find((c) => c.id === b.plano_id)?.nome ?? "Curso removido") : "Todos os cursos"}
-                </p>
-              </div>
+                  <span className="line-clamp-1 break-all">{b.link}</span>
+                </>
+              }
+              situacao={<span className={b.ativo ? "text-green" : "text-navy-dark/70"}>{b.ativo ? "Ativo" : "Oculto"}</span>}
+            >
               <Toggle on={b.ativo} onClick={() => alternar(b.id, b.ativo)} />
-              <button type="button" onClick={() => editar(b)} className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-navy-dark/5 text-navy-dark/60" title="Editar">
-                <Icon name="pencil" size={14} />
-              </button>
-              <button type="button" onClick={() => excluir(b.id)} className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-red/10 text-red" title="Excluir">
-                <Icon name="trash" size={14} />
-              </button>
-            </div>
+              <BotaoIcone icone="pencil" titulo="Editar" onClick={() => editar(b)} />
+              <BotaoIcone icone="trash" titulo="Excluir" tom="perigo" onClick={() => excluir(b.id)} />
+            </LinhaDeConteudo>
           ))}
-          {botoes.length === 0 && <p className="py-6 text-center text-sm text-navy-dark/50">Nenhum botão personalizado cadastrado.</p>}
+          {botoes.length === 0 && <p className="py-6 text-center text-sm text-navy-dark/70">Nenhum botão personalizado cadastrado.</p>}
         </Card>
       </div>
       <Toast message={toast} />

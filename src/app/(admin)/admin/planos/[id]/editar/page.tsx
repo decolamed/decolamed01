@@ -98,10 +98,10 @@ export default async function EditarPlanoPage({
 
   return (
     <div className="max-w-xl">
-      <h1 className="font-display text-2xl font-bold text-navy-dark">Editar plano</h1>
+      <h1 className="font-display text-xl font-extrabold text-navy-dark sm:text-2xl">Editar plano</h1>
       <AdminAlert erro={searchParams.erro} />
 
-      <form action={salvarComId} className="mt-6 space-y-4 rounded-2xl bg-white p-6 shadow">
+      <form action={salvarComId} className="mt-6 space-y-4 rounded-2xl border border-navy-dark/10 bg-white p-4 sm:p-6">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Nome" name="nome" required defaultValue={p.nome} />
           <Field label="Slug (para URL)" name="slug" required defaultValue={p.slug} />
@@ -165,7 +165,7 @@ export default async function EditarPlanoPage({
               </span>
             </label>
 
-            <p className="mt-3 text-xs text-navy-dark/60">
+            <p className="mt-3 text-xs text-navy-dark/70">
               O checkout mostra de 1x até o limite configurado, com o valor de cada parcela e o total. Máximo
               de 24 parcelas — é o teto do próprio Asaas.
             </p>
@@ -179,7 +179,7 @@ export default async function EditarPlanoPage({
 
         <div>
           <label className="text-sm font-semibold">Descrição</label>
-          <textarea name="descricao" rows={2} defaultValue={p.descricao ?? ""} className="mt-1 w-full rounded-lg border p-3" />
+          <textarea name="descricao" rows={2} defaultValue={p.descricao ?? ""} className="mt-1 w-full rounded-xl border p-3" />
         </div>
         <div>
           <label className="text-sm font-semibold">Benefícios (um por linha)</label>
@@ -187,12 +187,12 @@ export default async function EditarPlanoPage({
             name="beneficios"
             rows={4}
             defaultValue={p.beneficios.join("\n")}
-            className="mt-1 w-full rounded-lg border p-3"
+            className="mt-1 w-full rounded-xl border p-3"
           />
         </div>
         <SubmitButton
           pendingText="Salvando..."
-          className="rounded-full bg-orange px-6 py-3 font-display font-bold text-white hover:bg-orange-dark"
+          className="w-full rounded-xl bg-orange px-6 py-3 font-display font-bold text-white hover:bg-orange-dark sm:w-auto"
         >
           Salvar alterações
         </SubmitButton>

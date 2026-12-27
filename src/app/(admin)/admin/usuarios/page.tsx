@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/auth/permissions";
 import { createAdminClient } from "@/lib/supabase/server";
 import { AdminAlert } from "@/components/admin/admin-alert";
+import { PageHeader } from "@/components/admin/card";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { ConfirmSubmitButton } from "@/components/admin/confirm-submit-button";
 import { ExcluirUsuario } from "@/components/admin/excluir-usuario";
@@ -73,7 +74,7 @@ export default async function AdminUsuariosPage({
 
   return (
     <div>
-      <h1 className="font-display text-xl font-bold text-navy-dark sm:text-2xl">Usuários</h1>
+      <PageHeader title="Usuários" subtitle="Alunos, parceiros, professores e administradores." />
       {/* A falha da consulta é MOSTRADA, não engolida. Descartar o `error` foi
           o que transformou uma consulta recusada pelo PostgREST em "nenhum
           usuário encontrado" — uma tela que parece funcionar e está vazia é
@@ -90,7 +91,7 @@ export default async function AdminUsuariosPage({
       {/* As três ações de cadastro ficam AQUI, antes de tudo. Antes viviam
           depois da tabela: com a lista crescendo, encontrá-las virava uma
           rolagem até o fim de centenas de linhas. */}
-      <div className="mt-4 flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap">
+      <div className="mt-4 flex flex-col items-start gap-2 md:flex-row md:flex-wrap">
         <AcaoDeCadastro
           titulo="Adicionar usuário"
           descricao="Cria a matrícula, libera o acesso e envia o e-mail de convite — sem passar pelo checkout do Asaas. Use para vendas fechadas fora da plataforma, cortesias ou bolsas."
@@ -99,19 +100,19 @@ export default async function AdminUsuariosPage({
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="text-sm font-semibold" htmlFor="nome">Nome</label>
-                <input id="nome" name="nome" required className="mt-1 w-full rounded-lg border p-3" />
+                <input id="nome" name="nome" required className="mt-1 w-full rounded-xl border p-3" />
               </div>
               <div>
                 <label className="text-sm font-semibold" htmlFor="email">E-mail</label>
-                <input id="email" name="email" type="email" required className="mt-1 w-full rounded-lg border p-3" />
+                <input id="email" name="email" type="email" required className="mt-1 w-full rounded-xl border p-3" />
               </div>
               <div>
                 <label className="text-sm font-semibold" htmlFor="telefone">Telefone/WhatsApp</label>
-                <input id="telefone" name="telefone" required placeholder="(87) 99999-9999" className="mt-1 w-full rounded-lg border p-3" />
+                <input id="telefone" name="telefone" required placeholder="(87) 99999-9999" className="mt-1 w-full rounded-xl border p-3" />
               </div>
               <div>
                 <label className="text-sm font-semibold" htmlFor="planoId">Plano</label>
-                <select id="planoId" name="planoId" required className="mt-1 w-full rounded-lg border p-3">
+                <select id="planoId" name="planoId" required className="mt-1 w-full rounded-xl border p-3">
                   <option value="">Selecione...</option>
                   {(planos ?? []).map((p: any) => (
                     <option key={p.id} value={p.id}>{p.nome}</option>
@@ -120,15 +121,15 @@ export default async function AdminUsuariosPage({
               </div>
               <div>
                 <label className="text-sm font-semibold" htmlFor="dataInicio">Data de início</label>
-                <input id="dataInicio" name="dataInicio" type="date" required className="mt-1 w-full rounded-lg border p-3" />
+                <input id="dataInicio" name="dataInicio" type="date" required className="mt-1 w-full rounded-xl border p-3" />
               </div>
               <div>
                 <label className="text-sm font-semibold" htmlFor="dataVencimento">Data de vencimento (vazio = sem vencimento)</label>
-                <input id="dataVencimento" name="dataVencimento" type="date" className="mt-1 w-full rounded-lg border p-3" />
+                <input id="dataVencimento" name="dataVencimento" type="date" className="mt-1 w-full rounded-xl border p-3" />
               </div>
               <div>
                 <label className="text-sm font-semibold" htmlFor="statusMatricula">Status da matrícula</label>
-                <select id="statusMatricula" name="statusMatricula" defaultValue="ativa" className="mt-1 w-full rounded-lg border p-3">
+                <select id="statusMatricula" name="statusMatricula" defaultValue="ativa" className="mt-1 w-full rounded-xl border p-3">
                   <option value="ativa">Ativa</option>
                   <option value="pendente">Pendente</option>
                   <option value="bloqueada">Bloqueada</option>
@@ -137,7 +138,7 @@ export default async function AdminUsuariosPage({
               </div>
               <div>
                 <label className="text-sm font-semibold" htmlFor="origemPagamento">Origem do pagamento</label>
-                <select id="origemPagamento" name="origemPagamento" defaultValue="manual" className="mt-1 w-full rounded-lg border p-3">
+                <select id="origemPagamento" name="origemPagamento" defaultValue="manual" className="mt-1 w-full rounded-xl border p-3">
                   <option value="manual">Pagamento confirmado manualmente</option>
                   <option value="asaas">Pagamento via Asaas</option>
                   <option value="cortesia">Cortesia/bolsa</option>
@@ -146,7 +147,7 @@ export default async function AdminUsuariosPage({
             </div>
             <SubmitButton
               pendingText="Cadastrando..."
-              className="rounded-full bg-orange px-6 py-3 font-display font-bold text-white hover:bg-orange-dark"
+              className="w-full rounded-xl bg-orange px-6 py-3 font-display font-bold text-white hover:bg-orange-dark sm:w-auto"
             >
               Cadastrar aluno
             </SubmitButton>
@@ -161,20 +162,20 @@ export default async function AdminUsuariosPage({
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="text-sm font-semibold" htmlFor="parc-nome">Nome</label>
-                <input id="parc-nome" name="nome" required className="mt-1 w-full rounded-lg border p-3" />
+                <input id="parc-nome" name="nome" required className="mt-1 w-full rounded-xl border p-3" />
               </div>
               <div>
                 <label className="text-sm font-semibold" htmlFor="parc-email">E-mail</label>
-                <input id="parc-email" name="email" type="email" required className="mt-1 w-full rounded-lg border p-3" />
+                <input id="parc-email" name="email" type="email" required className="mt-1 w-full rounded-xl border p-3" />
               </div>
               <div>
                 <label className="text-sm font-semibold" htmlFor="parc-telefone">Telefone/WhatsApp (opcional)</label>
-                <input id="parc-telefone" name="telefone" placeholder="(87) 99999-9999" className="mt-1 w-full rounded-lg border p-3" />
+                <input id="parc-telefone" name="telefone" placeholder="(87) 99999-9999" className="mt-1 w-full rounded-xl border p-3" />
               </div>
             </div>
             <SubmitButton
               pendingText="Cadastrando..."
-              className="rounded-full bg-orange px-6 py-3 font-display font-bold text-white hover:bg-orange-dark"
+              className="w-full rounded-xl bg-orange px-6 py-3 font-display font-bold text-white hover:bg-orange-dark sm:w-auto"
             >
               Cadastrar parceiro
             </SubmitButton>
@@ -189,20 +190,20 @@ export default async function AdminUsuariosPage({
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="text-sm font-semibold" htmlFor="prof-nome">Nome</label>
-                <input id="prof-nome" name="nome" required className="mt-1 w-full rounded-lg border p-3" />
+                <input id="prof-nome" name="nome" required className="mt-1 w-full rounded-xl border p-3" />
               </div>
               <div>
                 <label className="text-sm font-semibold" htmlFor="prof-email">E-mail</label>
-                <input id="prof-email" name="email" type="email" required className="mt-1 w-full rounded-lg border p-3" />
+                <input id="prof-email" name="email" type="email" required className="mt-1 w-full rounded-xl border p-3" />
               </div>
               <div>
                 <label className="text-sm font-semibold" htmlFor="prof-telefone">Telefone/WhatsApp (opcional)</label>
-                <input id="prof-telefone" name="telefone" placeholder="(87) 99999-9999" className="mt-1 w-full rounded-lg border p-3" />
+                <input id="prof-telefone" name="telefone" placeholder="(87) 99999-9999" className="mt-1 w-full rounded-xl border p-3" />
               </div>
             </div>
             <SubmitButton
               pendingText="Cadastrando..."
-              className="rounded-full bg-orange px-6 py-3 font-display font-bold text-white hover:bg-orange-dark"
+              className="w-full rounded-xl bg-orange px-6 py-3 font-display font-bold text-white hover:bg-orange-dark sm:w-auto"
             >
               Cadastrar professor
             </SubmitButton>
@@ -210,21 +211,21 @@ export default async function AdminUsuariosPage({
         </AcaoDeCadastro>
       </div>
 
-      <form className="mt-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap" action="/admin/usuarios">
+      <form className="mt-3 grid grid-cols-[1fr_auto] gap-2 md:flex" action="/admin/usuarios">
         <input
           name="q"
           defaultValue={searchParams.q}
           placeholder="Buscar por nome ou e-mail"
-          className="w-full rounded-lg border p-3 sm:max-w-sm"
+          className="col-span-2 w-full rounded-xl border p-3 text-sm md:max-w-sm"
         />
-        <select name="role" defaultValue={searchParams.role ?? ""} className="w-full rounded-lg border p-3 sm:w-auto">
+        <select name="role" defaultValue={searchParams.role ?? ""} className="w-full min-w-0 rounded-xl border p-3 text-sm md:w-auto">
           <option value="">Todos os papéis</option>
           <option value="aluno">Alunos</option>
           <option value="parceiro">Parceiros</option>
           <option value="professor">Professores</option>
           <option value="admin">Administradores</option>
         </select>
-        <SubmitButton pendingText="..." className="rounded-lg bg-navy px-5 py-3 font-semibold text-white">
+        <SubmitButton pendingText="..." className="rounded-xl bg-navy px-6 text-sm font-bold text-white">
           Filtrar
         </SubmitButton>
       </form>
@@ -232,6 +233,7 @@ export default async function AdminUsuariosPage({
       <div className="mt-6">
         <TabelaResponsiva
           linhas={(usuarios ?? []) as (Profile & { planos: { nome: string } | null })[]}
+          ampla
           chave={(u) => u.id}
           vazio="Nenhum usuário encontrado."
           colunas={[
@@ -244,7 +246,7 @@ export default async function AdminUsuariosPage({
                     {u.nome}
                   </Link>
                   {u.criado_manualmente && (
-                    <span className="ml-2 rounded-full bg-navy/5 px-2 py-0.5 text-[10px] font-semibold text-navy-dark/50">
+                    <span className="ml-2 rounded-full bg-navy/5 px-2 py-0.5 text-xs font-semibold text-navy-dark/70">
                       manual
                     </span>
                   )}
@@ -253,11 +255,12 @@ export default async function AdminUsuariosPage({
             },
             {
               titulo: "Contato",
+              blocoNoCelular: true,
               celula: (u) => (
                 <div>
-                  <p className="break-all">{u.email}</p>
-                  <p className="text-xs text-navy-dark/50">{u.telefone ?? "sem telefone"}</p>
-                  <div className="mt-1">
+                  <p className="break-all 2xl:min-w-[200px]">{u.email}</p>
+                  <p className="text-[13px] font-medium text-navy-dark/70">{u.telefone ?? "sem telefone"}</p>
+                  <div className="mt-1 text-sm">
                     <WhatsappButton telefone={u.telefone} nome={u.nome} />
                   </div>
                 </div>
@@ -269,7 +272,7 @@ export default async function AdminUsuariosPage({
               celula: (u) => {
                 if (u.role !== "aluno") return "—";
                 const d = desempenhos.get(u.id);
-                if (!d || d.semDados) return <span className="text-navy-dark/40">sem atividade</span>;
+                if (!d || d.semDados) return <span className="text-navy-dark/70">sem atividade</span>;
                 return (
                   <div className="whitespace-nowrap">
                     <span
@@ -279,7 +282,7 @@ export default async function AdminUsuariosPage({
                     >
                       {d.precisao}%
                     </span>
-                    <span className="text-navy-dark/50"> · {d.questoes} questões</span>
+                    <span className="text-navy-dark/70"> · {d.questoes} questões</span>
                   </div>
                 );
               }
@@ -289,7 +292,7 @@ export default async function AdminUsuariosPage({
               celula: (u) => {
                 if (u.role !== "aluno") return "—";
                 const parado = diasSemEstudar(desempenhos.get(u.id)?.ultimaAtividade ?? null, hoje);
-                if (parado === null) return <span className="text-navy-dark/40">nunca estudou</span>;
+                if (parado === null) return <span className="text-navy-dark/70">nunca estudou</span>;
                 if (parado === 0) return "hoje";
                 return (
                   <span className={parado >= 7 ? "font-semibold text-orange" : ""}>há {parado} dia(s)</span>
@@ -298,26 +301,27 @@ export default async function AdminUsuariosPage({
             },
             {
               titulo: "Plano",
+              blocoNoCelular: true,
               celula: (u) =>
                 u.role === "aluno" ? (
                   <form action={alterarPlano} className="flex items-center gap-2">
                     <input type="hidden" name="id" value={u.id} />
-                    <select name="planoId" defaultValue={u.plano_id ?? ""} className="rounded border p-1">
+                    <select name="planoId" defaultValue={u.plano_id ?? ""} className="min-w-0 flex-1 rounded-xl border p-2 text-sm 2xl:w-40">
                       <option value="">—</option>
                       {(planos ?? []).map((p: any) => (
                         <option key={p.id} value={p.id}>{p.nome}</option>
                       ))}
                     </select>
-                    <SubmitButton pendingText="..." className="text-orange-dark hover:underline">
+                    <SubmitButton pendingText="..." className="min-h-11 shrink-0 rounded-xl bg-navy-dark/5 px-4 text-sm font-bold text-navy-dark xl:min-h-9">
                       Salvar
                     </SubmitButton>
                   </form>
                 ) : (
-                  <span className="text-navy-dark/40">—</span>
+                  <span className="text-navy-dark/70">—</span>
                 )
             },
             {
-              titulo: "Status",
+              titulo: "Situação",
               celula: (u) =>
                 u.ativo ? (
                   <span className="rounded-full bg-green-soft px-2 py-1 text-xs font-semibold text-green">Ativo</span>
@@ -326,8 +330,9 @@ export default async function AdminUsuariosPage({
                 )
             }
           ]}
+          acoesRecolhidas
           acoes={(u) => (
-            <div className="flex flex-col items-start gap-1.5">
+            <div className="grid gap-2 [&>*]:min-w-0 [&_button]:w-full">
               <form action={reenviarConvite}>
                 <input type="hidden" name="id" value={u.id} />
                 <input type="hidden" name="email" value={u.email} />
@@ -451,7 +456,7 @@ export default async function AdminUsuariosPage({
         />
       </div>
 
-      <p className="mt-6 text-sm text-navy-dark/50">
+      <p className="mt-6 text-sm text-navy-dark/70">
         Precisa gerenciar cupons de parceiros? <Link href="/admin/cupons" className="underline">Vá para Cupons</Link>.
       </p>
     </div>

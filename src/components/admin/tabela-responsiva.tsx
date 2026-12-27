@@ -28,6 +28,11 @@ export interface ColunaTabela<T> {
    * ao lado das outras e apenas poluiriam a tela pequena.
    */
   ocultarNoCelular?: boolean;
+  /**
+   * No celular, ocupa a largura toda, com o rótulo em cima. Para o que não
+   * cabe numa linha "rótulo: valor": contato, formulários, textos.
+   */
+  blocoNoCelular?: boolean;
   /** Classe extra aplicada à célula na tabela (alinhamento etc.). */
   className?: string;
 }
@@ -41,12 +46,37 @@ interface Props<T> {
   vazio?: string;
   /** Ações do registro (botões), renderizadas no rodapé do cartão. */
   acoes?: (linha: T) => ReactNode;
+  /**
+   * Guarda as ações atrás de um botão "Ações". Para telas com muitas por
+   * registro, em que elas ocupavam mais espaço do que o próprio registro.
+   */
+  acoesRecolhidas?: boolean;
+  /**
+   * Muitas colunas: a tabela só entra em telas de 1536px ou mais. Abaixo
+   * disso as últimas colunas (e as ações) ficavam escondidas na rolagem.
+   */
+  ampla?: boolean;
 }
 
-export function TabelaResponsiva<T>({ colunas, linhas, chave, vazio = "Nenhum registro.", acoes }: Props<T>) {
+function Acoes({ recolhidas, children }: { recolhidas?: boolean; children: ReactNode }) {
+  if (!recolhidas) return <div className="acoes-do-registro flex flex-wrap gap-2">{children}</div>;
+  return (
+    <details className="group/acoes">
+      <summary className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-navy-dark/15 bg-white px-4 text-sm font-bold text-navy-dark xl:min-h-9 xl:px-3">
+        Ações
+        <span aria-hidden="true" className="text-navy-dark/70 transition-transform group-open/acoes:rotate-180">
+          ▾
+        </span>
+      </summary>
+      <div className="acoes-do-registro mt-2">{children}</div>
+    </details>
+  );
+}
+
+export function TabelaResponsiva<T>({ colunas, linhas, chave, vazio = "Nenhum registro.", acoes, acoesRecolhidas, ampla = false }: Props<T>) {
   if (linhas.length === 0) {
     return (
-      <div className="rounded-2xl border border-navy-dark/10 bg-white p-6 text-center text-sm font-semibold text-navy-dark/50">
+      <div className="rounded-2xl border border-navy-dark/10 bg-white p-6 text-center text-sm font-semibold text-navy-dark/70">
         {vazio}
       </div>
     );
@@ -57,37 +87,53 @@ export function TabelaResponsiva<T>({ colunas, linhas, chave, vazio = "Nenhum re
 
   return (
     <>
-      {/* Celular e tablet pequeno: um cartão por registro. */}
-      <div className="space-y-2.5 md:hidden">
+      {/* Celular, tablet e janela estreita: um cartão por registro. A tabela só
+          entra em `xl`, porque ao lado do menu sobra pouco abaixo disso. */}
+      <div className={`grid items-start gap-2.5 md:grid-cols-2 ${ampla ? "xl:grid-cols-3 2xl:hidden" : "xl:hidden"}`}>
         {linhas.map((linha) => (
-          <div key={chave(linha)} className="rounded-2xl border border-navy-dark/10 bg-white p-4">
-            <div className="text-sm font-extrabold text-navy-dark">{principal.celula(linha)}</div>
-            <dl className="mt-2.5 space-y-1.5">
+          <div key={chave(linha)} className="min-w-0 rounded-2xl border border-navy-dark/10 bg-white p-4">
+            <div className="break-words text-base font-extrabold text-navy-dark">{principal.celula(linha)}</div>
+            <dl className="mt-3 space-y-2">
               {secundarias.map((coluna) => (
-                <div key={coluna.titulo} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                  <dt className="text-[10px] font-extrabold uppercase tracking-wide text-navy-dark/40">
+                <div
+                  key={coluna.titulo}
+                  className={
+                    coluna.blocoNoCelular ? "border-t border-navy-dark/10 pt-2" : "flex items-baseline justify-between gap-4"
+                  }
+                >
+                  <dt className="shrink-0 text-[13px] font-medium text-navy-dark/70">
                     {coluna.titulo}
                   </dt>
-                  <dd className="min-w-0 break-words text-right text-xs font-semibold text-navy-dark">
+                  <dd
+                    className={`min-w-0 break-words text-sm font-semibold text-navy-dark ${
+                      coluna.blocoNoCelular ? "mt-1" : "text-right"
+                    }`}
+                  >
                     {coluna.celula(linha)}
                   </dd>
                 </div>
               ))}
             </dl>
-            {acoes && <div className="mt-3 flex flex-wrap gap-2 border-t border-navy-dark/10 pt-3">{acoes(linha)}</div>}
+            {acoes && (
+              <div className="mt-3 border-t border-navy-dark/10 pt-3">
+                <Acoes recolhidas={acoesRecolhidas}>{acoes(linha)}</Acoes>
+              </div>
+            )}
           </div>
         ))}
       </div>
 
       {/* Desktop: tabela de verdade. */}
-      <div className="hidden overflow-x-auto rounded-2xl border border-navy-dark/10 bg-white md:block">
+      <div
+        className={`hidden overflow-x-auto rounded-2xl border border-navy-dark/10 bg-white ${ampla ? "2xl:block" : "xl:block"}`}
+      >
         <table className="w-full text-left text-sm">
           <thead>
             <tr>
               {colunas.map((coluna) => (
                 <th
                   key={coluna.titulo}
-                  className="whitespace-nowrap border-b border-navy-dark/10 bg-navy-dark/[0.03] p-3 text-[10px] font-extrabold uppercase tracking-wide text-navy-dark/40"
+                  className="whitespace-nowrap border-b border-navy-dark/10 bg-navy-dark/[0.03] p-3 text-xs font-bold text-navy-dark/70"
                 >
                   {coluna.titulo}
                 </th>
@@ -108,7 +154,7 @@ export function TabelaResponsiva<T>({ colunas, linhas, chave, vazio = "Nenhum re
                 ))}
                 {acoes && (
                   <td className="border-t border-navy-dark/10 p-3 align-top">
-                    <div className="flex flex-wrap justify-end gap-2">{acoes(linha)}</div>
+                    <Acoes recolhidas={acoesRecolhidas}>{acoes(linha)}</Acoes>
                   </td>
                 )}
               </tr>

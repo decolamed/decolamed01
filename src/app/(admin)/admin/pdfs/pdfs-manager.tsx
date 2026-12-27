@@ -1,8 +1,8 @@
 "use client";
 import { useState, useTransition } from "react";
 import { PageHeader, Card } from "@/components/admin/card";
-import { Icon } from "@/components/admin/icon";
 import { Toggle, Toast, useToast, PrimaryButton, GhostButton, TextInput, FieldLabel } from "@/components/admin/interactive";
+import { BotaoIcone, FormularioLateral, LinhaDeConteudo } from "@/components/admin/lista";
 import { criarConteudo, atualizarConteudo, alternarAtivoConteudo, excluirConteudo } from "../cursos/actions";
 
 export function PdfsManager({ pdfs: inicial }: { pdfs: any[] }) {
@@ -76,10 +76,9 @@ export function PdfsManager({ pdfs: inicial }: { pdfs: any[] }) {
 
   return (
     <div>
-      <PageHeader title="Gerenciador de PDFs" subtitle="Materiais em PDF disponíveis na Bagagem Essencial do aluno" />
-      <div className="grid gap-3 lg:grid-cols-[1fr_1.5fr]">
-        <Card>
-          <h2 className="text-sm font-extrabold text-navy-dark">{editId ? "Editar material" : "Adicionar material"}</h2>
+      <PageHeader title="PDFs" subtitle="Resumos e materiais em PDF que o aluno abre em Estudos" />
+      <div className="grid gap-3 xl:grid-cols-[1fr_1.5fr]">
+        <FormularioLateral titulo={editId ? "Editar material" : "Adicionar material"} editando={editId}>
           <FieldLabel>Título</FieldLabel>
           <TextInput value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Resumo · Sistema Digestório" />
           <FieldLabel>Matéria</FieldLabel>
@@ -89,31 +88,26 @@ export function PdfsManager({ pdfs: inicial }: { pdfs: any[] }) {
           <FieldLabel>URL do arquivo (Google Drive, etc.)</FieldLabel>
           <TextInput value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://drive.google.com/..." />
           <div className="mt-4 flex gap-2">
-            <PrimaryButton onClick={salvar}>{editId ? "SALVAR ALTERAÇÕES" : "ADICIONAR PDF"}</PrimaryButton>
+            <PrimaryButton onClick={salvar}>{editId ? "Salvar alterações" : "Adicionar PDF"}</PrimaryButton>
             {editId && <GhostButton onClick={limpar}>Cancelar</GhostButton>}
           </div>
-        </Card>
+        </FormularioLateral>
 
-        <Card className="!p-0 sm:!px-[18px]">
-          {pdfs.length === 0 && <p className="py-6 text-center text-sm text-navy-dark/50">Nenhum PDF cadastrado ainda.</p>}
-          {pdfs.map((p, i) => (
-            <div key={p.id} className={`flex flex-wrap items-center gap-3 py-3.5 ${i < pdfs.length - 1 ? "border-b border-navy-dark/10" : ""}`}>
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-red/10 text-red">
-                <Icon name="file" size={16} />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-bold text-navy-dark">{p.titulo}</p>
-                <p className="text-xs font-semibold text-navy-dark/50">{p.materia}{p.assunto ? ` · ${p.assunto}` : ""}</p>
-              </div>
-              <span className={`text-[10px] font-extrabold ${p.ativo ? "text-green" : "text-navy-dark/35"}`}>{p.ativo ? "Disponível" : "Oculto"}</span>
+        <Card className="min-w-0 !p-0">
+          {pdfs.length === 0 && <p className="py-6 text-center text-sm text-navy-dark/70">Nenhum PDF cadastrado ainda.</p>}
+          {pdfs.map((p) => (
+            <LinhaDeConteudo
+              key={p.id}
+              icone="file"
+              tom="vermelho"
+              titulo={p.titulo}
+              detalhe={`${p.materia}${p.assunto ? ` · ${p.assunto}` : ""}`}
+              situacao={<span className={p.ativo ? "text-green" : "text-navy-dark/70"}>{p.ativo ? "Disponível" : "Oculto"}</span>}
+            >
               <Toggle on={p.ativo} onClick={() => alternar(p.id, p.ativo)} />
-              <button type="button" onClick={() => editar(p)} className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-navy-dark/5 text-navy-dark/60" title="Editar">
-                <Icon name="pencil" size={14} />
-              </button>
-              <button type="button" onClick={() => excluir(p.id)} className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-red/10 text-red" title="Excluir">
-                <Icon name="trash" size={13} />
-              </button>
-            </div>
+              <BotaoIcone icone="pencil" titulo="Editar" onClick={() => editar(p)} />
+              <BotaoIcone icone="trash" titulo="Excluir" tom="perigo" onClick={() => excluir(p.id)} />
+            </LinhaDeConteudo>
           ))}
         </Card>
       </div>

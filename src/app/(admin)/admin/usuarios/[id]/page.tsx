@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { PLANO_DO_ALUNO } from "@/lib/supabase/vinculos";
 import { WhatsappButton } from "@/components/admin/whatsapp-button";
 import { AdminAlert } from "@/components/admin/admin-alert";
+import { SecaoRecolhivel } from "@/components/admin/secao-recolhivel";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { formatarCentavos, formatarData } from "@/lib/formatacao";
 import { ConfirmSubmitButton } from "@/components/admin/confirm-submit-button";
@@ -304,39 +305,39 @@ export default async function AdminDetalhesUsuarioPage({
 
   return (
     <div>
-      <Link href="/admin/usuarios" className="text-sm text-navy hover:underline">
+      <Link href="/admin/usuarios" className="inline-flex min-h-10 items-center text-sm font-semibold text-navy hover:underline">
         ← Voltar para Usuários
       </Link>
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-2xl font-bold text-navy-dark">{profile.nome}</h1>
+      <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-display text-xl font-extrabold text-navy-dark sm:text-2xl">{profile.nome}</h1>
         <StatusBadge ativo={profile.ativo} />
       </div>
       <AdminAlert erro={falhaDeCarga ?? searchParams.erro} sucesso={searchParams.sucesso} />
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="rounded-2xl bg-white p-6 shadow">
-          <p className="text-sm text-navy-dark/60">Contato</p>
-          <p className="mt-1 font-semibold text-navy-dark">{profile.email}</p>
+      <div className="mt-4 grid grid-flow-row-dense grid-cols-2 gap-2.5 lg:grid-cols-3 [&>div]:min-w-0">
+        <div className="rounded-2xl border border-navy-dark/10 bg-white p-4 sm:p-6 col-span-2 md:col-span-1">
+          <p className="text-sm text-navy-dark/70">Contato</p>
+          <p className="mt-1 break-all font-semibold text-navy-dark">{profile.email}</p>
           <p className="text-sm text-navy-dark/70">{profile.telefone ?? "sem telefone"}</p>
           <div className="mt-2">
             <WhatsappButton telefone={profile.telefone} nome={profile.nome} />
           </div>
-          <a href="#editar-perfil" className="mt-3 inline-block text-xs font-bold text-navy hover:underline">
-            Editar perfil ↓
+          <a href="#editar-perfil" className="mt-2 inline-flex min-h-9 items-center text-[13px] font-bold text-navy underline">
+            Editar dados
           </a>
         </div>
 
-        <div className="rounded-2xl bg-white p-6 shadow">
-          <p className="text-sm text-navy-dark/60">Cadastro</p>
+        <div className="rounded-2xl border border-navy-dark/10 bg-white p-4 sm:p-6">
+          <p className="text-sm text-navy-dark/70">Cadastro</p>
           <p className="mt-1 font-semibold text-navy-dark">{formatarData(profile.created_at)}</p>
           <p className="text-sm text-navy-dark/70">
             {profile.criado_manualmente ? "Criado manualmente pelo administrador" : "Criado pelo checkout"}
           </p>
         </div>
 
-        <div className="rounded-2xl bg-white p-6 shadow">
-          <p className="text-sm text-navy-dark/60">Plano atual</p>
+        <div className="rounded-2xl border border-navy-dark/10 bg-white p-4 sm:p-6">
+          <p className="text-sm text-navy-dark/70">Plano atual</p>
           <p className="mt-1 font-semibold text-navy-dark">
             {matriculaAtual?.planos?.nome ?? profile.planos?.nome ?? "Sem plano"}
           </p>
@@ -345,15 +346,15 @@ export default async function AdminDetalhesUsuarioPage({
           </p>
         </div>
 
-        <div className="rounded-2xl bg-white p-6 shadow">
-          <p className="text-sm text-navy-dark/60">Data de início</p>
+        <div className="rounded-2xl border border-navy-dark/10 bg-white p-4 sm:p-6">
+          <p className="text-sm text-navy-dark/70">Data de início</p>
           <p className="mt-1 font-semibold text-navy-dark">
             {matriculaAtual ? formatarData(matriculaAtual.acesso_liberado_em) : "—"}
           </p>
         </div>
 
-        <div className="rounded-2xl bg-white p-6 shadow">
-          <p className="text-sm text-navy-dark/60">Data de vencimento</p>
+        <div className="rounded-2xl border border-navy-dark/10 bg-white p-4 sm:p-6 col-span-2 md:col-span-1">
+          <p className="text-sm text-navy-dark/70">Data de vencimento</p>
           <p className="mt-1 font-semibold text-navy-dark">
             {matriculaAtual?.acesso_expira_em ? formatarData(matriculaAtual.acesso_expira_em) : "Sem vencimento"}
           </p>
@@ -376,10 +377,10 @@ export default async function AdminDetalhesUsuarioPage({
                   className="min-w-0 flex-1 rounded-lg border p-2 text-sm"
                 />
               </div>
-              <p className="text-xs text-navy-dark/60">Preencha os meses a somar OU a nova data de vencimento.</p>
+              <p className="text-xs text-navy-dark/70">Preencha os meses a somar OU a nova data de vencimento.</p>
               <SubmitButton
                 pendingText="Estendendo..."
-                className="w-full rounded-lg border-2 border-navy px-3 py-2 text-sm font-semibold text-navy hover:bg-navy hover:text-white"
+                className="w-full min-h-11 rounded-xl border-2 border-navy px-3 text-sm font-bold text-navy hover:bg-navy hover:text-white"
               >
                 ⏱️ Estender acesso
               </SubmitButton>
@@ -387,8 +388,8 @@ export default async function AdminDetalhesUsuarioPage({
           )}
         </div>
 
-        <div className="rounded-2xl bg-white p-6 shadow">
-          <p className="text-sm text-navy-dark/60">Cupom / parceiro</p>
+        <div className="rounded-2xl border border-navy-dark/10 bg-white p-4 sm:p-6">
+          <p className="text-sm text-navy-dark/70">Cupom / parceiro</p>
           {cupomInfo ? (
             <>
               <p className="mt-1 font-mono font-semibold text-navy-dark">{cupomInfo.codigo}</p>
@@ -403,9 +404,9 @@ export default async function AdminDetalhesUsuarioPage({
           )}
         </div>
 
-        <div className="rounded-2xl bg-white p-6 shadow">
-          <p className="text-sm text-navy-dark/60">Valores pagos</p>
-          <p className="mt-1 font-display text-2xl font-extrabold text-navy-dark">
+        <div className="rounded-2xl border border-navy-dark/10 bg-white p-4 sm:p-6">
+          <p className="text-sm text-navy-dark/70">Valores pagos</p>
+          <p className="mt-1 break-words font-display text-lg font-extrabold text-navy-dark sm:text-2xl">
             {formatarCentavos(totalPagoCentavos)}
           </p>
           <p className="text-sm text-navy-dark/70">
@@ -414,16 +415,16 @@ export default async function AdminDetalhesUsuarioPage({
           </p>
         </div>
 
-        <div className="rounded-2xl bg-white p-6 shadow">
-          <p className="text-sm text-navy-dark/60">Créditos de redação</p>
-          <p className="mt-1 font-display text-2xl font-extrabold text-navy-dark">
-            {creditosDisponiveis} <span className="text-sm font-normal text-navy-dark/50">de {creditosTotais}</span>
+        <div className="rounded-2xl border border-navy-dark/10 bg-white p-4 sm:p-6 col-span-2 md:col-span-1">
+          <p className="text-sm text-navy-dark/70">Créditos de redação</p>
+          <p className="mt-1 break-words font-display text-lg font-extrabold text-navy-dark sm:text-2xl">
+            {creditosDisponiveis} <span className="text-sm font-normal text-navy-dark/70">de {creditosTotais}</span>
           </p>
           <p className="text-sm text-navy-dark/70">{totalConsumidos} já corrigida{totalConsumidos !== 1 ? "s" : ""}</p>
           <form action={adicionarCreditoRedacao.bind(null, params.id)} className="mt-3">
             <SubmitButton
               pendingText="Adicionando..."
-              className="w-full rounded-lg border-2 border-navy px-3 py-2 text-sm font-semibold text-navy hover:bg-navy hover:text-white"
+              className="w-full min-h-11 rounded-xl border-2 border-navy px-3 text-sm font-bold text-navy hover:bg-navy hover:text-white"
             >
               ➕ Adicionar crédito de redação
             </SubmitButton>
@@ -437,7 +438,7 @@ export default async function AdminDetalhesUsuarioPage({
               />
               <SubmitButton
                 pendingText="Registrando..."
-                className="w-full rounded-lg bg-orange px-3 py-2 text-sm font-semibold text-white hover:bg-orange-dark"
+                className="w-full min-h-11 rounded-xl bg-orange px-3 text-sm font-bold text-white hover:bg-orange-dark"
               >
                 Registrar correção realizada
               </SubmitButton>
@@ -446,6 +447,7 @@ export default async function AdminDetalhesUsuarioPage({
         </div>
       </div>
 
+      <div className="mt-4 space-y-2.5">
       {/* ----------------------------------------------------------------
           Editar perfil
 
@@ -468,18 +470,18 @@ export default async function AdminDetalhesUsuarioPage({
           ---------------------------------------------------------------- */}
       {temCopiloto && (
         <>
-          <h2 id="briefing" className="mt-10 font-display text-lg font-bold text-navy-dark">
-            Briefing e cronograma do Voo Guiado
-          </h2>
-          <p className="mt-1 max-w-2xl text-sm text-navy-dark/60">
-            {briefing
+          <SecaoRecolhivel
+            icone="calendar"
+            titulo="Briefing do Voo Guiado"
+            resumo={briefing
               ? "O cronograma deste aluno já foi gerado. Ajuste os dados e envie de novo para regerá-lo — a rota anterior é substituída, sem duplicar."
               : "Este aluno ainda está vendo “seu plano de voo está sendo preparado”. Preencha o briefing da mentoria e envie para gerar o cronograma dele."}
-          </p>
+            aberta={!briefing}
+          >
 
           <form
             action={gerarCronogramaDoAluno.bind(null, params.id)}
-            className="mt-3 max-w-2xl rounded-2xl bg-white p-6 shadow"
+            className="max-w-2xl"
           >
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
@@ -492,7 +494,7 @@ export default async function AdminDetalhesUsuarioPage({
                   type="date"
                   required
                   defaultValue={(briefing?.data_prova as string | null) ?? ""}
-                  className="mt-1 w-full rounded-lg border p-3"
+                  className="mt-1 w-full rounded-xl border p-3"
                 />
               </div>
               <div>
@@ -504,9 +506,9 @@ export default async function AdminDetalhesUsuarioPage({
                   name="inicio_estudos"
                   type="date"
                   defaultValue={(briefing?.inicio_estudos as string | null) ?? hojeISO()}
-                  className="mt-1 w-full rounded-lg border p-3"
+                  className="mt-1 w-full rounded-xl border p-3"
                 />
-                <p className="mt-1 text-xs text-navy-dark/50">Vazio = começa hoje.</p>
+                <p className="mt-1 text-xs text-navy-dark/70">Vazio = começa hoje.</p>
               </div>
               <div>
                 <label className="text-sm font-semibold text-navy-dark" htmlFor="dias_por_semana">
@@ -520,7 +522,7 @@ export default async function AdminDetalhesUsuarioPage({
                   max={7}
                   required
                   defaultValue={diasSalvos.length || 5}
-                  className="mt-1 w-full rounded-lg border p-3"
+                  className="mt-1 w-full rounded-xl border p-3"
                 />
               </div>
               <div>
@@ -535,9 +537,9 @@ export default async function AdminDetalhesUsuarioPage({
                   max={12}
                   required
                   defaultValue={(briefing?.horas_por_dia_semana as number | null) ?? 3}
-                  className="mt-1 w-full rounded-lg border p-3"
+                  className="mt-1 w-full rounded-xl border p-3"
                 />
-                <p className="mt-1 text-xs text-navy-dark/50">Teto por dia — o algoritmo nunca passa disso.</p>
+                <p className="mt-1 text-xs text-navy-dark/70">Teto por dia — o algoritmo nunca passa disso.</p>
               </div>
             </div>
 
@@ -567,18 +569,18 @@ export default async function AdminDetalhesUsuarioPage({
                 como nome de campo (ver lib/site/sentimentos.ts). */}
             <div className="mt-5">
               <p className="text-sm font-semibold text-navy-dark">Como o aluno está em cada matéria</p>
-              <p className="mt-1 text-xs text-navy-dark/50">
+              <p className="mt-1 text-xs text-navy-dark/70">
                 É o que mais pesa na personalização: Turbulência puxa a matéria para cima, Domínio reduz a
                 frequência — sem nunca zerar a matéria.
               </p>
               <div className="mt-3 space-y-2">
                 {materiasDoBriefing.map((materia, i) => (
-                  <div key={materia} className="flex flex-wrap items-center gap-3 rounded-xl bg-navy-dark/5 p-3">
+                  <div key={materia} className="rounded-xl bg-navy-dark/5 p-3 sm:flex sm:items-center sm:gap-3">
                     <input type="hidden" name={`sentimento_materia_${i}`} value={materia} />
-                    <span className="min-w-[120px] text-sm font-semibold text-navy-dark">{materia}</span>
-                    <div className="flex flex-wrap gap-3">
+                    <span className="mb-2 block min-w-[120px] text-sm font-semibold sm:mb-0 text-navy-dark">{materia}</span>
+                    <div className="flex flex-wrap gap-x-4 gap-y-2">
                       {[...SENTIMENTOS_VALIDOS].map((valor) => (
-                        <label key={valor} className="flex items-center gap-1.5 text-xs text-navy-dark/80">
+                        <label key={valor} className="flex min-h-8 items-center gap-2 text-sm text-navy-dark">
                           <input
                             type="radio"
                             name={`sentimento_valor_${i}`}
@@ -603,7 +605,7 @@ export default async function AdminDetalhesUsuarioPage({
                 name="observacoes"
                 rows={3}
                 defaultValue={(briefing?.observacoes as string | null) ?? ""}
-                className="mt-1 w-full rounded-lg border p-3"
+                className="mt-1 w-full rounded-xl border p-3"
                 placeholder="Rotina, dificuldades, objetivos — o que ajudar a entender o aluno depois."
               />
             </div>
@@ -615,23 +617,27 @@ export default async function AdminDetalhesUsuarioPage({
                   ? `Regerar o cronograma de ${profile.nome}?\n\nA rota atual é substituída pela nova. O progresso e o histórico do aluno são preservados.`
                   : `Gerar e enviar o cronograma de ${profile.nome}?\n\nEle passa a ver o cronograma imediatamente.`
               }
-              className="mt-5 rounded-full bg-orange px-6 py-3 font-display font-bold text-white hover:bg-orange-dark"
+              className="mt-5 w-full rounded-xl bg-orange px-6 py-3 font-display font-bold text-white hover:bg-orange-dark sm:w-auto"
             >
               {briefing ? "Regerar e enviar cronograma" : "Gerar e enviar cronograma"}
             </ConfirmSubmitButton>
           </form>
+          </SecaoRecolhivel>
 
           {/* O cronograma gerado, lido de `aluno_rota_dias` — a MESMA tabela
               que a tela do aluno usa. É a conferência que o mentor precisa. */}
-          <div className="mt-4 max-w-4xl rounded-2xl bg-white p-6 shadow">
-            <h3 className="font-display font-bold text-navy-dark">Cronograma gerado</h3>
+          <SecaoRecolhivel
+            icone="plane"
+            titulo="Cronograma gerado"
+            resumo={rotaGerada.length === 0 ? "Ainda não gerado" : `${rotaGerada.length} dias. Abra para ver e editar cada um`}
+          >
             {rotaGerada.length === 0 ? (
-              <p className="mt-2 text-sm text-navy-dark/60">
+              <p className="mt-2 text-sm text-navy-dark/70">
                 Nenhuma rota gerada ainda. Ela aparece aqui assim que você enviar o briefing.
               </p>
             ) : (
               <>
-                <p className="mt-1 text-sm text-navy-dark/60">
+                <p className="mt-1 text-sm text-navy-dark/70">
                   {rotaGerada.length} dias, {totalDeItens} itens, {Math.round(totalDeMinutos / 60)}h no total — é
                   exatamente o que <strong>{profile.nome}</strong> está vendo.{" "}
                   <strong className="text-navy-dark">Clique em qualquer dia para abrir e editar.</strong>
@@ -646,7 +652,7 @@ export default async function AdminDetalhesUsuarioPage({
                 <p className="mt-2 rounded-lg bg-sky p-3 text-xs text-navy-dark/70">
                   O que você editar aqui vale <strong>só para este aluno</strong>. O cronograma de 40 dias em{" "}
                   <Link href="/admin/trilha" className="font-semibold text-navy hover:underline">
-                    Conteúdo → Cronograma
+                    Estudo → Cronograma
                   </Link>{" "}
                   é o modelo compartilhado por <strong>todos</strong> — alterá-lo muda o cronograma de todo mundo, não o
                   deste aluno.
@@ -675,33 +681,33 @@ export default async function AdminDetalhesUsuarioPage({
                     return (
                       <li key={d.route_day} className="py-2">
                         <details>
-                          <summary className="flex cursor-pointer flex-wrap items-baseline gap-2 marker:text-navy-dark/30">
-                            <span className="min-w-[64px] text-xs font-extrabold text-navy-dark/50">
+                          <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-2 gap-y-0.5">
+                            <span className="min-w-[52px] text-[13px] font-extrabold text-navy">
                               Dia {d.route_day}
                             </span>
-                            <span className="text-xs text-navy-dark/50">{formatarData(d.scheduled_date)}</span>
-                            <span className={`font-semibold ${itens.length === 0 ? "text-navy-dark/40" : "text-navy-dark"}`}>
+                            <span className="text-xs text-navy-dark/70">{formatarData(d.scheduled_date)}</span>
+                            <span className={`w-full font-semibold sm:w-auto ${itens.length === 0 ? "text-navy-dark/70" : "text-navy-dark"}`}>
                               {d.titulo}
                             </span>
                             {editado && (
-                              <span className="rounded bg-blue-soft px-2 py-0.5 text-[11px] font-semibold text-navy">
+                              <span className="rounded bg-blue-soft px-2 py-0.5 text-xs font-semibold text-navy">
                                 editado por você
                               </span>
                             )}
                             {manuais.length > 0 && (
-                              <span className="rounded bg-blue-soft px-2 py-0.5 text-[11px] font-semibold text-navy">
+                              <span className="rounded bg-blue-soft px-2 py-0.5 text-xs font-semibold text-navy">
                                 +{manuais.length} {manuais.length === 1 ? "missão" : "missões"}
                               </span>
                             )}
-                            <span className="ml-auto text-xs text-navy-dark/50">
+                            <span className="ml-auto text-xs text-navy-dark/70">
                               {itens.length === 0 ? "vazio" : `${itens.length} itens · ${d.minutos} min`}
                             </span>
-                            <span className="text-xs font-semibold text-navy">
+                            <span className="text-[13px] font-bold text-navy underline">
                               {editavel ? "editar" : "ver"}
                             </span>
                           </summary>
 
-                          <div className="mt-2 pl-2 sm:pl-[72px]">
+                          <div className="mt-2 sm:pl-[60px]">
                             {editavel ? (
                               <form action={salvarDiaDaRota.bind(null, params.id, d.route_day)}>
                                 <input
@@ -739,7 +745,7 @@ export default async function AdminDetalhesUsuarioPage({
                                 </div>
                               </form>
                             ) : (
-                              <div className="rounded-lg bg-sky p-3 text-xs text-navy-dark/60">
+                              <div className="rounded-lg bg-sky p-3 text-xs text-navy-dark/70">
                                 {itens.map((i, k) => (
                                   <p key={k}>• {i.titulo}</p>
                                 ))}
@@ -752,7 +758,7 @@ export default async function AdminDetalhesUsuarioPage({
 
                             {manuais.length > 0 && (
                               <div className="mt-3 rounded-lg bg-blue-soft p-3">
-                                <p className="text-[11px] font-bold uppercase tracking-wide text-navy/60">
+                                <p className="text-xs font-bold text-navy/60">
                                   Missões avulsas nesta data
                                 </p>
                                 {manuais.map((m) => (
@@ -761,7 +767,7 @@ export default async function AdminDetalhesUsuarioPage({
                                     {m.materia ? ` · ${m.materia}` : ""}
                                   </p>
                                 ))}
-                                <p className="mt-2 text-[11px] text-navy/60">
+                                <p className="mt-2 text-xs text-navy/60">
                                   Estas vêm de “Cronograma individual”, mais abaixo, e são um acréscimo ao dia.
                                 </p>
                               </div>
@@ -782,16 +788,15 @@ export default async function AdminDetalhesUsuarioPage({
                 )}
               </>
             )}
-          </div>
+          </SecaoRecolhivel>
         </>
       )}
 
-      <h2 id="editar-perfil" className="mt-10 font-display text-lg font-bold text-navy-dark">
-        Editar perfil
-      </h2>
+      <SecaoRecolhivel icone="user" titulo="Editar dados" resumo="Nome, e-mail de acesso e telefone">
       <form
         action={atualizarPerfilDoUsuario.bind(null, params.id)}
-        className="mt-3 max-w-xl rounded-2xl bg-white p-6 shadow"
+        id="editar-perfil"
+        className="max-w-xl"
       >
         <div className="space-y-3">
           <div>
@@ -804,7 +809,7 @@ export default async function AdminDetalhesUsuarioPage({
               defaultValue={profile.nome}
               required
               minLength={3}
-              className="mt-1 w-full rounded-lg border p-3"
+              className="mt-1 w-full rounded-xl border p-3"
             />
           </div>
 
@@ -818,9 +823,9 @@ export default async function AdminDetalhesUsuarioPage({
               type="email"
               defaultValue={profile.email}
               required
-              className="mt-1 w-full rounded-lg border p-3"
+              className="mt-1 w-full rounded-xl border p-3"
             />
-            <p className="mt-1 text-xs text-navy-dark/55">
+            <p className="mt-1 text-xs text-navy-dark/70">
               É o endereço usado para <strong>entrar na plataforma</strong> e recuperar a senha. Trocar aqui muda os
               dois — a conta continua sendo a mesma, com o mesmo cronograma, progresso e histórico.
             </p>
@@ -834,7 +839,7 @@ export default async function AdminDetalhesUsuarioPage({
               id="perfil-telefone"
               name="telefone"
               defaultValue={profile.telefone ?? ""}
-              className="mt-1 w-full rounded-lg border p-3"
+              className="mt-1 w-full rounded-xl border p-3"
             />
           </div>
         </div>
@@ -842,16 +847,16 @@ export default async function AdminDetalhesUsuarioPage({
         <ConfirmSubmitButton
           pendingText="Salvando..."
           confirmMessage={`Salvar o perfil de ${profile.nome}?\n\nSe o e-mail mudou, ele passa a valer para login e recuperação de senha imediatamente. Nada mais da conta é alterado.`}
-          className="mt-5 rounded-full bg-orange px-6 py-3 font-display font-bold text-white hover:bg-orange-dark"
+          className="mt-5 w-full rounded-xl bg-orange px-6 py-3 font-display font-bold text-white hover:bg-orange-dark sm:w-auto"
         >
           Salvar alterações
         </ConfirmSubmitButton>
       </form>
+      </SecaoRecolhivel>
 
-      <div className="mt-4 max-w-xl rounded-2xl bg-white p-6 shadow">
-        <h3 className="font-display font-bold text-navy-dark">Enviar acesso ao aluno</h3>
-        <p className="mt-1 text-sm text-navy-dark/60">
-          Envia para <strong>{profile.email}</strong> — o endereço que está gravado agora, não o que estava na tela
+      <SecaoRecolhivel icone="mail" titulo="Enviar acesso" resumo="E-mail de convite ou de nova senha">
+        <p className="mt-1 text-sm text-navy-dark/70">
+          Envia para <strong className="break-all">{profile.email}</strong> — o endereço que está gravado agora, não o que estava na tela
           quando ela foi aberta.
         </p>
         <div className="mt-4 flex flex-wrap gap-3">
@@ -861,7 +866,7 @@ export default async function AdminDetalhesUsuarioPage({
             <ConfirmSubmitButton
               pendingText="Enviando..."
               confirmMessage={`Enviar o e-mail de acesso para ${profile.email}?`}
-              className="rounded-full border-2 border-navy px-5 py-2.5 text-sm font-display font-bold text-navy hover:bg-navy hover:text-white"
+              className="min-h-11 rounded-xl border-2 border-navy px-5 text-sm font-display font-bold text-navy hover:bg-navy hover:text-white"
             >
               Enviar acesso
             </ConfirmSubmitButton>
@@ -872,19 +877,16 @@ export default async function AdminDetalhesUsuarioPage({
             <ConfirmSubmitButton
               pendingText="Enviando..."
               confirmMessage={`Enviar o link de redefinição de senha para ${profile.email}?`}
-              className="rounded-full border-2 border-navy/30 px-5 py-2.5 text-sm font-display font-bold text-navy-dark/70 hover:border-navy hover:text-navy"
+              className="min-h-11 rounded-xl border-2 border-navy/30 px-5 text-sm font-display font-bold text-navy-dark/70 hover:border-navy hover:text-navy"
             >
               Redefinir senha
             </ConfirmSubmitButton>
           </form>
         </div>
-      </div>
+      </SecaoRecolhivel>
 
-      <h2 className="mt-10 font-display text-lg font-bold text-navy-dark">Histórico de pagamentos</h2>
-      {/* Seis colunas numa tabela comum obrigam o admin a arrastar a tela de
-          lado no celular. TabelaResponsiva mantém a tabela no desktop e
-          transforma cada pagamento num cartão no celular. */}
-      <div className="mt-3">
+      <SecaoRecolhivel icone="money" titulo="Pagamentos" resumo={`${pagamentos.length} registrado${pagamentos.length === 1 ? "" : "s"} · ${formatarCentavos(totalPagoCentavos)}`}>
+      <div>
         <TabelaResponsiva
           linhas={pagamentos}
           chave={(p) => p.id}
@@ -902,40 +904,40 @@ export default async function AdminDetalhesUsuarioPage({
           ]}
         />
       </div>
+      </SecaoRecolhivel>
 
-      <h2 className="mt-10 font-display text-lg font-bold text-navy-dark">Eventos importantes</h2>
-      <div className="mt-3 overflow-hidden rounded-2xl bg-white shadow">
+      <SecaoRecolhivel icone="clock" titulo="Eventos importantes" resumo={historico.length === 0 ? "Nenhum evento registrado" : `${historico.length} registrado${historico.length === 1 ? "" : "s"}`}>
+      <div className="overflow-hidden rounded-2xl border border-navy-dark/10 bg-white">
         <ul className="divide-y">
           {historico.map((h) => (
             <li key={h.id} className="p-4 text-sm">
               <p className="font-semibold text-navy-dark">{EVENTO_LABEL[h.tipo] ?? h.tipo}</p>
-              <p className="text-xs text-navy-dark/50">{formatarData(h.created_at)}</p>
+              <p className="text-xs text-navy-dark/70">{formatarData(h.created_at)}</p>
             </li>
           ))}
           {historico.length === 0 && (
-            <li className="p-6 text-center text-sm text-navy-dark/50">Nenhum evento administrativo registrado.</li>
+            <li className="p-6 text-center text-sm text-navy-dark/70">Nenhum evento administrativo registrado.</li>
           )}
         </ul>
       </div>
+      </SecaoRecolhivel>
 
-      <h2 className="mt-10 font-display text-lg font-bold text-navy-dark">Desempenho do aluno</h2>
-      <p className="mb-3 mt-1 text-xs font-semibold text-navy-dark/50">
-        Os mesmos números que o aluno vê no painel dele — mesma fonte, mesma conta.
-      </p>
+      <SecaoRecolhivel icone="gauge" titulo="Desempenho" resumo="Os mesmos números que o aluno vê no painel dele" aberta>
       <DesempenhoDoAluno dados={desempenho} hoje={hojeISO()} />
+      </SecaoRecolhivel>
 
-      <h2 className="mt-10 font-display text-lg font-bold text-navy-dark">Cronograma individual</h2>
-      <p className="mt-1 text-sm text-navy-dark/60">
-        Missões só deste aluno — não afeta o cronograma geral (/admin/trilha). Assim que ele tiver pelo menos
-        uma missão aqui, o app passa a mostrar essas missões em vez do cronograma compartilhado.
-      </p>
-      <div className="mt-3 overflow-hidden rounded-2xl bg-white shadow">
+      <SecaoRecolhivel icone="target" titulo="Missões só deste aluno" resumo={missoes.length === 0 ? "Nenhuma: ele segue o cronograma geral" : `${missoes.length} cadastrada${missoes.length === 1 ? "" : "s"}`}>
+        <p className="mb-3 text-[13px] font-medium text-navy-dark/70">
+          Não afeta o cronograma geral. Com pelo menos uma missão aqui, o app passa a mostrar estas no lugar do
+          cronograma compartilhado.
+        </p>
+      <div className="overflow-hidden rounded-2xl border border-navy-dark/10 bg-white">
         <ul className="divide-y">
           {missoes.map((m) => (
             <li key={m.id} className="flex flex-wrap items-center gap-3 p-4 text-sm">
-              <div className="flex-1">
+              <div className="min-w-0 flex-1">
                 <p className="font-semibold text-navy-dark">{formatarData(m.data)} · {m.titulo}</p>
-                <p className="text-xs text-navy-dark/50">
+                <p className="text-xs text-navy-dark/70">
                   {TIPO_MISSAO_LABEL[m.tipo] ?? m.tipo}{m.materia ? ` · ${m.materia}` : ""} · {m.duracao_minutos} min
                   {m.origem !== "admin" && ` · origem: ${m.origem}`}
                   {m.concluida && " · concluída"}
@@ -945,7 +947,7 @@ export default async function AdminDetalhesUsuarioPage({
                 <ConfirmSubmitButton
                   pendingText="..."
                   confirmMessage={`Remover a missão "${m.titulo}" do cronograma de ${profile.nome}?`}
-                  className="text-red hover:underline"
+                  className="min-h-10 rounded-xl border border-navy-dark/15 px-3.5 text-sm font-bold text-red"
                 >
                   Remover
                 </ConfirmSubmitButton>
@@ -953,23 +955,23 @@ export default async function AdminDetalhesUsuarioPage({
             </li>
           ))}
           {missoes.length === 0 && (
-            <li className="p-6 text-center text-sm text-navy-dark/50">Nenhuma missão individual — este aluno segue o cronograma geral.</li>
+            <li className="p-6 text-center text-sm text-navy-dark/70">Nenhuma missão individual — este aluno segue o cronograma geral.</li>
           )}
         </ul>
-        <form action={adicionarMissaoComId} className="grid gap-2 border-t p-4 sm:grid-cols-6">
-          <input type="date" name="data" required className="rounded-lg border p-2 text-sm sm:col-span-2" />
-          <input name="titulo" required placeholder="Título da missão" className="rounded-lg border p-2 text-sm sm:col-span-4" />
-          <select name="tipo" defaultValue="livre" className="rounded-lg border p-2 text-sm sm:col-span-2">
+        <form action={adicionarMissaoComId} className="grid gap-2 border-t border-navy-dark/10 p-4 sm:grid-cols-6 [&>*]:min-w-0">
+          <input type="date" name="data" required className="w-full rounded-xl border p-2.5 text-sm sm:col-span-2" />
+          <input name="titulo" required placeholder="Título da missão" className="w-full rounded-xl border p-2.5 text-sm sm:col-span-4" />
+          <select name="tipo" defaultValue="livre" className="w-full rounded-xl border p-2.5 text-sm sm:col-span-2">
             {Object.entries(TIPO_MISSAO_LABEL).map(([valor, label]) => (
               <option key={valor} value={valor}>{label}</option>
             ))}
           </select>
-          <input name="materia" placeholder="Matéria (opcional)" className="rounded-lg border p-2 text-sm sm:col-span-2" />
-          <input name="assunto" placeholder="Conteúdo/assunto (opcional)" className="rounded-lg border p-2 text-sm sm:col-span-2" />
+          <input name="materia" placeholder="Matéria (opcional)" className="w-full rounded-xl border p-2.5 text-sm sm:col-span-2" />
+          <input name="assunto" placeholder="Conteúdo/assunto (opcional)" className="w-full rounded-xl border p-2.5 text-sm sm:col-span-2" />
 
           {/* O que a missão ABRE. Sem isto a missão manual nascia sem
               `ref_id` e o clique do aluno não levava a lugar nenhum. */}
-          <select name="conteudo_id" defaultValue="" className="rounded-lg border p-2 text-sm sm:col-span-3">
+          <select name="conteudo_id" defaultValue="" className="w-full rounded-xl border p-2.5 text-sm sm:col-span-3">
             <option value="">Material da biblioteca (opcional)</option>
             {materiais.map((m) => (
               <option key={m.id} value={m.id}>
@@ -981,25 +983,24 @@ export default async function AdminDetalhesUsuarioPage({
             name="url"
             type="url"
             placeholder="…ou cole um link novo (https://)"
-            className="rounded-lg border p-2 text-sm sm:col-span-3"
+            className="w-full rounded-xl border p-2.5 text-sm sm:col-span-3"
           />
 
-          <input type="number" name="duracao" defaultValue={30} min={5} placeholder="Minutos" className="rounded-lg border p-2 text-sm sm:col-span-2" />
-          <SubmitButton pendingText="Adicionando..." className="rounded-lg bg-orange px-4 py-2 text-sm font-semibold text-white hover:bg-orange-dark sm:col-span-4">
+          <input type="number" name="duracao" defaultValue={30} min={5} placeholder="Minutos" className="w-full rounded-xl border p-2.5 text-sm sm:col-span-2" />
+          <SubmitButton pendingText="Adicionando..." className="min-h-11 rounded-xl bg-orange px-4 text-sm font-bold text-white hover:bg-orange-dark sm:col-span-4">
             + Adicionar missão individual
           </SubmitButton>
-          <p className="text-[11px] font-semibold text-navy-dark/50 sm:col-span-6">
+          <p className="text-xs font-semibold text-navy-dark/70 sm:col-span-6">
             Missões de <strong>Questões</strong> e <strong>Flashcards</strong> abrem o acervo da matéria escolhida. Para
             abrir um material específico (aula, PDF, link), escolha o tipo <strong>Aula/Material</strong> ou{" "}
             <strong>Livre</strong> e anexe o conteúdo acima — um link novo é salvo na biblioteca e fica reutilizável.
           </p>
         </form>
       </div>
+      </SecaoRecolhivel>
 
       {matriculas.length > 1 && (
-        <>
-          <h2 className="mt-10 font-display text-lg font-bold text-navy-dark">Outras matrículas</h2>
-          <div className="mt-3">
+        <SecaoRecolhivel icone="file" titulo="Outras matrículas" resumo="Matrículas anteriores deste aluno">
             <TabelaResponsiva
               linhas={matriculas.slice(1)}
               chave={(m) => m.id}
@@ -1014,9 +1015,9 @@ export default async function AdminDetalhesUsuarioPage({
                 }
               ]}
             />
-          </div>
-        </>
+        </SecaoRecolhivel>
       )}
+      </div>
     </div>
   );
 }

@@ -101,23 +101,23 @@ export default async function EditarAtividadePage({
 
   return (
     <div>
-      <a href="/admin/atividades" className="text-sm text-navy hover:underline">← Voltar para Atividades</a>
-      <h1 className="mt-2 font-display text-2xl font-bold text-navy-dark">{a.titulo}</h1>
+      <a href="/admin/atividades" className="inline-flex min-h-10 items-center text-sm font-semibold text-navy hover:underline">← Voltar para Atividades</a>
+      <h1 className="mt-1 font-display text-xl font-extrabold text-navy-dark sm:text-2xl">{a.titulo}</h1>
       <AdminAlert erro={searchParams.erro} sucesso={searchParams.sucesso} />
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_1.4fr]">
+      <div className="mt-4 grid gap-4 xl:grid-cols-[1fr_1.4fr] [&>*]:min-w-0">
         <MetadadosForm atividade={a} rotuloNota={rotuloNota} />
 
         <div>
           <p className="mb-2 text-sm font-semibold text-navy-dark/70">
             {a.materia
-              ? `Marque quais questões fazem parte desta atividade. Só aparecem questões ativas de ${a.materia} — a disciplina definida ao lado.`
-              : "Marque quais questões do banco fazem parte desta atividade. Só questões ativas aparecem aqui. Defina uma disciplina ao lado para restringir a lista."}
+              ? `Marque quais questões fazem parte desta atividade. Só aparecem questões ativas de ${a.materia} — a disciplina escolhida nas configurações.`
+              : "Marque quais questões do banco fazem parte desta atividade. Só questões ativas aparecem aqui. Defina uma disciplina nas configurações para restringir a lista."}
           </p>
           <form action={salvarComId}>
             {/* Mesmo componente usado em Simulados — a seleção de questões é
                 a mesma tarefa nos dois módulos (Alteração 4.3). */}
-            <div className="overflow-hidden rounded-2xl shadow">
+            <div className="overflow-hidden rounded-2xl border border-navy-dark/10">
               <SeletorQuestoes
                 questoes={questoes}
                 jaSelecionadas={idsJaSelecionados}
@@ -126,7 +126,7 @@ export default async function EditarAtividadePage({
               />
             </div>
             {questoes.length > 0 && (
-              <SubmitButton pendingText="Salvando..." className="mt-4 rounded-full bg-orange px-6 py-3 font-display font-bold text-white hover:bg-orange-dark">
+              <SubmitButton pendingText="Salvando..." className="mt-4 w-full rounded-xl bg-orange px-6 py-3 font-display font-bold text-white hover:bg-orange-dark sm:w-auto">
                 Salvar seleção
               </SubmitButton>
             )}

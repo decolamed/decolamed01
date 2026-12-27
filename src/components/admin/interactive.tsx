@@ -13,10 +13,13 @@ export function Toggle({ on, onClick, title }: { on: boolean; onClick: () => voi
       type="button"
       title={title}
       onClick={onClick}
-      className={`h-[22px] w-10 shrink-0 rounded-full p-[3px] transition-colors ${on ? "bg-green" : "bg-navy-dark/15"}`}
+      role="switch"
+      aria-checked={on}
+      aria-label={title ?? (on ? "Desativar" : "Ativar")}
+      className={`h-7 w-12 shrink-0 rounded-full p-1 transition-colors ${on ? "bg-green" : "bg-navy-dark/25"}`}
     >
       <span
-        className={`block h-4 w-4 rounded-full bg-white shadow transition-transform ${on ? "translate-x-[18px]" : "translate-x-0"}`}
+        className={`block h-5 w-5 rounded-full bg-white shadow transition-transform ${on ? "translate-x-5" : "translate-x-0"}`}
       />
     </button>
   );
@@ -27,7 +30,7 @@ export function Chip({ active, onClick, children }: { active: boolean; onClick: 
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-full px-3.5 py-1.5 text-xs font-bold ${active ? "bg-navy-dark text-white" : "bg-navy-dark/5 text-navy-dark/60"}`}
+      className={`min-h-9 shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-bold ${active ? "bg-navy-dark text-white" : "bg-navy-dark/5 text-navy-dark/70"}`}
     >
       {children}
     </button>
@@ -49,19 +52,30 @@ export function PrimaryButton({
     <button
       type={type}
       onClick={onClick}
-      className={`rounded-[11px] bg-orange px-4 py-2.5 text-xs font-extrabold text-white hover:bg-orange-dark ${className}`}
+      className={`min-h-11 rounded-xl bg-orange px-5 py-2.5 text-sm font-bold text-white hover:bg-orange-dark ${className}`}
     >
       {children}
     </button>
   );
 }
 
-export function GhostButton({ onClick, children, className = "" }: { onClick?: () => void; children: ReactNode; className?: string }) {
+export function GhostButton({
+  onClick,
+  children,
+  className = "",
+  title
+}: {
+  onClick?: () => void;
+  children: ReactNode;
+  className?: string;
+  title?: string;
+}) {
   return (
     <button
       type="button"
+      title={title}
       onClick={onClick}
-      className={`rounded-[11px] border border-navy-dark/15 px-4 py-2 text-xs font-bold text-navy-dark hover:bg-navy-dark/5 ${className}`}
+      className={`min-h-11 rounded-xl border border-navy-dark/15 bg-white px-4 py-2 text-sm font-bold text-navy-dark hover:bg-navy-dark/5 ${className}`}
     >
       {children}
     </button>
@@ -73,7 +87,7 @@ export function TextInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <input
       {...rest}
-      className={`w-full rounded-[10px] border border-navy-dark/15 bg-white px-3 py-2.5 text-xs font-semibold text-navy-dark outline-none focus:border-navy ${className}`}
+      className={`w-full rounded-xl border border-navy-dark/20 bg-white px-3 py-2.5 text-sm font-medium text-navy-dark outline-none focus:border-navy ${className}`}
     />
   );
 }
@@ -83,19 +97,19 @@ export function TextArea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement
   return (
     <textarea
       {...rest}
-      className={`w-full resize-y rounded-[10px] border border-navy-dark/15 bg-white px-3 py-2.5 text-xs font-semibold text-navy-dark outline-none focus:border-navy ${className}`}
+      className={`w-full resize-y rounded-xl border border-navy-dark/20 bg-white px-3 py-2.5 text-sm font-medium text-navy-dark outline-none focus:border-navy ${className}`}
     />
   );
 }
 
 export function FieldLabel({ children }: { children: ReactNode }) {
-  return <div className="mb-1.5 mt-3 text-[10px] font-extrabold uppercase tracking-wide text-navy-dark/40">{children}</div>;
+  return <div className="mb-1.5 mt-3.5 text-[13px] font-semibold text-navy-dark">{children}</div>;
 }
 
 export function Toast({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <div className="fixed bottom-6 right-6 z-[100] max-w-sm rounded-xl bg-navy-dark px-4 py-3.5 text-sm font-bold text-white shadow-2xl">
+    <div className="fixed inset-x-4 bottom-24 z-[100] sm:left-auto sm:right-6 sm:max-w-sm lg:bottom-6 rounded-xl bg-navy-dark px-4 py-3.5 text-sm font-bold text-white shadow-2xl">
       {message}
     </div>
   );
@@ -103,7 +117,7 @@ export function Toast({ message }: { message: string | null }) {
 
 export function DbNote({ children }: { children?: ReactNode }) {
   return (
-    <div className="mt-3 flex items-center gap-2 rounded-[11px] bg-blue-soft p-3 text-[10.5px] font-semibold leading-relaxed text-navy-dark">
+    <div className="mt-3 flex items-center gap-2 rounded-[11px] bg-blue-soft p-3 text-xs font-semibold leading-relaxed text-navy-dark">
       {children ?? "No app final, esta ação grava diretamente no banco de dados (Supabase) e vale imediatamente para todos os usuários."}
     </div>
   );

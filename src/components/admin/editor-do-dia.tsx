@@ -70,7 +70,7 @@ export function EditorDoDia({ itensIniciais }: { itensIniciais: ItemDoDia[] }) {
       <input type="hidden" name="itens" value={JSON.stringify(itens)} />
 
       {itens.length === 0 && (
-        <p className="rounded-lg bg-sky p-3 text-xs text-navy-dark/60">
+        <p className="rounded-lg bg-sky p-3 text-xs text-navy-dark/70">
           Dia sem conteúdo. Acrescente itens abaixo, ou salve assim para deixá-lo vazio — o dia continua no
           cronograma, com a mesma data.
         </p>
@@ -79,12 +79,12 @@ export function EditorDoDia({ itensIniciais }: { itensIniciais: ItemDoDia[] }) {
       {itens.map((item, indice) => (
         <div key={indice} className="rounded-xl border border-navy/10 bg-sky/40 p-3">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-extrabold text-navy-dark/40">{indice + 1}</span>
+            <span className="text-xs font-extrabold text-navy-dark/70">{indice + 1}</span>
             <select
               aria-label="Tipo do item"
               value={item.tipo}
               onChange={(e) => alterar(indice, "tipo", e.target.value)}
-              className="rounded-lg border border-navy/15 bg-white p-1.5 text-xs"
+              className="min-w-0 rounded-xl border border-navy/20 bg-white p-2 text-sm"
             >
               {TIPOS_DE_ITEM.map((tipo) => (
                 <option key={tipo} value={tipo}>
@@ -98,7 +98,7 @@ export function EditorDoDia({ itensIniciais }: { itensIniciais: ItemDoDia[] }) {
                 onClick={() => mover(indice, -1)}
                 disabled={indice === 0}
                 aria-label="Mover para cima"
-                className="rounded px-2 py-1 text-xs text-navy disabled:opacity-25"
+                className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-base font-bold text-navy disabled:opacity-30"
               >
                 ↑
               </button>
@@ -107,14 +107,14 @@ export function EditorDoDia({ itensIniciais }: { itensIniciais: ItemDoDia[] }) {
                 onClick={() => mover(indice, 1)}
                 disabled={indice === itens.length - 1}
                 aria-label="Mover para baixo"
-                className="rounded px-2 py-1 text-xs text-navy disabled:opacity-25"
+                className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-base font-bold text-navy disabled:opacity-30"
               >
                 ↓
               </button>
               <button
                 type="button"
                 onClick={() => remover(indice)}
-                className="rounded px-2 py-1 text-xs font-semibold text-red hover:underline"
+                className="min-h-10 rounded-xl px-2 text-sm font-bold text-red"
               >
                 Excluir
               </button>
@@ -126,7 +126,7 @@ export function EditorDoDia({ itensIniciais }: { itensIniciais: ItemDoDia[] }) {
             onChange={(e) => alterar(indice, "titulo", e.target.value)}
             placeholder="Título do item (obrigatório)"
             aria-label="Título do item"
-            className="mt-2 w-full rounded-lg border border-navy/15 p-2 text-sm"
+            className="mt-2 w-full rounded-xl border border-navy/20 p-2.5 text-sm"
           />
 
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -135,14 +135,14 @@ export function EditorDoDia({ itensIniciais }: { itensIniciais: ItemDoDia[] }) {
               onChange={(e) => alterar(indice, "materia", e.target.value)}
               placeholder="Matéria"
               aria-label="Matéria"
-              className="w-full rounded-lg border border-navy/15 p-2 text-xs"
+              className="w-full rounded-xl border border-navy/20 p-2.5 text-sm"
             />
             <input
               value={item.url ?? ""}
               onChange={(e) => alterar(indice, "url", e.target.value)}
               placeholder="https://… (link direto, opcional)"
               aria-label="Link do item"
-              className="w-full rounded-lg border border-navy/15 p-2 text-xs"
+              className="w-full rounded-xl border border-navy/20 p-2.5 text-sm"
             />
           </div>
 
@@ -151,7 +151,7 @@ export function EditorDoDia({ itensIniciais }: { itensIniciais: ItemDoDia[] }) {
             // visualizador interno. Mostramos que ele existe, mas não deixamos
             // editar um id à mão: um id trocado por engano leva o aluno ao
             // conteúdo errado, sem nenhum aviso.
-            <p className="mt-2 text-[11px] text-navy-dark/45">
+            <p className="mt-2 text-xs text-navy-dark/70">
               Vinculado a um material do acervo. O título acima é o que o aluno vê. Para trocar o material,
               exclua este item e acrescente outro.
             </p>
@@ -162,7 +162,7 @@ export function EditorDoDia({ itensIniciais }: { itensIniciais: ItemDoDia[] }) {
       <button
         type="button"
         onClick={acrescentar}
-        className="rounded-full border border-dashed border-navy/30 px-4 py-2 text-xs font-semibold text-navy hover:bg-sky"
+        className="min-h-11 w-full rounded-xl border border-dashed border-navy/40 px-4 text-sm font-bold sm:w-auto text-navy hover:bg-sky"
       >
         + Acrescentar item
       </button>

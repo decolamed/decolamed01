@@ -83,10 +83,10 @@ export function TrilhaManager({ dias, catalogo, materias, itensSemConteudo }: Pr
     <div>
       <PageHeader
         title="Cronograma"
-        subtitle="Sequência de dias que começa quando o acesso de cada aluno é liberado — dia 1 é o primeiro dia de estudo, não um dia fixo do calendário. Totalmente editável: adicione, remova e edite dias e o conteúdo de cada um."
+        subtitle="O modelo de dias de estudo. O Dia 1 é o primeiro dia de cada aluno, não uma data do calendário. Toque em um dia para editar."
       />
 
-      <Card className="mt-4 flex flex-wrap items-center justify-between gap-3">
+      <Card className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-navy-dark/70">
           {numeros.length} dia(s) cadastrado(s) · {totalAulas} aulas · {catalogo.length} conteúdos disponíveis
           {totalComTituloGenerico > 0 && (
@@ -106,17 +106,17 @@ export function TrilhaManager({ dias, catalogo, materias, itensSemConteudo }: Pr
             ⚠ {itensSemConteudo.length} {itensSemConteudo.length === 1 ? "item aponta" : "itens apontam"} para conteúdo
             que não existe
           </p>
-          <p className="mt-1 text-xs font-semibold text-navy-dark/60">
+          <p className="mt-1 text-xs font-semibold text-navy-dark/70">
             O aluno abre e encontra uma tela vazia. Cadastre o conteúdo ou remova o item do dia.
           </p>
           <div className="mt-2 max-h-40 space-y-1 overflow-y-auto">
             {itensSemConteudo.slice(0, 30).map((i, idx) => (
-              <p key={idx} className="text-[11px] font-semibold text-navy-dark/70">
+              <p key={idx} className="text-xs font-semibold text-navy-dark/70">
                 <span className="font-extrabold">Dia {i.dia}</span> · {i.titulo} — {i.motivo}
               </p>
             ))}
             {itensSemConteudo.length > 30 && (
-              <p className="text-[11px] font-bold text-navy-dark/45">
+              <p className="text-xs font-bold text-navy-dark/70">
                 …e mais {itensSemConteudo.length - 30}.
               </p>
             )}
@@ -184,8 +184,8 @@ function BuscaConteudo({
 
   return (
     <div className="space-y-2 rounded-xl border border-navy-dark/15 bg-white p-3">
-      <div className="flex items-center gap-2 rounded-[10px] border border-navy-dark/15 px-2.5 py-2">
-        <Icon name="search" size={14} className="shrink-0 text-navy-dark/40" />
+      <div className="flex items-center gap-2 rounded-xl border border-navy-dark/20 pl-3">
+        <Icon name="search" size={14} className="shrink-0 text-navy-dark/70" />
         <input
           value={consulta}
           onChange={(e) => {
@@ -193,16 +193,16 @@ function BuscaConteudo({
             setEscolhido(null);
           }}
           placeholder="Buscar por nome, matéria ou palavra-chave (ex.: Citologia)"
-          className="min-w-0 flex-1 text-xs font-semibold text-navy-dark outline-none"
+          className="min-w-0 flex-1 rounded-xl py-2 pr-2 text-sm font-medium text-navy-dark outline-none"
         />
         {consulta && (
-          <button type="button" onClick={() => setConsulta("")} className="shrink-0 text-navy-dark/40 hover:text-navy-dark">
+          <button type="button" onClick={() => setConsulta("")} aria-label="Limpar busca" className="shrink-0 p-3 text-navy-dark/70 hover:text-navy-dark">
             <Icon name="x" size={12} />
           </button>
         )}
       </div>
 
-      <div className="flex flex-wrap gap-1">
+      <div className="sem-barra -mx-3 flex gap-1.5 overflow-x-auto px-3 lg:mx-0 lg:flex-wrap lg:px-0">
         {FILTROS.map((f) => (
           <button
             key={f.valor}
@@ -211,8 +211,8 @@ function BuscaConteudo({
               setFiltro(f.valor);
               setEscolhido(null);
             }}
-            className={`rounded-full px-2.5 py-1 text-[10.5px] font-extrabold ${
-              filtro === f.valor ? "bg-navy-dark text-white" : "bg-navy-dark/5 text-navy-dark/60 hover:bg-navy-dark/10"
+            className={`min-h-9 shrink-0 rounded-full px-3 text-[13px] font-bold ${
+              filtro === f.valor ? "bg-navy-dark text-white" : "bg-navy-dark/5 text-navy-dark/70 hover:bg-navy-dark/10"
             }`}
           >
             {f.label}
@@ -224,32 +224,32 @@ function BuscaConteudo({
           o admin não perder de vista o que está prestes a anexar. */}
       {escolhido ? (
         <div className="space-y-2 rounded-[10px] border border-orange/40 bg-orange/[0.05] p-2.5">
-          <p className="text-[10.5px] font-extrabold uppercase tracking-wide text-orange-dark">
+          <p className="text-xs font-bold text-orange-dark">
             {ICONE_TIPO[escolhido.tipo]} {ROTULO_TIPO[escolhido.tipo]}
             {escolhido.materia ? ` · ${escolhido.materia}` : ""}
           </p>
           <p className="text-xs font-bold text-navy-dark">{escolhido.titulo}</p>
-          <label className="block text-[10.5px] font-bold text-navy-dark/60">
+          <label className="block text-xs font-bold text-navy-dark/70">
             Título mostrado ao aluno
             <input
               value={tituloExibido}
               onChange={(e) => setTituloExibido(e.target.value)}
               placeholder={escolhido.titulo}
-              className="mt-1 w-full rounded-[9px] border border-navy-dark/15 px-2.5 py-1.5 text-xs font-semibold text-navy-dark outline-none focus:border-navy"
+              className="mt-1 w-full rounded-xl border border-navy-dark/20 bg-white px-3 py-2 text-sm font-medium text-navy-dark outline-none focus:border-navy"
             />
           </label>
           <div className="flex gap-2">
             <button
               type="button"
               onClick={anexar}
-              className="rounded-[9px] bg-navy-dark px-3 py-1.5 text-[11px] font-extrabold text-white"
+              className="min-h-11 rounded-xl bg-navy-dark px-4 text-sm font-bold text-white"
             >
               + Anexar ao dia
             </button>
             <button
               type="button"
               onClick={() => setEscolhido(null)}
-              className="rounded-[9px] border border-navy-dark/15 px-3 py-1.5 text-[11px] font-extrabold text-navy-dark/60"
+              className="min-h-11 rounded-xl border border-navy-dark/15 px-4 text-sm font-bold text-navy-dark"
             >
               Voltar
             </button>
@@ -262,32 +262,32 @@ function BuscaConteudo({
               key={item.chave}
               type="button"
               onClick={() => confirmar(item)}
-              className="flex w-full items-center gap-2 rounded-[9px] px-2 py-1.5 text-left hover:bg-navy-dark/5"
+              className="flex w-full items-center gap-2 min-h-11 rounded-xl px-2 py-1.5 text-left hover:bg-navy-dark/5"
             >
               <span className="shrink-0 text-sm">{ICONE_TIPO[item.tipo]}</span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-xs font-bold text-navy-dark">{item.titulo}</span>
-                <span className="block truncate text-[10.5px] font-semibold text-navy-dark/45">
+                <span className="line-clamp-2 text-sm font-semibold leading-snug text-navy-dark">{item.titulo}</span>
+                <span className="block truncate text-xs font-semibold text-navy-dark/70">
                   {ROTULO_TIPO[item.tipo]}
                   {item.materia ? ` · ${item.materia}` : ""}
                   {item.detalhe ? ` · ${item.detalhe}` : ""}
                 </span>
               </span>
               {item.nota && (
-                <span className="shrink-0 rounded-full bg-navy-dark/5 px-2 py-0.5 text-[10px] font-extrabold text-navy-dark/50">
+                <span className="shrink-0 rounded-full bg-navy-dark/5 px-2 py-0.5 text-xs font-extrabold text-navy-dark/70">
                   {item.nota}
                 </span>
               )}
             </button>
           ))}
           {resultados.length === 0 && (
-            <p className="px-2 py-4 text-center text-[11px] font-semibold text-navy-dark/45">
+            <p className="px-2 py-4 text-center text-xs font-semibold text-navy-dark/70">
               Nada encontrado para &quot;{consulta}&quot;. Use &quot;Cadastrar novo&quot; abaixo ou cadastre o conteúdo no
               módulo correspondente.
             </p>
           )}
           {resultados.length > visiveis.length && (
-            <p className="px-2 py-1.5 text-center text-[10.5px] font-semibold text-navy-dark/40">
+            <p className="px-2 py-1.5 text-center text-xs font-semibold text-navy-dark/70">
               Mostrando {visiveis.length} de {resultados.length}. Refine a busca para ver o resto.
             </p>
           )}
@@ -412,21 +412,21 @@ function DiaEditor({
   }
 
   return (
-    <Card>
-      <div className="flex items-center gap-2">
-        <button type="button" onClick={onToggle} className="flex flex-1 items-center justify-between gap-3 text-left">
-          <div className="flex items-center gap-3">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-navy-dark/5 text-xs font-bold text-navy-dark/60">
+    <Card className="!p-3 sm:!p-4">
+      <div className="flex items-center gap-1">
+        <button type="button" onClick={onToggle} aria-expanded={aberto} className="flex min-h-11 min-w-0 flex-1 items-center justify-between gap-3 text-left">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-navy-dark/5 text-sm font-extrabold text-navy">
               {diaNumero}
             </span>
-            <div>
-              <p className="font-display font-bold text-navy-dark">{dia?.titulo ?? `Dia ${diaNumero} (vazio)`}</p>
-              <p className="text-xs text-navy-dark/50">{itens.length} itens</p>
+            <div className="min-w-0">
+              <p className="font-display text-[15px] font-bold leading-snug text-navy-dark">{dia?.titulo ?? `Dia ${diaNumero} (vazio)`}</p>
+              <p className="text-xs text-navy-dark/70">{itens.length} itens</p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             {aulasGenericas > 0 && <Badge tone="orange">{aulasGenericas} título(s) genérico(s)</Badge>}
-            <span className="text-navy-dark/40">{aberto ? "▲" : "▼"}</span>
+            <span className="text-navy-dark/70">{aberto ? "▲" : "▼"}</span>
           </div>
         </button>
         <button
@@ -434,9 +434,9 @@ function DiaEditor({
           onClick={onRemover}
           disabled={removendo}
           title={`Remover Dia ${diaNumero}`}
-          className="shrink-0 rounded-lg p-2 text-navy-dark/40 hover:bg-red/10 hover:text-red disabled:opacity-40"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-navy-dark/70 hover:bg-red/10 hover:text-red disabled:opacity-40"
         >
-          <Icon name="x" size={14} />
+          <Icon name="trash" size={15} />
         </button>
       </div>
 
@@ -447,7 +447,7 @@ function DiaEditor({
           <div className="space-y-2">
             {itens.map((item, i) => (
               <div key={i} className="flex flex-wrap items-center gap-2 rounded-xl bg-navy-dark/5 p-2">
-                <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-extrabold text-navy-dark">
+                <span className="rounded-full bg-white px-2.5 py-1 text-xs font-bold text-navy-dark">
                   {ICONE_TIPO[item.tipo] ?? "📌"} {ROTULO_TIPO[item.tipo] ?? item.tipo}
                 </span>
                 <input
@@ -456,7 +456,7 @@ function DiaEditor({
                   // volte a ser sobrescrito pelo do conteúdo original.
                   onChange={(e) => atualizarItem(i, { titulo: e.target.value, titulo_custom: true })}
                   placeholder="Título"
-                  className="min-w-[160px] flex-1 rounded-lg border border-navy-dark/10 px-2 py-1.5 text-xs"
+                  className="order-last w-full rounded-xl border border-navy-dark/15 px-3 py-2 text-sm lg:order-none lg:w-auto lg:min-w-[160px] lg:flex-1"
                 />
                 <div className="ml-auto flex items-center gap-1">
                   <button
@@ -464,7 +464,7 @@ function DiaEditor({
                     onClick={() => mover(i, -1)}
                     disabled={i === 0}
                     title="Subir"
-                    className="rounded-md px-1.5 py-0.5 text-[11px] font-bold text-navy-dark/50 hover:bg-white disabled:opacity-25"
+                    className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-base font-bold text-navy-dark disabled:opacity-30 lg:h-9 lg:w-9"
                   >
                     ↑
                   </button>
@@ -473,12 +473,12 @@ function DiaEditor({
                     onClick={() => mover(i, 1)}
                     disabled={i === itens.length - 1}
                     title="Descer"
-                    className="rounded-md px-1.5 py-0.5 text-[11px] font-bold text-navy-dark/50 hover:bg-white disabled:opacity-25"
+                    className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-base font-bold text-navy-dark disabled:opacity-30 lg:h-9 lg:w-9"
                   >
                     ↓
                   </button>
-                  <button type="button" onClick={() => removerItem(i)} className="text-xs font-bold text-red">
-                    remover
+                  <button type="button" onClick={() => removerItem(i)} className="min-h-10 rounded-xl px-2.5 text-sm font-bold text-red">
+                    Remover
                   </button>
                 </div>
                 {/* Simulado: este item vale para o plano Decolando. O Voo
@@ -487,7 +487,7 @@ function DiaEditor({
                     admin edita aqui e não entende por que a rota do Copiloto
                     não mudou. */}
                 {item.tipo === "simulado" && (
-                  <p className="w-full text-[11px] text-navy-dark/50">
+                  <p className="order-last w-full text-[13px] text-navy-dark/70">
                     Marca o <strong>dia</strong> do simulado no plano Decolando. Qual simulado abre, nos dois planos, é o de{" "}
                     <a href="/admin/configuracoes" className="font-semibold text-navy hover:underline">
                       Configurações → Simulados da plataforma
@@ -499,7 +499,7 @@ function DiaEditor({
                     aviso o item parece um bloco sem link, e é justamente o
                     contrário — ele usa o link das Configurações. */}
                 {ehResumoDeLivro(item) && (
-                  <p className="w-full text-[11px] text-navy-dark/50">
+                  <p className="order-last w-full text-[13px] text-navy-dark/70">
                     Abre o link cadastrado em{" "}
                     <a href="/admin/configuracoes" className="font-semibold text-navy hover:underline">
                       Configurações → Resumos dos livros
@@ -509,11 +509,11 @@ function DiaEditor({
                 )}
               </div>
             ))}
-            {itens.length === 0 && <p className="text-xs text-navy-dark/40">Dia livre — nenhum item anexado ainda.</p>}
+            {itens.length === 0 && <p className="text-xs text-navy-dark/70">Dia livre — nenhum item anexado ainda.</p>}
           </div>
 
           <div>
-            <p className="mb-1.5 text-[11px] font-extrabold uppercase tracking-wide text-navy-dark/50">
+            <p className="mb-1.5 text-xs font-bold text-navy-dark/70">
               Adicionar conteúdo
             </p>
             <BuscaConteudo catalogo={catalogo} onEscolher={anexarDoCatalogo} />
@@ -521,12 +521,12 @@ function DiaEditor({
 
           {/* Itens sem conteúdo associado (revisão, leitura, redação, livre) —
               só um rótulo no dia, sem referência a cadastro nenhum. */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[10.5px] font-bold text-navy-dark/45">Ou marque um bloco sem conteúdo:</span>
+          <div className="grid grid-cols-[1fr_auto] items-center gap-2 lg:flex">
+            <span className="col-span-2 text-[13px] font-semibold text-navy-dark/80">Ou marque um bloco sem conteúdo:</span>
             <select
               value={tipoSolto}
               onChange={(e) => setTipoSolto(e.target.value as TrilhaItemTipo)}
-              className="rounded-[9px] border border-navy-dark/15 px-2 py-1.5 text-[11px] font-bold text-navy-dark"
+              className="col-span-2 rounded-xl border border-navy-dark/20 bg-white px-3 py-2 text-sm font-medium"
             >
               {TIPOS_SOLTOS.map((t) => (
                 <option key={t.valor} value={t.valor}>
@@ -538,12 +538,12 @@ function DiaEditor({
               value={tituloSolto}
               onChange={(e) => setTituloSolto(e.target.value)}
               placeholder="Título (opcional)"
-              className="min-w-0 flex-1 rounded-[9px] border border-navy-dark/15 px-2 py-1.5 text-[11px] font-semibold text-navy-dark"
+              className="min-w-0 flex-1 rounded-xl border border-navy-dark/20 bg-white px-3 py-2 text-sm font-medium text-navy-dark"
             />
             <button
               type="button"
               onClick={adicionarSolto}
-              className="rounded-[9px] bg-navy-dark/10 px-3 py-1.5 text-[11px] font-extrabold text-navy-dark"
+              className="min-h-11 rounded-xl bg-navy-dark/10 px-4 text-sm font-bold text-navy-dark"
             >
               + Anexar
             </button>
@@ -552,7 +552,7 @@ function DiaEditor({
           {/* Cadastro do conteúdo sem sair do editor: cria o registro real
               (conteudos_biblioteca / links_externos) e já anexa ao dia. */}
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[10.5px] font-bold text-navy-dark/45">Não achou? Cadastre agora:</span>
+            <span className="w-full text-[13px] font-semibold text-navy-dark/80 lg:w-auto">Não achou? Cadastre agora:</span>
             {(["aula", "pdf", "link"] as const).map((t) => (
               <button
                 key={t}
@@ -561,7 +561,7 @@ function DiaEditor({
                   setCriando(criando === t ? null : t);
                   setErroCriar(null);
                 }}
-                className={`rounded-[9px] border px-3 py-1.5 text-[11px] font-extrabold ${
+                className={`min-h-11 rounded-xl border px-3.5 text-sm font-bold ${
                   criando === t
                     ? "border-orange bg-orange/10 text-orange-dark"
                     : "border-orange/40 text-orange-dark hover:bg-orange/5"
@@ -574,7 +574,7 @@ function DiaEditor({
 
           {criando && (
             <div className="space-y-2 rounded-xl border border-orange/30 bg-orange/[0.04] p-3">
-              <p className="text-[11px] font-extrabold uppercase tracking-wide text-orange-dark">
+              <p className="text-xs font-bold text-orange-dark">
                 Cadastrar {ROTULO_TIPO[criando].toLowerCase()} e anexar ao Dia {diaNumero}
               </p>
               <TextInput value={novoTitulo} onChange={(e) => setNovoTitulo(e.target.value)} placeholder="Título" />
@@ -589,7 +589,7 @@ function DiaEditor({
                   value={novaMateria}
                   onChange={(e) => setNovaMateria(e.target.value)}
                   placeholder="Matéria"
-                  className="w-full rounded-[10px] border border-navy-dark/15 bg-white px-3 py-2.5 text-xs font-semibold text-navy-dark outline-none focus:border-navy"
+                  className="w-full rounded-xl border border-navy-dark/20 bg-white px-3 py-2.5 text-sm font-medium text-navy-dark outline-none focus:border-navy"
                 />
               )}
               <datalist id={`materias-${diaNumero}`}>
@@ -597,14 +597,14 @@ function DiaEditor({
                   <option key={m} value={m} />
                 ))}
               </datalist>
-              {erroCriar && <p className="text-[11px] font-bold text-red">{erroCriar}</p>}
+              {erroCriar && <p className="text-xs font-bold text-red">{erroCriar}</p>}
               <PrimaryButton onClick={cadastrarEAnexar} className={pending ? "opacity-60" : ""}>
-                {pending ? "Cadastrando..." : "CADASTRAR E ANEXAR"}
+                {pending ? "Cadastrando..." : "Cadastrar e anexar"}
               </PrimaryButton>
             </div>
           )}
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-col-reverse gap-2 border-t border-navy-dark/10 pt-4 sm:flex-row">
             <GhostButton onClick={buscarTitulos} className={buscando ? "opacity-60" : ""}>
               {buscando ? "Buscando…" : "🔎 Buscar títulos reais no YouTube"}
             </GhostButton>

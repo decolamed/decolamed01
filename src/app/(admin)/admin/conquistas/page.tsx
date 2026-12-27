@@ -1,7 +1,6 @@
 import { requireAdmin } from "@/lib/auth/permissions";
 import { createAdminClient } from "@/lib/supabase/server";
 import { PageHeader, Card } from "@/components/admin/card";
-import { Icon } from "@/components/admin/icon";
 
 const BADGES = [
   { icone: "🎯", titulo: "Primeiras 10 Questões", descricao: "Respondeu 10+ questões", criterio: "q10" },
@@ -80,12 +79,12 @@ export default async function AdminConquistasPage() {
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-orange/10 text-2xl">{b.icone}</span>
                 <div>
                   <p className="font-extrabold text-navy-dark">{b.titulo}</p>
-                  <p className="text-xs font-semibold text-navy-dark/50">{b.descricao}</p>
+                  <p className="text-xs font-semibold text-navy-dark/70">{b.descricao}</p>
                 </div>
               </div>
               <div className="mt-3 flex items-center justify-between text-sm">
                 <span className="font-bold text-navy-dark">{n} aluno{n !== 1 ? "s" : ""}</span>
-                <span className="text-xs font-semibold text-navy-dark/50">{pct}% do total</span>
+                <span className="text-xs font-semibold text-navy-dark/70">{pct}% do total</span>
               </div>
               <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-navy/10">
                 <div className="h-full bg-orange" style={{ width: `${pct}%` }} />

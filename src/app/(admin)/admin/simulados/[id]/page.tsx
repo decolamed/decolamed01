@@ -135,49 +135,49 @@ export default async function EscolherQuestoesSimuladoPage({
 
   return (
     <div>
-      <a href="/admin/simulados" className="text-sm text-navy hover:underline">← Voltar para Simulados</a>
-      <h1 className="mt-2 font-display text-2xl font-bold text-navy-dark">Questões — {s.titulo}</h1>
-      <p className="mt-1 text-sm text-navy-dark/60">
-        Marque quais questões do banco fazem parte deste simulado. Só questões ativas aparecem aqui.
+      <a href="/admin/simulados" className="inline-flex min-h-10 items-center text-sm font-semibold text-navy hover:underline">← Voltar para Simulados</a>
+      <h1 className="mt-1 font-display text-xl font-extrabold text-navy-dark sm:text-2xl">{s.titulo}</h1>
+      <p className="mt-1 text-sm text-navy-dark/70">
+        Ajuste os dados da prova e, mais abaixo, marque as questões do banco que fazem parte dela.
       </p>
       <AdminAlert erro={searchParams.erro} sucesso={searchParams.sucesso} />
 
-      <form action={salvarMetadadosSimulado.bind(null, params.id)} className="mt-6 rounded-2xl bg-white p-6 shadow">
+      <form action={salvarMetadadosSimulado.bind(null, params.id)} className="mt-6 rounded-2xl border border-navy-dark/10 bg-white p-4 sm:p-6">
         <h2 className="font-display font-bold text-navy-dark">Dados do simulado</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-[2fr_1fr]">
           <div>
-            <label className="text-xs font-semibold text-navy-dark/60" htmlFor="titulo">Título</label>
-            <input id="titulo" name="titulo" defaultValue={s.titulo} className="mt-1 w-full rounded-lg border p-2 text-sm" />
+            <label className="text-[13px] font-semibold text-navy-dark" htmlFor="titulo">Título</label>
+            <input id="titulo" name="titulo" defaultValue={s.titulo} className="mt-1 w-full rounded-xl border p-2.5 text-sm" />
           </div>
           <div>
-            <label className="text-xs font-semibold text-navy-dark/60" htmlFor="tempo_minutos">Tempo (minutos)</label>
-            <input id="tempo_minutos" name="tempo_minutos" type="number" min={1} defaultValue={s.tempo_minutos} className="mt-1 w-full rounded-lg border p-2 text-sm" />
+            <label className="text-[13px] font-semibold text-navy-dark" htmlFor="tempo_minutos">Tempo (minutos)</label>
+            <input id="tempo_minutos" name="tempo_minutos" type="number" min={1} defaultValue={s.tempo_minutos} className="mt-1 w-full rounded-xl border p-2.5 text-sm" />
           </div>
         </div>
-        <label className="mt-3 block text-xs font-semibold text-navy-dark/60" htmlFor="descricao">Descrição (opcional)</label>
-        <input id="descricao" name="descricao" defaultValue={s.descricao ?? ""} className="mt-1 w-full rounded-lg border p-2 text-sm" />
+        <label className="mt-3 block text-[13px] font-semibold text-navy-dark" htmlFor="descricao">Descrição (opcional)</label>
+        <input id="descricao" name="descricao" defaultValue={s.descricao ?? ""} className="mt-1 w-full rounded-xl border p-2.5 text-sm" />
 
         {/* Mesmas configurações que o módulo de Atividades já tinha. */}
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <div>
-            <label className="text-xs font-semibold text-navy-dark/60" htmlFor="gabarito_modo">Gabarito</label>
-            <select id="gabarito_modo" name="gabarito_modo" defaultValue={s.gabarito_modo ?? "ao_final"} className="mt-1 w-full rounded-lg border p-2 text-sm">
+            <label className="text-[13px] font-semibold text-navy-dark" htmlFor="gabarito_modo">Gabarito</label>
+            <select id="gabarito_modo" name="gabarito_modo" defaultValue={s.gabarito_modo ?? "ao_final"} className="mt-1 w-full rounded-xl border p-2.5 text-sm">
               <option value="ao_final">Liberar somente ao final</option>
               <option value="imediato">Liberar imediatamente a cada questão</option>
             </select>
           </div>
           <div>
-            <label className="text-xs font-semibold text-navy-dark/60" htmlFor="valor_total">Valor total do simulado</label>
-            <input id="valor_total" name="valor_total" type="number" min={1} step="any" defaultValue={s.valor_total ?? 1000} className="mt-1 w-full rounded-lg border p-2 text-sm" />
+            <label className="text-[13px] font-semibold text-navy-dark" htmlFor="valor_total">Valor total do simulado</label>
+            <input id="valor_total" name="valor_total" type="number" min={1} step="any" defaultValue={s.valor_total ?? 1000} className="mt-1 w-full rounded-xl border p-2.5 text-sm" />
           </div>
         </div>
         <label className="mt-3 flex items-center gap-2 text-sm font-semibold text-navy-dark">
           <input type="checkbox" name="usar_pesos" defaultChecked={s.usar_pesos ?? false} />
           Calcular a nota pelos pesos das disciplinas
         </label>
-        <p className="mt-1 text-[11px] font-semibold text-navy-dark/45">
+        <p className="mt-1 text-[13px] font-medium text-navy-dark/70">
           Com os pesos ativos, o aluno vê a nota ponderada (ex.: 720 / 1000) em vez de só o percentual de acertos. Os
-          pesos vêm de Configurações → Pesos das disciplinas.
+          pesos vêm de Configurações → Pesos das matérias.
         </p>
 
         {/* Variável Inglês / Espanhol (item 16) */}
@@ -185,7 +185,7 @@ export default async function EscolherQuestoesSimuladoPage({
           <input type="checkbox" name="variavel_idioma" defaultChecked={s.variavel_idioma ?? false} />
           Este simulado tem questões de Inglês e de Espanhol
         </label>
-        <p className="mt-1 text-[11px] font-semibold text-navy-dark/45">
+        <p className="mt-1 text-[13px] font-medium text-navy-dark/70">
           Com a opção ligada você pode cadastrar questões dos dois idiomas aqui, junto com as demais matérias. Ao
           iniciar, o aluno escolhe qual vai fazer: ele vê apenas as questões daquele idioma, e só elas contam na
           quantidade de questões, nos pesos e na nota. As do outro idioma não existem para ele.
@@ -193,16 +193,16 @@ export default async function EscolherQuestoesSimuladoPage({
 
         {/* Proposta de redação (item 17) */}
         <fieldset className="mt-5 rounded-xl border border-navy-dark/10 p-4">
-          <legend className="px-1 text-xs font-extrabold uppercase tracking-wide text-navy-dark/50">
+          <legend className="px-1 text-xs font-bold text-navy-dark/70">
             Redação (opcional)
           </legend>
-          <p className="text-[11px] font-semibold text-navy-dark/45">
+          <p className="text-[13px] font-medium text-navy-dark/70">
             Preencha o tema para incluir uma redação como item deste simulado. Ela aparece para o aluno depois das
             questões, dentro do mesmo cronômetro. A plataforma apresenta apenas a proposta — o aluno escreve à mão e
             envia pelo fluxo de correção com a professora. Deixe o tema vazio para remover a redação.
           </p>
 
-          <label className="mt-3 block text-xs font-semibold text-navy-dark/60" htmlFor="redacao_tema">
+          <label className="mt-3 block text-[13px] font-semibold text-navy-dark" htmlFor="redacao_tema">
             Tema
           </label>
           <input
@@ -210,10 +210,10 @@ export default async function EscolherQuestoesSimuladoPage({
             name="redacao_tema"
             defaultValue={s.redacao?.tema ?? ""}
             placeholder="Ex.: Os desafios do acesso à saúde mental no Brasil"
-            className="mt-1 w-full rounded-lg border p-2 text-sm"
+            className="mt-1 w-full rounded-xl border p-2.5 text-sm"
           />
 
-          <label className="mt-3 block text-xs font-semibold text-navy-dark/60" htmlFor="redacao_textos">
+          <label className="mt-3 block text-[13px] font-semibold text-navy-dark" htmlFor="redacao_textos">
             Textos motivadores
           </label>
           <textarea
@@ -221,10 +221,10 @@ export default async function EscolherQuestoesSimuladoPage({
             name="redacao_textos"
             rows={5}
             defaultValue={s.redacao?.textos_motivadores ?? ""}
-            className="mt-1 w-full rounded-lg border p-2 text-sm"
+            className="mt-1 w-full rounded-xl border p-2.5 text-sm"
           />
 
-          <label className="mt-3 block text-xs font-semibold text-navy-dark/60" htmlFor="redacao_instrucoes">
+          <label className="mt-3 block text-[13px] font-semibold text-navy-dark" htmlFor="redacao_instrucoes">
             Instruções da proposta
           </label>
           <textarea
@@ -232,17 +232,17 @@ export default async function EscolherQuestoesSimuladoPage({
             name="redacao_instrucoes"
             rows={3}
             defaultValue={s.redacao?.instrucoes ?? ""}
-            className="mt-1 w-full rounded-lg border p-2 text-sm"
+            className="mt-1 w-full rounded-xl border p-2.5 text-sm"
           />
         </fieldset>
 
-        <SubmitButton pendingText="Salvando..." className="mt-4 rounded-lg bg-navy px-5 py-2 text-sm font-semibold text-white">
+        <SubmitButton pendingText="Salvando..." className="mt-4 min-h-11 w-full rounded-xl bg-navy px-5 text-sm font-bold text-white sm:w-auto">
           Salvar dados
         </SubmitButton>
       </form>
 
       <form action={salvarComId} className="mt-6">
-        <div className="overflow-hidden rounded-2xl shadow">
+        <div className="overflow-hidden rounded-2xl border border-navy-dark/10">
           <SeletorQuestoes
             questoes={questoes}
             jaSelecionadas={idsJaSelecionados}
@@ -254,7 +254,7 @@ export default async function EscolherQuestoesSimuladoPage({
         {questoes.length > 0 && (
           <SubmitButton
             pendingText="Salvando..."
-            className="mt-5 rounded-full bg-orange px-6 py-3 font-display font-bold text-white hover:bg-orange-dark"
+            className="mt-5 w-full rounded-xl bg-orange px-6 py-3 font-display font-bold text-white hover:bg-orange-dark sm:w-auto"
           >
             Salvar seleção
           </SubmitButton>

@@ -3,6 +3,7 @@ import { useState, useTransition } from "react";
 import { PageHeader, Card } from "@/components/admin/card";
 import { Icon } from "@/components/admin/icon";
 import { Toggle, Toast, useToast, PrimaryButton, GhostButton, TextInput, FieldLabel } from "@/components/admin/interactive";
+import { BotaoIcone, FormularioLateral, LinhaDeConteudo } from "@/components/admin/lista";
 import { criarLink, atualizarLink, alternarAtivoLink, excluirLink } from "./actions";
 
 export function LinksManager({ links: inicial }: { links: any[] }) {
@@ -72,43 +73,37 @@ export function LinksManager({ links: inicial }: { links: any[] }) {
 
   return (
     <div>
-      <PageHeader title="Links Externos" subtitle="Páginas parceiras que abrem no app do aluno" />
-      <div className="grid gap-3 lg:grid-cols-[1fr_1.4fr]">
-        <Card>
-          <h2 className="text-sm font-extrabold text-navy-dark">{editId ? "Editar link" : "Adicionar link"}</h2>
+      <PageHeader title="Links externos" subtitle="Páginas parceiras que abrem no app do aluno" />
+      <div className="grid gap-3 xl:grid-cols-[1fr_1.4fr]">
+        <FormularioLateral titulo={editId ? "Editar link" : "Adicionar link"} editando={editId}>
           <FieldLabel>Título</FieldLabel>
           <TextInput value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Ex.: Livro digital · Química" />
           <FieldLabel>URL</FieldLabel>
           <TextInput value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://..." />
           <div className="mt-4 flex gap-2">
-            <PrimaryButton onClick={salvar}>{editId ? "SALVAR ALTERAÇÕES" : "ADICIONAR LINK"}</PrimaryButton>
+            <PrimaryButton onClick={salvar}>{editId ? "Salvar alterações" : "Adicionar link"}</PrimaryButton>
             {editId && <GhostButton onClick={limpar}>Cancelar</GhostButton>}
           </div>
-          <div className="mt-4 flex items-center gap-2 rounded-[11px] bg-blue-soft p-3 text-[10.5px] font-semibold leading-relaxed text-navy-dark">
+          <div className="mt-4 flex items-center gap-2 rounded-[11px] bg-blue-soft p-3 text-xs font-semibold leading-relaxed text-navy-dark">
             <Icon name="bot" size={14} className="shrink-0 text-orange" />
             Os links abrem no app sem tirar o aluno da plataforma.
           </div>
-        </Card>
-        <Card className="!p-0 sm:!px-[18px]">
-          {links.map((l, i) => (
-            <div key={l.id} className={`flex items-center gap-3 py-3.5 ${i < links.length - 1 ? "border-b border-navy-dark/10" : ""}`}>
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-blue-soft text-navy-dark">
-                <Icon name="link2" size={15} />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-bold text-navy-dark">{l.titulo}</p>
-                <p className="truncate text-xs font-semibold text-navy-dark/40">{l.url}</p>
-              </div>
+        </FormularioLateral>
+        <Card className="min-w-0 !p-0">
+          {links.map((l) => (
+            <LinhaDeConteudo
+              key={l.id}
+              icone="link2"
+              titulo={l.titulo}
+              detalhe={<span className="line-clamp-1 break-all">{l.url}</span>}
+              situacao={<span className={l.ativo ? "text-green" : "text-navy-dark/70"}>{l.ativo ? "Ativo" : "Oculto"}</span>}
+            >
               <Toggle on={l.ativo} onClick={() => alternar(l.id, l.ativo)} />
-              <button type="button" onClick={() => editar(l)} className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-navy-dark/5 text-navy-dark/60" title="Editar">
-                <Icon name="pencil" size={14} />
-              </button>
-              <button type="button" onClick={() => excluir(l.id)} className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-red/10 text-red" title="Excluir">
-                <Icon name="trash" size={14} />
-              </button>
-            </div>
+              <BotaoIcone icone="pencil" titulo="Editar" onClick={() => editar(l)} />
+              <BotaoIcone icone="trash" titulo="Excluir" tom="perigo" onClick={() => excluir(l.id)} />
+            </LinhaDeConteudo>
           ))}
-          {links.length === 0 && <p className="py-6 text-center text-sm text-navy-dark/50">Nenhum link cadastrado.</p>}
+          {links.length === 0 && <p className="py-6 text-center text-sm text-navy-dark/70">Nenhum link cadastrado.</p>}
         </Card>
       </div>
       <Toast message={toast} />

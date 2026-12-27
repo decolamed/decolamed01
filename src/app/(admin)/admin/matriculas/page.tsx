@@ -103,7 +103,7 @@ export default async function AdminMatriculasPage({
     <div>
       <PageHeader
         title="Matrículas"
-        subtitle="Quem tem acesso à plataforma, em qual plano e desde quando. É aqui que se libera, bloqueia ou cancela o acesso de um aluno."
+        subtitle="Libere, bloqueie ou cancele o acesso de cada aluno."
       />
       <AdminAlert
         erro={
@@ -147,10 +147,10 @@ export default async function AdminMatriculasPage({
                       {m.aluno.nome ?? "—"}
                     </Link>
                   ) : (
-                    <p className="text-navy-dark/50">Sem aluno vinculado</p>
+                    <p className="text-navy-dark/70">Sem aluno vinculado</p>
                   )}
-                  <p className="break-all text-xs font-semibold text-navy-dark/50">{m.aluno?.email}</p>
-                  <div className="mt-1.5">
+                  <p className="break-all text-[13px] font-medium text-navy-dark/70">{m.aluno?.email}</p>
+                  <div className="mt-1.5 text-sm">
                     <WhatsappButton telefone={m.aluno?.telefone ?? null} nome={m.aluno?.nome ?? "Aluno"} />
                   </div>
                 </div>
@@ -171,11 +171,11 @@ export default async function AdminMatriculasPage({
             }
           ]}
           acoes={(m) => (
-            <form action={alterarStatus} className="flex flex-wrap gap-3 text-xs font-bold">
+            <form action={alterarStatus} className="grid w-full grid-cols-3 gap-2 xl:flex">
               <input type="hidden" name="id" value={m.id} />
               <SubmitButton name="status" value="ativa" pendingText="..." className="text-green hover:underline">Liberar</SubmitButton>
               <SubmitButton name="status" value="bloqueada" pendingText="..." className="text-red hover:underline">Bloquear</SubmitButton>
-              <SubmitButton name="status" value="cancelada" pendingText="..." className="text-navy-dark/60 hover:underline">Cancelar</SubmitButton>
+              <SubmitButton name="status" value="cancelada" pendingText="..." className="text-navy-dark/70 hover:underline">Cancelar</SubmitButton>
             </form>
           )}
         />
