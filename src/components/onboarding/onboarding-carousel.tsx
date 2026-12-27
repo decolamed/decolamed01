@@ -11,7 +11,7 @@ import { CENAS } from "./cenas";
 const SLIDES = [
   {
     titulo: "Bem-vindo à Decola Med",
-    texto: "Aulas, questões, flashcards e simulados para o vestibular de Medicina, tudo num só lugar."
+    texto: "Aulas, questões, flashcards e simulados para o vestibular de Medicina da FACAPE, tudo num só lugar."
   },
   {
     titulo: "Uma missão por dia",

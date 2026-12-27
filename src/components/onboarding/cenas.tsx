@@ -146,7 +146,7 @@ function CenaTreino() {
   );
 }
 
-function CenaInstalar() {
+export function CenaInstalar() {
   return (
     <Quadro rotulo="O ícone da Decola Med na tela inicial do celular">
       <circle cx={160} cy={150} r={128} fill={AZUL} opacity={0.35} />

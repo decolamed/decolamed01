@@ -34,6 +34,7 @@ import { FestaDaRota, FestaDaSemana } from "@/components/aluno/voo/festas";
 import { AssuntosCriticos, CartaoAltitude, DesempenhoPorMateria, GradeDeMetricas, PrecisaoDaSemana, RotaDeMaiorGanho, SimuladosDoPainel } from "@/components/aluno/voo/painel-voo";
 import { Atalhos, AulaEncontrada, Biblioteca, CapaDaDisciplina, CartaoDeAula, ContinuarQuestoes, Disciplinas, ListaDeAulas, ListaDeResultados, MaisRecursos, PedirAula, QuestoesPorDisciplina, ResumoDeQuestoes, type ResumoDaDisciplina } from "@/components/aluno/voo/estudos-voo";
 import { BrasaoEmDestaque, FestaDoBrasao, GradeDeBrasoes, ListaDeDesafios, type Brasao } from "@/components/aluno/voo/conquistas-voo";
+import { InstalarAplicativo } from "@/components/aluno/voo/instalar-voo";
 import { Barra, Pilulas } from "@/components/aluno/voo/pecas";
 import { desafiosDaSemana, desafiosDeLongoPrazo, desempenhoPorMateria, semanaDe, type Desafio } from "@/lib/site/desempenho-voo";
 import styles from "./decola-app.module.css";
@@ -4434,7 +4435,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
                   () => this.setState({ mostrarOnboarding: true }),
                   () => this.nav("tutorial", { tutStep: 0 }),
                   () => window.open(this.props.whatsappSuporte, "_blank", "noopener,noreferrer"),
-                  () => this.setState({ screen: "tutorial", tutStep: 0 }),
+                  () => this.nav("instalar", { mostrarInstrucoesPWA: false }),
                   () => this.abrirWhatsappErro()
                 ][i],
                 style: { display: "flex", gap: 12, alignItems: "center", padding: "13px 0", borderBottom: i < 4 ? "1px solid " + C.line : "none", cursor: "pointer" }
@@ -5555,6 +5556,14 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
     ]);
   }
 
+  scrInstalar() {
+    const { C, h } = this.ui();
+    return this.screenWrap([
+      this.head("Instalar aplicativo", { back: "config" }),
+      this.bloco("instalar", h(InstalarAplicativo, { C, instalado: this.state.pwaInstalada, passoAPasso: this.state.mostrarInstrucoesPWA, instalar: () => this.instalarApp() }), 4)
+    ]);
+  }
+
   scrTutorial() {
     const { C, h, I, btn } = this.ui();
     const S = this.state;
@@ -5675,6 +5684,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
       "flashcards-select": () => this.scrFlashcardsSelecao(),
       redacao: () => this.scrRedacao(),
       tutorial: () => this.scrTutorial(),
+      instalar: () => this.scrInstalar(),
       anotacoes: () => this.scrAnotacoes()
     };
     // Última defesa: o briefing não existe fora do plano adaptativo.
