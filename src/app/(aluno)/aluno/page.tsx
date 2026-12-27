@@ -7,7 +7,7 @@ import { mensagemConhecerVooGuiado, nomeDoPlanoNaTela } from "@/lib/site/nome-do
 import { diaDoDecolando, chavesConcluidas } from "@/lib/trilha/decolando";
 import { resolverCronograma } from "@/lib/trilha/resolver";
 import { cronogramaDeTela, datasDaRota, diaAtualDaRota } from "@/lib/trilha/rota";
-import { rotaDoAluno } from "@/lib/trilha/rota-persistencia";
+import { comSimuladosDoAluno, rotaDoAluno } from "@/lib/trilha/rota-persistencia";
 import { filtrarPorIdioma, normalizarIdioma, textoAdaptadoAoIdioma } from "@/lib/site/idioma-aluno";
 import { getNomeVestibular } from "@/lib/site/marca";
 import { getMateriasDoConteudo } from "@/lib/site/materias";
@@ -240,7 +240,7 @@ export default async function AlunoHomePage({
   // O Decolando não entra nesta condição: `temCopiloto` é falso para ele, e
   // ele segue no template de sempre, ancorado na matrícula.
   const aguardandoMentor = temCopiloto && !briefingData;
-  const diasAjustados = aguardandoMentor ? [] : rota ? cronogramaDeTela(rota) : diasResolvidos;
+  const diasAjustados = aguardandoMentor ? [] : rota ? cronogramaDeTela(rota) : await comSimuladosDoAluno(supabase, profile.id, diasResolvidos);
   // Datas reais de cada dia. Com rota, vêm decididas na geração; sem rota, a
   // tela segue extrapolando a partir do dia de hoje (Plano Decolando).
   const datasDoCronograma = rota ? datasDaRota(rota) : null;

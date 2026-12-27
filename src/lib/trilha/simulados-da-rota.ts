@@ -11,9 +11,9 @@ import type { SimuladoDisponivel } from "./rota";
 // ninguém.
 //
 // Agora quem escolhe é o admin, em /admin/configuracoes, sob as chaves
-// `voo_guiado.simulado_1_id` e `voo_guiado.simulado_2_id`. Isto é separado
-// dos itens de simulado do cronograma padrão (trilha_dias), que continuam
-// valendo só para o plano Decolando — os dois sistemas não se tocam.
+// `voo_guiado.simulado_1_id` e `voo_guiado.simulado_2_id`. O prefixo ficou por
+// história: a escolha vale para os DOIS planos. No Decolando ela preenche os
+// dias de simulado do cronograma padrão (ver `comSimuladosDecididos`).
 //
 // O POSICIONAMENTO não muda: `posicionarSimulados` continua decidindo em que
 // dia cada um cai. Aqui só se decide QUAL simulado é.
@@ -37,6 +37,19 @@ import type { SimuladoDisponivel } from "./rota";
 //                                  apagado ou vazio.
 //   • sem nada fixado            → usa a configuração atual e fixa.
 //
+// ─── Quem recomeça do zero ───────────────────────────────────────────────
+//
+// "Redefinir perfil" apaga as tentativas e o vínculo, então a segunda volta
+// voltava a abrir os mesmos dois simulados. Agora a redefinição guarda quais
+// ele já fez (ver simulados-feitos.ts) e `escolherParaNovaVolta` monta a nova
+// dupla com os padrões mais os EXTRAS cadastrados no painel:
+//
+//   • inéditos primeiro, na ordem do painel;
+//   • faltando inédito, repete o que ele fez menos vezes e, no empate, o
+//     último da lista. Com 1, 2 e um extra 3: a segunda volta é 3 e 2.
+//
+// Vale para os dois planos. Na primeira volta nada muda.
+//
 // Módulo puro de propósito: esta é a parte que precisa de teste, e ela não
 // depende de banco nenhum. Quem lê e grava é `rota-persistencia.ts`.
 // ============================================================================
@@ -51,6 +64,9 @@ export function chaveDoSimulado(ordem: number): string {
 
 /** As duas chaves, na ordem — para ler tudo numa consulta só. */
 export const CHAVES_DOS_SIMULADOS: string[] = ORDENS_DE_SIMULADO.map(chaveDoSimulado);
+
+/** Chave em `configuracoes` dos simulados extras: ids separados por vírgula. */
+export const CHAVE_DOS_EXTRAS = "voo_guiado.simulados_extras";
 
 /** Um simulado do catálogo, como a decisão precisa vê-lo. */
 export interface SimuladoDoCatalogo {
@@ -71,6 +87,13 @@ export interface EntradaDaDecisao {
   catalogo: Map<string, SimuladoDoCatalogo>;
   /** Ids de simulado que este aluno já realizou (simulado_tentativas). */
   realizados: Set<string>;
+  /** Simulados extras do painel, na ordem em que devem entrar. */
+  extras?: string[];
+  /**
+   * Quantas vezes ele fez cada simulado em voltas ANTERIORES, já apagadas pela
+   * redefinição. Vazio = primeira volta, e aí os extras não entram.
+   */
+  feitosAntes?: Record<string, number>;
 }
 
 export type MotivoDaEscolha =
@@ -100,6 +123,58 @@ function comoDisponivel(s: SimuladoDoCatalogo): SimuladoDisponivel {
 }
 
 /**
+ * Os simulados de quem está recomeçando. `ordem` traz só os utilizáveis,
+ * padrões primeiro e extras depois. Devolve até `quantos`, sem repetir entre si.
+ */
+export function escolherParaNovaVolta(ordem: string[], feitosAntes: Record<string, number>, quantos: number): string[] {
+  const lista = [...new Set(ordem)];
+  const vezes = (id: string) => feitosAntes[id] ?? 0;
+  const ineditos = lista.filter((id) => vezes(id) === 0).slice(0, quantos);
+  const repetidos = lista
+    .filter((id) => vezes(id) > 0)
+    .sort((a, b) => vezes(a) - vezes(b) || lista.indexOf(b) - lista.indexOf(a))
+    .slice(0, quantos - ineditos.length)
+    .sort((a, b) => lista.indexOf(a) - lista.indexOf(b));
+  return [...ineditos, ...repetidos];
+}
+
+/** Soma à memória os simulados desta volta: cada um conta uma vez por volta. */
+export function somarVolta(memoria: Record<string, number>, feitosNestaVolta: string[]): Record<string, number> {
+  const nova = { ...memoria };
+  new Set(feitosNestaVolta).forEach((id) => {
+    nova[id] = (nova[id] ?? 0) + 1;
+  });
+  return nova;
+}
+
+/**
+ * Põe os simulados decididos nos dias do cronograma padrão (Decolando). O
+ * primeiro item de simulado é a posição 1, o segundo é a 2. Sem decisão para a
+ * posição, o item fica como o admin deixou no cronograma. A posição do item no
+ * dia não muda, então o progresso continua batendo.
+ */
+export function comSimuladosDecididos<I extends { tipo: string; titulo: string; ref_id: string | null }, D extends { dia_numero: number; itens: I[] | null }>(
+  dias: D[],
+  simulados: (SimuladoDisponivel | null)[]
+): D[] {
+  let posicao = 0;
+  return [...dias]
+    .sort((a, b) => a.dia_numero - b.dia_numero)
+    .map((dia) => {
+      if (!(dia.itens ?? []).some((i) => i.tipo === "simulado")) return dia;
+      return {
+        ...dia,
+        itens: (dia.itens ?? []).map((item) => {
+          if (item.tipo !== "simulado") return item;
+          const escolhido = simulados[posicao++] ?? null;
+          if (!escolhido) return item;
+          return { ...item, ref_id: escolhido.id, titulo: escolhido.titulo };
+        })
+      };
+    });
+}
+
+/**
  * Decide qual simulado vai em cada uma das duas posições da rota.
  *
  * Determinístico e sem efeito colateral: a gravação dos novos vínculos sai
@@ -115,6 +190,25 @@ export function decidirSimuladosDaRota(entrada: EntradaDaDecisao): DecisaoDosSim
   const { configurados, fixados, catalogo, realizados } = entrada;
   const escolhas: EscolhaDeSimulado[] = [];
   const aFixar: { ordem: number; simuladoId: string }[] = [];
+
+  const feitosAntes = entrada.feitosAntes ?? {};
+  const padroesEExtras = [...ORDENS_DE_SIMULADO.map((o) => configurados[o] ?? null), ...(entrada.extras ?? [])].filter(
+    (id): id is string => Boolean(id && catalogo.get(id)?.utilizavel)
+  );
+  // Só conta como recomeço se ele fez algum dos simulados que estão em jogo.
+  const recomecou = padroesEExtras.some((id) => (feitosAntes[id] ?? 0) > 0);
+  const vinculoServe = (ordem: number) => {
+    const s = fixados[ordem] ? catalogo.get(fixados[ordem] as string) : null;
+    return Boolean(s && (s.utilizavel || realizados.has(s.id)));
+  };
+  const presos = ORDENS_DE_SIMULADO.filter(vinculoServe).map((o) => fixados[o] as string);
+  const daNovaVolta = recomecou
+    ? escolherParaNovaVolta(
+        padroesEExtras.filter((id) => !presos.includes(id)),
+        feitosAntes,
+        ORDENS_DE_SIMULADO.length - presos.length
+      )
+    : [];
 
   ORDENS_DE_SIMULADO.forEach((ordem) => {
     const fixado = fixados[ordem] ?? null;
@@ -139,7 +233,7 @@ export function decidirSimuladosDaRota(entrada: EntradaDaDecisao): DecisaoDosSim
     //    o que o aluno consegue de fato abrir: reservar o dia para um
     //    simulado vazio o mandaria a uma tela sem questões justamente no dia
     //    marcado para fazer a prova.
-    const configurado = configurados[ordem] ?? null;
+    const configurado = recomecou ? daNovaVolta.shift() ?? null : configurados[ordem] ?? null;
     const novo = configurado ? catalogo.get(configurado) ?? null : null;
     if (!novo?.utilizavel) {
       escolhas.push({ ordem, simulado: null, motivo: "sem-configuracao" });
@@ -162,6 +256,11 @@ export function decidirSimuladosDaRota(entrada: EntradaDaDecisao): DecisaoDosSim
     aFixar,
     escolhas
   };
+}
+
+/** Lê a lista de extras, na ordem do painel e sem repetição. */
+export function lerSimuladosExtras(valor: string | null | undefined): string[] {
+  return [...new Set((valor ?? "").split(",").map((id) => id.trim()).filter(Boolean))];
 }
 
 /** Lê os ids configurados a partir das linhas de `configuracoes`. */

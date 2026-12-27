@@ -15,7 +15,10 @@ import {
   lerSimuladosConfigurados,
   chaveDoSimulado,
   CHAVES_DOS_SIMULADOS,
-  ORDENS_DE_SIMULADO
+  ORDENS_DE_SIMULADO,
+  comSimuladosDecididos,
+  lerSimuladosExtras,
+  somarVolta
 } from "./simulados-da-rota.ts";
 
 const A = "aaaaaaaa-0000-0000-0000-000000000001";
@@ -212,4 +215,75 @@ test("lê as linhas de configuracoes e ignora o resto", () => {
 test("sem linhas, as duas posições vêm nulas — não indefinidas", () => {
   assert.deepEqual(lerSimuladosConfigurados([], cru), { 1: null, 2: null });
   assert.deepEqual(lerSimuladosConfigurados(null, cru), { 1: null, 2: null });
+});
+
+// ═════════════════════════════════════════ QUEM RECOMEÇA DO ZERO ═══════════
+const PADROES = { 1: A, 2: B };
+function recomecar({ extras = [], feitosAntes = {}, configurados = PADROES, fixados = {}, realizados = [] } = {}) {
+  return decidirSimuladosDaRota({ configurados, fixados, catalogo: catalogo(), realizados: new Set(realizados), extras, feitosAntes });
+}
+
+test("primeira volta: extra cadastrado não entra", () => {
+  assert.deepEqual(ids(recomecar({ extras: [C, D] })), [A, B]);
+});
+
+test("segunda volta com um extra: ele entra primeiro e só o 2 se repete", () => {
+  const d = recomecar({ extras: [C], feitosAntes: { [A]: 1, [B]: 1 } });
+  assert.deepEqual(ids(d), [C, B]);
+  assert.deepEqual(d.aFixar, [{ ordem: 1, simuladoId: C }, { ordem: 2, simuladoId: B }]);
+});
+
+test("segunda volta com dois extras: nenhum se repete, na ordem do painel", () => {
+  assert.deepEqual(ids(recomecar({ extras: [D, C], feitosAntes: { [A]: 1, [B]: 1 } })), [D, C]);
+});
+
+test("fez só o primeiro e reiniciou: segue com o 2 e o extra", () => {
+  assert.deepEqual(ids(recomecar({ extras: [C], feitosAntes: { [A]: 1 } })), [B, C]);
+});
+
+test("terceira volta: repete os que ele fez menos vezes", () => {
+  assert.deepEqual(ids(recomecar({ extras: [C], feitosAntes: { [A]: 1, [B]: 2, [C]: 1 } })), [A, C]);
+});
+
+test("sem extras cadastrados, quem recomeça repete os dois padrões", () => {
+  assert.deepEqual(ids(recomecar({ feitosAntes: { [A]: 1, [B]: 1 } })), [A, B]);
+});
+
+test("extra desativado ou vazio não entra", () => {
+  assert.deepEqual(ids(recomecar({ extras: [VAZIO, DESATIVADO], feitosAntes: { [A]: 1, [B]: 1 } })), [A, B]);
+});
+
+test("depois de fixada, a nova dupla não muda quando entra mais um extra", () => {
+  assert.deepEqual(ids(recomecar({ extras: [C, D], fixados: { 1: C, 2: B }, feitosAntes: { [A]: 1, [B]: 1 } })), [C, B]);
+});
+
+test("um vínculo que deixou de servir é trocado sem repetir o outro", () => {
+  assert.deepEqual(ids(recomecar({ extras: [C, D], fixados: { 1: DESATIVADO, 2: C }, feitosAntes: { [A]: 1, [B]: 1 } })), [D, C]);
+});
+
+test("cada volta conta uma vez, mesmo com várias tentativas do mesmo simulado", () => {
+  assert.deepEqual(somarVolta({ [A]: 1 }, [A, A, B]), { [A]: 2, [B]: 1 });
+});
+
+test("a lista de extras ignora vazio e repetido", () => {
+  assert.deepEqual(lerSimuladosExtras(`${C},,${D}, ${C}`), [C, D]);
+  assert.deepEqual(lerSimuladosExtras(undefined), []);
+});
+
+test("Decolando: os dias de simulado recebem a dupla e o resto não muda", () => {
+  const sim = (titulo) => ({ tipo: "simulado", titulo, ref_id: null });
+  const aula = { tipo: "aula", titulo: "Citologia", ref_id: "x" };
+  const dias = [
+    { dia_numero: 38, itens: [aula, sim("Simulado 2")] },
+    { dia_numero: 7, itens: [sim("Simulado 1")] },
+    { dia_numero: 8, itens: [aula] }
+  ];
+  const d = recomecar({ extras: [C], feitosAntes: { [A]: 1, [B]: 1 } });
+  const saida = comSimuladosDecididos(dias, d.simulados);
+  assert.deepEqual(saida.map((x) => x.dia_numero), [7, 8, 38]);
+  assert.equal(saida[0].itens[0].ref_id, C);
+  assert.deepEqual(saida[1].itens, [aula]);
+  assert.deepEqual(saida[2].itens[0], aula);
+  assert.equal(saida[2].itens[1].ref_id, B);
+  assert.deepEqual(comSimuladosDecididos(dias, [null, null])[0].itens[0], sim("Simulado 1"));
 });

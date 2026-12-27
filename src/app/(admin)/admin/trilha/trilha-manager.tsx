@@ -488,9 +488,9 @@ function DiaEditor({
                     não mudou. */}
                 {item.tipo === "simulado" && (
                   <p className="w-full text-[11px] text-navy-dark/50">
-                    Vale para o plano <strong>Decolando</strong>. No Voo Guiado quem manda é{" "}
+                    Marca o <strong>dia</strong> do simulado no plano Decolando. Qual simulado abre, nos dois planos, é o de{" "}
                     <a href="/admin/configuracoes" className="font-semibold text-navy hover:underline">
-                      Configurações → Simulados do Voo Guiado
+                      Configurações → Simulados da plataforma
                     </a>
                     .
                   </p>

@@ -7,7 +7,7 @@ import { diaDoDecolando } from "@/lib/trilha/decolando";
 import { listaOuVazio, linhaOuNula } from "@/lib/supabase/resultado";
 import { resolverCronograma } from "@/lib/trilha/resolver";
 import { cronogramaDeTela, datasDaRota, diaAtualDaRota } from "@/lib/trilha/rota";
-import { rotaDoAluno } from "@/lib/trilha/rota-persistencia";
+import { comSimuladosDoAluno, rotaDoAluno } from "@/lib/trilha/rota-persistencia";
 import { chaveDeItemTrilha, itensQueContam } from "@/lib/trilha/progresso";
 import { chaveSessaoExtra, chaveSessaoMissao, chaveSessaoTrilha } from "@/lib/trilha/sessao-questoes";
 import { nomeDoDiaDaSemana, dataBR } from "@/lib/site/data";
@@ -225,7 +225,7 @@ export default async function AlunoCronogramaPage() {
     // Plano Decolando: os mesmos 40 blocos para todos, sem briefing — e o
     // bloco atual é o primeiro ainda não concluído, não uma conta de dias
     // desde a matrícula. Ver lib/trilha/decolando.ts.
-    todosOsDias = resolvidos;
+    todosOsDias = await comSimuladosDoAluno(supabase, profile.id, resolvidos);
     // `concluidas` já vem do banco filtrado por concluida = true (ver a
     // consulta acima), então é exatamente o conjunto que a regra espera.
     //

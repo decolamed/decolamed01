@@ -12,10 +12,15 @@ import {
 import { comDuracaoReal, aulasReferenciadas, type DuracaoConhecida } from "@/lib/trilha/duracao-das-aulas";
 import { descreverViolacoes, requisitosDoTemplate, validarRota } from "@/lib/trilha/validador-rota";
 import { aplicarQuestoesExtras } from "@/lib/trilha/questoes-extras-servidor";
+import { lerSimuladosFeitos } from "@/lib/trilha/simulados-feitos";
 import {
+  CHAVE_DOS_EXTRAS,
   CHAVES_DOS_SIMULADOS,
+  ORDENS_DE_SIMULADO,
+  comSimuladosDecididos,
   decidirSimuladosDaRota,
   lerSimuladosConfigurados,
+  lerSimuladosExtras,
   type SimuladoDoCatalogo
 } from "@/lib/trilha/simulados-da-rota";
 import { contextoVazio, type ContextoDoAluno } from "@/lib/trilha/prioridade";
@@ -247,12 +252,12 @@ async function contextoDaRota(
   supabase: ClienteSupabase,
   alunoId: string
 ): Promise<{ simulados: (SimuladoDisponivel | null)[]; nomeVestibular: string | null }> {
-  const [{ data: simulados, error }, { data: vinculos }, { data: marca }, { data: configs }, { data: fixadosData }, { data: tentativas }] =
+  const [{ data: simulados, error }, { data: vinculos }, { data: marca }, { data: configs }, { data: fixadosData, error: erroFixados }, { data: tentativas }] =
     await Promise.all([
       supabase.from("simulados").select("id, titulo, ativo, redacao, tempo_minutos"),
       supabase.from("simulado_questoes").select("simulado_id"),
       supabase.from("configuracoes").select("valor").eq("chave", "site.marca.vestibular").maybeSingle(),
-      supabase.from("configuracoes").select("chave, valor").in("chave", CHAVES_DOS_SIMULADOS),
+      supabase.from("configuracoes").select("chave, valor").in("chave", [...CHAVES_DOS_SIMULADOS, CHAVE_DOS_EXTRAS]),
       supabase.from("aluno_simulados_rota").select("ordem, simulado_id").eq("aluno_id", alunoId),
       supabase.from("simulado_tentativas").select("simulado_id").eq("aluno_id", alunoId)
     ]);
@@ -286,8 +291,23 @@ async function contextoDaRota(
     fixados[f.ordem] = f.simulado_id;
   });
 
+  // O que ele fez em voltas anteriores. Só interessa enquanto falta decidir
+  // alguma posição; com as duas fixadas, a resposta não mudaria nada.
+  let feitosAntes: Record<string, number> = {};
+  let memoriaFalhou = Boolean(erroFixados);
+  if (!memoriaFalhou && ORDENS_DE_SIMULADO.some((o) => !fixados[o] || !catalogo.get(fixados[o] as string)?.utilizavel)) {
+    try {
+      feitosAntes = await lerSimuladosFeitos(alunoId);
+    } catch (e) {
+      memoriaFalhou = true;
+      console.error("Rota: falha ao ler os simulados já feitos:", alunoId, e);
+    }
+  }
+  const linhasConfig = (configs as { chave: string; valor: unknown }[] | null) ?? [];
   const decisao = decidirSimuladosDaRota({
-    configurados: lerSimuladosConfigurados(configs as { chave: string; valor: unknown }[], textoConfig),
+    configurados: lerSimuladosConfigurados(linhasConfig, textoConfig),
+    extras: lerSimuladosExtras(textoConfig(linhasConfig.find((c) => c.chave === CHAVE_DOS_EXTRAS)?.valor)),
+    feitosAntes,
     fixados,
     catalogo,
     realizados: new Set(((tentativas as { simulado_id: string }[]) ?? []).map((t) => t.simulado_id))
@@ -298,7 +318,10 @@ async function contextoDaRota(
   // simulado em /admin/configuracoes vale para quem ainda não tem vínculo,
   // não para quem já recebeu. Falha aqui não pode derrubar a tela — a rota
   // desta leitura segue válida e o vínculo é tentado de novo na próxima.
-  if (decisao.aFixar.length > 0) {
+  //
+  // Sem saber o que ele já fez, NÃO fixa: a escolha desta leitura pode ser um
+  // simulado repetido, e fixá-la tornaria o engano permanente.
+  if (decisao.aFixar.length > 0 && !memoriaFalhou) {
     const { error: erroFixar } = await supabase.from("aluno_simulados_rota").upsert(
       decisao.aFixar.map((f) => ({ aluno_id: alunoId, ordem: f.ordem, simulado_id: f.simuladoId })),
       { onConflict: "aluno_id,ordem" }
@@ -311,6 +334,28 @@ async function contextoDaRota(
   const nome = textoConfig((marca as { valor?: unknown } | null)?.valor).trim();
 
   return { simulados: decisao.simulados, nomeVestibular: nome || null };
+}
+
+/**
+ * O cronograma padrão (Decolando) com os simulados DESTE aluno nos dias de
+ * simulado. É a mesma decisão do Voo Guiado, com o mesmo vínculo por aluno.
+ *
+ * Qualquer falha devolve os dias como vieram: o item sem referência continua
+ * levando à lista de simulados, como sempre foi.
+ */
+export async function comSimuladosDoAluno(
+  supabase: ClienteSupabase,
+  alunoId: string,
+  dias: TrilhaDia[]
+): Promise<TrilhaDia[]> {
+  if (!dias.some((d) => (d.itens ?? []).some((i) => i.tipo === "simulado"))) return dias;
+  try {
+    const { simulados } = await contextoDaRota(supabase, alunoId);
+    return comSimuladosDecididos(dias, simulados);
+  } catch (e) {
+    console.error("Cronograma: falha ao escolher os simulados do aluno:", alunoId, e);
+    return dias;
+  }
 }
 
 /**

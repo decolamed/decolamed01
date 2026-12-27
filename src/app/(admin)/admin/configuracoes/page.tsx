@@ -11,7 +11,13 @@ import { getYoutubeApiKey, salvarYoutubeApiKey, removerYoutubeApiKey } from "@/l
 import { CAMPOS_CONFIG_COPILOTO } from "@/lib/copiloto/configuracao";
 import { textoConfig, valorConfig } from "@/lib/site/configuracoes";
 import { CHAVES_DOS_RESUMOS, TOTAL_DE_LIVROS, chaveDoResumo } from "@/lib/site/resumos-livros";
-import { CHAVES_DOS_SIMULADOS, ORDENS_DE_SIMULADO, chaveDoSimulado } from "@/lib/trilha/simulados-da-rota";
+import {
+  CHAVE_DOS_EXTRAS,
+  CHAVES_DOS_SIMULADOS,
+  ORDENS_DE_SIMULADO,
+  chaveDoSimulado,
+  lerSimuladosExtras
+} from "@/lib/trilha/simulados-da-rota";
 import { disponivelParaAluno, motivoIndisponivel } from "@/lib/site/avaliacoes";
 import { listaOuVazio } from "@/lib/supabase/resultado";
 
@@ -115,6 +121,16 @@ async function salvarSimuladosDoVooGuiado(formData: FormData) {
     })
   );
 
+  // Extras: um campo por posição, todos com o mesmo nome, na ordem da tela. Um
+  // simulado que já é padrão não vira extra dele mesmo.
+  const padroes = new Set(CHAVES_DOS_SIMULADOS.map((chave) => String(formData.get(chave) ?? "").trim()));
+  const extras = lerSimuladosExtras(formData.getAll(CHAVE_DOS_EXTRAS).map(String).join(",")).filter((id) => !padroes.has(id));
+  resultados.push(
+    await supabase
+      .from("configuracoes")
+      .upsert({ chave: CHAVE_DOS_EXTRAS, valor: valorConfig(extras.join(",")) }, { onConflict: "chave" })
+  );
+
   // A rota é regerada na leitura da tela do aluno, então basta revalidar.
   // Quem já tem vínculo em `aluno_simulados_rota` continua com o simulado
   // que recebeu — é a regra, não um efeito da revalidação.
@@ -122,12 +138,12 @@ async function salvarSimuladosDoVooGuiado(formData: FormData) {
   revalidatePath("/aluno");
   revalidatePath("/aluno/cronograma");
   if (resultados.some((r) => r.error)) {
-    redirect("/admin/configuracoes?erro=" + encodeURIComponent("Não foi possível salvar os simulados do Voo Guiado."));
+    redirect("/admin/configuracoes?erro=" + encodeURIComponent("Não foi possível salvar os simulados."));
   }
   redirect(
     "/admin/configuracoes?sucesso=" +
       encodeURIComponent(
-        "Simulados do Voo Guiado salvos — valem para os cronogramas gerados a partir de agora."
+        "Simulados salvos. Valem para quem começar ou reiniciar o cronograma a partir de agora."
       )
   );
 }
@@ -288,6 +304,9 @@ export default async function AdminConfiguracoesPage({
     }
   );
   const escolhidosVooGuiado = ORDENS_DE_SIMULADO.map((ordem) => valores.get(chaveDoSimulado(ordem)) ?? "");
+  // Os extras já salvos e mais dois campos vazios: salvou, aparecem outros.
+  const extrasSalvos = lerSimuladosExtras(valores.get(CHAVE_DOS_EXTRAS));
+  const camposDeExtras = [...extrasSalvos, "", ""];
   const repetido =
     escolhidosVooGuiado[0] !== "" && escolhidosVooGuiado[0] === escolhidosVooGuiado[1];
   const geminiConfigurada = Boolean(await getGeminiApiKey());
@@ -421,24 +440,19 @@ export default async function AdminConfiguracoesPage({
       </form>
 
       {/* ----------------------------------------------------------------
-          Simulados do Voo Guiado
+          Simulados da plataforma (os dois planos)
 
           Antes a rota pegava os dois simulados mais antigos por `created_at`
           e o admin não escolhia nada. Aqui ele escolhe.
 
-          Isto NÃO é o simulado do cronograma padrão: os itens de simulado de
-          /admin/trilha continuam valendo só para o plano Decolando. São dois
-          sistemas separados de propósito, e a tela diz isso.
+          No Decolando, o cronograma padrão (/admin/trilha) diz em que DIA há
+          simulado; qual simulado abre sai daqui, igual ao Voo Guiado.
           ---------------------------------------------------------------- */}
       <form action={salvarSimuladosDoVooGuiado} className="mt-8 max-w-xl rounded-2xl bg-white p-6 shadow">
-        <h2 className="font-display font-bold text-navy-dark">Simulados do Voo Guiado</h2>
+        <h2 className="font-display font-bold text-navy-dark">Simulados da plataforma</h2>
         <p className="mt-1 text-sm text-navy-dark/60">
-          Quais simulados a rota personalizada do Copiloto usa. O Copiloto continua decidindo <strong>quando</strong>{" "}
-          cada um cai no cronograma, de acordo com a janela até a prova; aqui você define <strong>quais</strong> são.
-        </p>
-        <p className="mt-2 rounded-xl bg-navy-dark/5 p-3 text-xs text-navy-dark/60">
-          Não confundir com os itens de simulado do <strong>cronograma padrão</strong> (Conteúdo → Cronograma), que
-          valem para o plano Decolando. Os dois são independentes: mudar um não mexe no outro.
+          Os dois simulados que todo aluno faz, no <strong>Decolando</strong> e no <strong>Voo Guiado</strong>. O dia de
+          cada um continua vindo do cronograma; aqui você define <strong>quais</strong> são.
         </p>
 
         <div className="mt-4 space-y-3">
@@ -448,7 +462,7 @@ export default async function AdminConfiguracoesPage({
             return (
               <div key={chave}>
                 <label className="text-sm font-semibold text-navy-dark" htmlFor={chave}>
-                  Simulado {ordem} do Voo Guiado
+                  Simulado {ordem}
                 </label>
                 <select
                   id={chave}
@@ -488,7 +502,41 @@ export default async function AdminConfiguracoesPage({
           </p>
         )}
 
-        <p className="mt-3 text-xs text-navy-dark/50">
+        <div className="mt-6 border-t pt-5">
+          <h3 className="font-display text-sm font-bold text-navy-dark">Simulados extras (para quem reinicia)</h3>
+          <p className="mt-1 text-sm text-navy-dark/60">
+            Quando o aluno redefine o perfil e recomeça do zero, os simulados que ele já fez dão lugar a estes, na ordem
+            da lista. Com um extra só, ele entra como primeiro e o Simulado 2 se repete. Com dois, nenhum se repete.
+          </p>
+          <div className="mt-4 space-y-3">
+            {camposDeExtras.map((atual, i) => (
+              <div key={i + atual}>
+                <label className="text-sm font-semibold text-navy-dark" htmlFor={`extra-${i}`}>
+                  Extra {i + 1}
+                </label>
+                <select
+                  id={`extra-${i}`}
+                  name={CHAVE_DOS_EXTRAS}
+                  defaultValue={atual}
+                  className="mt-1 w-full rounded-lg border bg-white p-3 text-sm"
+                >
+                  <option value="">— nenhum —</option>
+                  {simuladosDoCatalogo
+                    .filter((s) => s.id === atual || !escolhidosVooGuiado.includes(s.id))
+                    .map((s) => (
+                      <option key={s.id} value={s.id} disabled={!s.utilizavel && s.id !== atual}>
+                        {s.titulo}
+                        {s.utilizavel ? ` · ${s.totalQuestoes} questões` : ` · ${s.motivo}`}
+                      </option>
+                    ))}
+                </select>
+              </div>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-navy-dark/50">Precisa de mais? Salve e aparecem outros dois campos.</p>
+        </div>
+
+        <p className="mt-4 text-xs text-navy-dark/50">
           A troca vale para os cronogramas gerados a partir de agora. Alunos que já receberam um simulado continuam com
           o que foi atribuído — e um simulado já realizado nunca é substituído.
         </p>

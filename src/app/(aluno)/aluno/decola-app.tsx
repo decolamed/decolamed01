@@ -1472,7 +1472,8 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
       const pool = this.props.dados.flashcards;
       if (item.materia) this.iniciarFlashcards(this.embaralhar(pool.filter((c) => mesmaMateria(c.materia, item.materia))), false);
       else this.nav("flashcards-select");
-    } else if (item.tipo === "simulado" && !item.ref_id) {
+    } else if (item.tipo === "simulado" && (!item.ref_id || !this.props.dados.simuladoQuestoes[item.ref_id]?.length)) {
+      // Sem referência, ou sem questões carregadas: a prova abriria quebrada.
       this.nav("simulados");
     } else if (item.tipo === "simulado") {
       this.setState({ simId: item.ref_id, simView: "run", simIdx: 0, simAns: {}, simGrid: false, simSec: 0, screen: "simulados" });
@@ -3625,7 +3626,16 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
     const notas = tentativas.map((t) => t.nota_facape ?? t.nota);
     const media = notas.length ? Math.round(notas.reduce((a, b) => a + b, 0) / notas.length) : null;
     const melhor = notas.length ? Math.round(Math.max(...notas)) : null;
-    const destaque = d.sims[0];
+    // O próximo simulado do cronograma dele que ainda não foi feito. Sem um, o
+    // primeiro da lista, como antes.
+    const P = this.props.dados;
+    const doCronograma = [...(P.trilhaAnteriores ?? []), ...(P.trilhaHoje ? [P.trilhaHoje] : []), ...(P.trilhaProximos ?? [])]
+      .sort((a, b) => a.dia_numero - b.dia_numero)
+      .flatMap((dia) => dia.itens ?? [])
+      .filter((i) => i.tipo === "simulado" && i.ref_id && !tentativas.some((t) => t.simulado_id === i.ref_id))
+      .map((i) => d.sims.find((s) => s.id === i.ref_id))
+      .find(Boolean);
+    const destaque = doCronograma ?? d.sims[0];
     return this.screenWrap([
       this.head("Simulados de Voo", { back: "mapa" }),
       destaque
@@ -3633,7 +3643,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
             "div",
             { key: "next", style: { margin: "6px 18px 0" } },
             card({ background: C.headGrad, border: "none", color: "#fff" }, [
-              h("div", { key: "l", style: { fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,.6)", marginBottom: 6 } }, "Simulado em destaque"),
+              h("div", { key: "l", style: { fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,.6)", marginBottom: 6 } }, doCronograma ? "Próximo simulado do seu cronograma" : "Simulado em destaque"),
               h("div", { key: "t", style: { fontSize: 17, fontWeight: 900 } }, destaque.t),
               h("div", { key: "d", style: { fontSize: 12, color: "rgba(255,255,255,.7)", fontWeight: 600, marginTop: 4 } }, destaque.q + " questões · " + destaque.time + " · pesos oficiais"),
               destaque.q > 0
@@ -4372,8 +4382,8 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
             // não tem briefing nem Copiloto para reconstruir — ele volta ao
             // bloco 1 do mesmo cronograma de sempre.
             this.props.dados.temCopiloto
-              ? "Apaga seu histórico, progresso, estatísticas, cronograma personalizado e as adaptações do Copiloto. Seu cadastro, plano e créditos de redação continuam. Seu perfil é montado de novo a partir do briefing."
-              : "Apaga seu histórico, progresso e estatísticas, e devolve seu cronograma ao Dia 1. Seu cadastro, plano e créditos de redação continuam. Os 40 dias do plano continuam os mesmos."
+              ? "Apaga seu histórico, progresso, estatísticas, cronograma personalizado e as adaptações do Copiloto. Seu cadastro, plano e créditos de redação continuam. Seu perfil é montado de novo a partir do briefing. Guardamos só quais simulados você já fez, para trocar por outros quando houver."
+              : "Apaga seu histórico, progresso e estatísticas, e devolve seu cronograma ao Dia 1. Seu cadastro, plano e créditos de redação continuam. Os 40 dias do plano continuam os mesmos. Guardamos só quais simulados você já fez, para trocar por outros quando houver."
           ),
           this.state.resetConfirmando
             ? h("div", { key: "c", style: { marginTop: 12, display: "flex", flexDirection: "column", gap: 8 } }, [

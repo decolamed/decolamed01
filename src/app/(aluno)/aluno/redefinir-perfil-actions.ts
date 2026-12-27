@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { requireAcessoAluno } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
+import { gravarSimuladosFeitos, lerSimuladosFeitos } from "@/lib/trilha/simulados-feitos";
+import { somarVolta } from "@/lib/trilha/simulados-da-rota";
 
 /**
  * Zera a jornada do aluno e o devolve ao estado de conta recém-criada.
@@ -18,6 +20,10 @@ import { createClient } from "@/lib/supabase/server";
  *
  * Preserva: cadastro e autenticação, matrícula, plano e créditos de redação
  * — o item 19 é explícito em manter a conta.
+ *
+ * Fica também QUAIS simulados ele já fez (só o id, sem nota nem respostas),
+ * para a volta seguinte abrir os extras em vez de repetir a mesma prova. Ver
+ * lib/trilha/simulados-feitos.ts.
  *
  * A remoção acontece dentro de uma função no banco (redefinir_perfil_aluno)
  * para ser atômica: apagar metade das tabelas deixaria o aluno num estado
@@ -35,11 +41,42 @@ export async function redefinirPerfilAluno(): Promise<{ ok: true } | { ok: false
   const profile = await requireAcessoAluno();
   const supabase = createClient();
 
+  const falhou = { ok: false as const, erro: "Não foi possível redefinir seu perfil. Tente de novo." };
+
+  // Guarda ANTES de apagar: depois, as tentativas não existem mais e não há
+  // como saber. Se não der para guardar, nada é apagado.
+  let memoriaAnterior: Record<string, number> | null = null;
+  try {
+    const { data: tentativas, error: erroTentativas } = await supabase
+      .from("simulado_tentativas")
+      .select("simulado_id")
+      .eq("aluno_id", profile.id);
+    if (erroTentativas) throw new Error(erroTentativas.message);
+    const feitos = ((tentativas as { simulado_id: string | null }[]) ?? [])
+      .map((t) => t.simulado_id)
+      .filter((id): id is string => Boolean(id));
+    if (feitos.length > 0) {
+      const anterior = await lerSimuladosFeitos(profile.id);
+      await gravarSimuladosFeitos(profile.id, somarVolta(anterior, feitos));
+      memoriaAnterior = anterior;
+    }
+  } catch (e) {
+    console.error("Redefinir perfil: falha ao guardar os simulados já feitos:", profile.id, e);
+    return falhou;
+  }
+
   const { error } = await supabase.rpc("redefinir_perfil_aluno", { p_aluno_id: profile.id });
 
   if (error) {
     console.error("Falha ao redefinir perfil do aluno:", error.message);
-    return { ok: false, erro: "Não foi possível redefinir seu perfil. Tente de novo." };
+    // Nada foi apagado, então esta volta não pode contar como encerrada.
+    if (memoriaAnterior) {
+      const voltar = memoriaAnterior;
+      await gravarSimuladosFeitos(profile.id, voltar).catch((e) =>
+        console.error("Redefinir perfil: falha ao desfazer a memória de simulados:", profile.id, e)
+      );
+    }
+    return falhou;
   }
 
   revalidatePath("/aluno");
