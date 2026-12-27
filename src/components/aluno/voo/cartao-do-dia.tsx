@@ -184,13 +184,14 @@ export function ListaDePassos({ C, passos, atual }: { C: Cores; passos: PassoDoV
   const inicio = !longa || todos ? 0 : Math.min(Math.max(0, proximo - 1), passos.length - PASSOS_VISIVEIS);
   const visiveis = !longa || todos ? passos : passos.slice(inicio, inicio + PASSOS_VISIVEIS);
   const grupos = agrupar(visiveis);
-  // Uma matéria só: o topo do cartão já diz qual é.
-  const comTitulo = agrupar(passos).length > 1;
+  // Com uma matéria só, o nome dela não separa nada: fica apenas o título do
+  // reforço do Copiloto, quando houver.
+  const variasMaterias = new Set(agrupar(passos).filter((g) => !g.copiloto).map((g) => g.nome)).size > 1;
   return (
     <div style={{ borderTop: "1px solid " + C.line, paddingTop: 6 }}>
       {grupos.map((g, k) => (
         <div key={g.chave} style={{ marginTop: k ? 10 : 0 }}>
-          {comTitulo ? (
+          {g.copiloto || variasMaterias ? (
             <div style={{ display: "flex", alignItems: "center", gap: 9, minHeight: 36 }}>
               {g.copiloto ? (
                 <span style={{ width: 26, height: 26, borderRadius: 9, background: LARANJA, display: "flex", alignItems: "center", justifyContent: "center" }}>

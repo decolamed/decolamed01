@@ -2849,6 +2849,9 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
   /** Título do dia atual da rota — nunca um tema escrito no código. */
   tituloMissaoDoDia(): string {
     const voo = this.vooDeHoje();
+    // No Decolando os blocos são fixos e misturam assuntos: o nome de uma
+    // matéria no alto dava a entender que o dia inteiro era só dela.
+    if (voo && this.plan() === "decolando" && voo.tipo === "estudo") return "Sua missão de hoje";
     if (voo) return voo.titulo;
     const dia = this.props.dados.trilhaHoje;
     if (dia?.titulo) return dia.titulo;

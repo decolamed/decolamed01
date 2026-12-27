@@ -158,6 +158,10 @@ export function tituloDaAula(original: string): TituloDeAula {
     titulo = titulo + (/[?!:]$/.test(titulo) ? " " : ": ") + (manter ? segunda : segunda[0].toLowerCase() + segunda.slice(1));
   }
   titulo = titulo.replace(/!{2,}/g, "!").replace(/\?{2,}/g, "?").replace(/:\s*r[áa]pido e f[áa]cil$/i, "").replace(/(?<!\.)\.$/, "").replace(/^./, (c) => (/^p(?:OH|H)/.test(titulo) ? c : c.toUpperCase()));
+  // "Orações coordenadas ou subordinadas? Entenda as diferenças!": a chamada
+  // depois da pergunta só empurra o título para fora da linha.
+  const chamada = titulo.length > 45 ? /^(.{12,}?\?)\s+\S/.exec(titulo) : null;
+  if (chamada) titulo = chamada[1];
   // Série do professor sem outro nome: "Trabalho de uma força", aulas 1, 2 e 5.
   // Sem o número, três linhas diferentes ficariam iguais.
   if (serie && lista.length === 1 && !autor && !modulo) titulo += `, aula ${serie}`;

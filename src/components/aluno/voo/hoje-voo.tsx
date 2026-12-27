@@ -14,7 +14,7 @@ const cartao = (C: Cores): React.CSSProperties => ({ background: C.card, border:
 export function CartaoSequencia({ C, sequencia, diasEstudados, hoje }: { C: Cores; sequencia: number; diasEstudados: Set<string>; hoje: string }) {
   const estudouHoje = diasEstudados.has(hoje);
   const domingo = somarDias(hoje, -diaDaSemana(hoje));
-  const texto = estudouHoje ? (sequencia > 1 ? "Sequência mantida!" : "Boa! Volte amanhã") : sequencia > 0 ? `Estude hoje e chegue a ${sequencia + 1}` : "Estude hoje e comece a sua";
+  const texto = estudouHoje ? (sequencia > 1 ? "Sequência mantida!" : "Boa! Volte amanhã") : sequencia > 0 ? `Estude hoje e chegue a ${sequencia + 1}` : "Estude hoje para começar";
   return (
     <div style={{ ...cartao(C), padding: "12px 14px", display: "flex", alignItems: "center", gap: 12 }}>
       <svg width={36} height={42} viewBox="0 0 24 24" aria-hidden="true" style={{ flexShrink: 0 }}>
@@ -35,7 +35,7 @@ export function CartaoSequencia({ C, sequencia, diasEstudados, hoje }: { C: Core
           return (
             <div key={i} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
               <span style={{ fontSize: 11, fontWeight: 700, color: ehHoje ? C.orange : C.sub }}>{l}</span>
-              <span role="img" aria-label={dataBR(data) + (feito ? ": estudou" : ehHoje ? ": hoje" : ": sem estudo")} style={{ width: 20, height: 20, borderRadius: 20, display: "flex", alignItems: "center", justifyContent: "center", background: feito ? LARANJA : ehHoje ? "transparent" : C.chip, border: ehHoje || feito ? "2px solid " + LARANJA : "2px solid transparent" }}>
+              <span role="img" aria-label={dataBR(data) + (feito ? ": estudou" : ehHoje ? ": hoje" : ": sem estudo")} style={{ width: "100%", maxWidth: 20, aspectRatio: "1", boxSizing: "border-box", borderRadius: 20, display: "flex", alignItems: "center", justifyContent: "center", background: feito ? LARANJA : ehHoje ? "transparent" : C.chip, border: ehHoje || feito ? "2px solid " + LARANJA : "2px solid transparent" }}>
                 {feito ? <Traco nome="certo" tamanho={11} cor="#fff" peso={4.5} /> : null}
               </span>
             </div>

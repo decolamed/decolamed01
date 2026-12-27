@@ -10,7 +10,7 @@ test("tira canal, módulo e caixa alta dos títulos do YouTube", () => {
   assert.equal(t("VALOR SEMÂNTICO DAS PREPOSIÇÕES PARA PROVAS - Profa. Pamba"), "Valor semântico das preposições para provas");
   assert.equal(t("Mitose - Aula 32 - Módulo I: Biologia Celular | Prof. Gui"), "Mitose");
   assert.equal(t("MEGA AULA COMPLETA de VETORES!!!(Mais link para resolução de DEZENAS de exercícios)-Professor Boaro"), "Mega aula completa de vetores!");
-  assert.equal(t("🟣 ORAÇÕES COORDENADAS OU SUBORDINADAS? ENTENDA AS DIFERENÇAS! | Português do Zero"), "Orações coordenadas ou subordinadas? Entenda as diferenças!");
+  assert.equal(t("🟣 ORAÇÕES COORDENADAS OU SUBORDINADAS? ENTENDA AS DIFERENÇAS! | Português do Zero"), "Orações coordenadas ou subordinadas?");
 });
 
 test("preserva siglas e nomes próprios", () => {
