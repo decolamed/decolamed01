@@ -11,6 +11,7 @@ import {
   type RevisaoBruta,
   type TentativaBruta
 } from "@/lib/site/desempenho";
+import { lerTudo } from "@/lib/supabase/ler-tudo";
 
 // ============================================================================
 // A LEITURA do desempenho — as mesmas consultas para o aluno e para o admin
@@ -90,9 +91,15 @@ export async function resumosDosAlunos(
   if (alunoIds.length === 0) return resumos;
 
   const [{ data: respostas }, { data: revisoes }, { data: tentativas }] = await Promise.all([
-    supabase.from("respostas_aluno").select("aluno_id, correta, created_at").in("aluno_id", alunoIds),
-    supabase.from("flashcard_revisoes").select("aluno_id, lembrou, created_at").in("aluno_id", alunoIds),
-    supabase.from("simulado_tentativas").select("aluno_id, nota, created_at").in("aluno_id", alunoIds)
+    lerTudo<RespostaBruta & { aluno_id: string }>(() =>
+      supabase.from("respostas_aluno").select("aluno_id, correta, created_at").in("aluno_id", alunoIds).order("id")
+    ),
+    lerTudo<RevisaoBruta & { aluno_id: string }>(() =>
+      supabase.from("flashcard_revisoes").select("aluno_id, lembrou, created_at").in("aluno_id", alunoIds).order("id")
+    ),
+    lerTudo<TentativaBruta & { aluno_id: string }>(() =>
+      supabase.from("simulado_tentativas").select("aluno_id, nota, created_at").in("aluno_id", alunoIds).order("id")
+    )
   ]);
 
   const agrupar = <T extends { aluno_id: string }>(linhas: T[] | null) => {

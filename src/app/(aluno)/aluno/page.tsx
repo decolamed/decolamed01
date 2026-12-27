@@ -340,6 +340,7 @@ export default async function AlunoHomePage({
       whatsappErro={montarLinkWhatsapp(numeroWhatsapp, MENSAGEM_RELATO_ERRO)}
       abrirAulaId={searchParams?.aula ?? null}
       abrirPainel={searchParams?.tela === "painel"}
+      abrirConquistas={searchParams?.tela === "conquistas"}
       dados={{
         temCopiloto,
         // Voo Guiado esperando o mentor montar o cronograma inicial.

@@ -36,6 +36,7 @@ import { Atalhos, AulaEncontrada, Biblioteca, CapaDaDisciplina, CartaoDeAula, Co
 import { BrasaoEmDestaque, FestaDoBrasao, GradeDeBrasoes, ListaDeDesafios, type Brasao } from "@/components/aluno/voo/conquistas-voo";
 import { InstalarAplicativo } from "@/components/aluno/voo/instalar-voo";
 import { Barra, Pilulas } from "@/components/aluno/voo/pecas";
+import { brasoesDoAluno, type BrasaoCalculado } from "@/lib/site/brasoes";
 import { desafiosDaSemana, desafiosDeLongoPrazo, desempenhoPorMateria, semanaDe, type Desafio } from "@/lib/site/desempenho-voo";
 import styles from "./decola-app.module.css";
 import type {
@@ -169,6 +170,8 @@ interface DecolaAppProps {
   abrirAulaId?: string | null;
   /** `/aluno?tela=painel`: destino dos endereços antigos de Desempenho e Raio-X. */
   abrirPainel?: boolean;
+  /** `/aluno?tela=conquistas`: destino do endereço antigo de Conquistas. */
+  abrirConquistas?: boolean;
   dados: DecolaAppDados;
   // Vitrine somente-leitura usada em /preview-aluno (botão "Ver app do
   // aluno" do admin e "Demonstração grátis" do parceiro): mostra conteúdo
@@ -390,6 +393,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
       }
     }
     if (this.props.abrirPainel) this.nav("painel");
+    if (this.props.abrirConquistas) this.nav("conquistas");
     this._r = () => this.setState({ w: window.innerWidth });
     window.addEventListener("resize", this._r);
     this._r();
@@ -804,7 +808,6 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
       ...this.hangarEstudosEstaticos(),
       subjects,
       ranking: P.ranking.map((r, i) => ({ p: i + 1, n: r.nome, xp: String(r.xp), me: r.aluno_id === this.props.alunoId, id: r.aluno_id })),
-      badges: this.badgesReais(),
       // Mesma regra da aba Atividades (lib/site/avaliacoes.ts): um simulado
       // sem questões e sem redação não é ofertado em lugar nenhum. Antes esta
       // lista mostrava simulados vazios que a aba Atividades escondia — duas
@@ -854,47 +857,17 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
       }))
     };
   }
-  // Mesmo cálculo de /aluno/conquistas (contagens reais de respostas,
-  // revisões, tentativas e posição no ranking) — ver essa página para o
-  // detalhe de cada critério.
-  badgesReais() {
+  // A regra de cada brasão está em lib/site/brasoes.ts, a mesma que a tela
+  // Conquistas do administrador usa para contar.
+  brasoes(): BrasaoCalculado[] {
     const P = this.props.dados;
-    const totalQuestoes = P.respostas.length;
-    const acertosQuestoes = P.respostas.filter((r) => r.correta).length;
-    const precisao = totalQuestoes > 0 ? Math.round((acertosQuestoes / totalQuestoes) * 100) : 0;
-    const totalFlashcards = P.revisoes.filter((r) => r.lembrou).length;
-    const totalSimulados = P.tentativas.length;
-    const minhaPosicao = this.minhaPosicao() ?? 0;
-    const ate = (n: number, meta: number) => Math.min(100, Math.round((n / meta) * 100));
-    const badges = [
-      { id: "questoes10", ic: "target", t: "Primeiras 10 Questões", got: totalQuestoes >= 10, prog: Math.min(totalQuestoes, 10) + "/10", pct: ate(totalQuestoes, 10), como: "Responda 10 questões." },
-      { id: "questoes100", ic: "star4", t: "100 Questões", got: totalQuestoes >= 100, prog: Math.min(totalQuestoes, 100) + "/100", pct: ate(totalQuestoes, 100), como: "Responda 100 questões." },
-      { id: "revisor", ic: "cards", t: "Revisor Dedicado", got: totalFlashcards >= 50, prog: Math.min(totalFlashcards, 50) + "/50", pct: ate(totalFlashcards, 50), como: "Lembre 50 flashcards." },
-      { id: "simulado", ic: "file", t: "Primeiro Simulado", got: totalSimulados >= 1, prog: Math.min(totalSimulados, 1) + "/1", pct: ate(totalSimulados, 1), como: "Conclua um simulado." },
-      {
-        id: "precisao",
-        ic: "dna",
-        t: "Precisão 90%+",
-        got: totalQuestoes >= 20 && precisao >= 90,
-        prog: totalQuestoes >= 20 ? precisao + "%" : totalQuestoes + "/20",
-        pct: totalQuestoes >= 20 ? ate(precisao, 90) : 0,
-        como: "Chegue a 90% de acertos com 20 questões ou mais."
-      },
-      { id: "expert", ic: "trophy", t: "Simulado Expert", got: totalSimulados >= 3, prog: Math.min(totalSimulados, 3) + "/3", pct: ate(totalSimulados, 3), como: "Conclua 3 simulados." },
-      {
-        id: "top10",
-        ic: "award",
-        t: "Top 10 Ranking",
-        got: minhaPosicao > 0 && minhaPosicao <= 10,
-        prog: minhaPosicao > 0 ? minhaPosicao + "º lugar" : "sem pontos",
-        pct: minhaPosicao > 0 ? ate(10, minhaPosicao) : 0,
-        como: "Entre nos 10 primeiros do ranking."
-      }
-    ];
-    return badges.map((b) => ({ ...b, lock: false }));
-  }
-  brasoes(): (Brasao & { como: string })[] {
-    return this.badgesReais().map((b) => ({ id: b.id, titulo: b.t, imagem: `/assets/voo/medalhas/${b.id}.svg`, conquistado: b.got, progresso: b.prog, pct: b.got ? 100 : Math.min(b.pct, 99), como: b.como }));
+    return brasoesDoAluno({
+      questoes: P.respostas.length,
+      acertos: P.respostas.filter((r) => r.correta).length,
+      flashcards: P.revisoes.filter((r) => r.lembrou).length,
+      simulados: P.tentativas.length,
+      posicao: this.minhaPosicao()
+    }).map((b) => ({ ...b, pct: b.conquistado ? 100 : Math.min(b.pct, 99) }));
   }
   // Questões reais do simulado em andamento (sem resposta_correta — ver
   // comentário em page.tsx). A correção de verdade só acontece no servidor,

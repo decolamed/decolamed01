@@ -5,7 +5,7 @@ import type { Desafio } from "@/lib/site/desempenho-voo";
 import { Barra, botaoLaranja, cartaoVoo, limpo, Raios, Traco, VERDE, type Cores } from "./pecas";
 
 // Conquistas (Decola MED 3.0). As regras de cada brasão continuam em
-// badgesReais() (decola-app.tsx); aqui é só o desenho.
+// lib/site/brasoes.ts; aqui é só o desenho.
 
 export interface Brasao {
   id: string;
