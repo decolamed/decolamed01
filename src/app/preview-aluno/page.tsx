@@ -55,7 +55,9 @@ export default async function PreviewAlunoPage() {
       nome={profile.nome}
       email={profile.email}
       plano="voo-guiado"
+      nomePlano="Voo Guiado"
       whatsappSuporte="#"
+      whatsappVooGuiado="#"
       whatsappRedacao="#"
       whatsappErro="#"
       demoMode

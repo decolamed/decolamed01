@@ -152,7 +152,11 @@ interface DecolaAppProps {
   nome: string;
   email: string;
   plano: "decolando" | "voo-guiado";
+  /** Nome do plano como aparece na tela ("Decolando", "Decolando PRO", "Voo Guiado"). */
+  nomePlano: string;
   whatsappSuporte: string;
+  /** Mesmo número do suporte, com a mensagem de quem quer conhecer o Voo Guiado. */
+  whatsappVooGuiado: string;
   whatsappRedacao: string;
   // Canal de comunicação de erros. É o MESMO número geral da plataforma
   // (`site.contato.whatsapp`), montado no servidor com a mensagem inicial —
@@ -2288,7 +2292,6 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
     const doneN = seq.filter((o) => o.done).length;
     const pct = seq.length ? Math.round((doneN / seq.length) * 100) : 0;
     const nextI = seq.findIndex((o) => !o.done);
-    const pro = this.plan() === "voo-guiado";
     const wk = this.weakest();
     const voo = this.vooDeHoje();
     // "Voo completo" segue a regra de dia concluído de sempre: só os itens do
@@ -2312,7 +2315,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
             (function (self) {
               const B = self.state.brief || {};
               const dd = B.prova ? Math.max(0, Math.ceil((+new Date(B.prova + "T12:00") - Date.now()) / 864e5)) : null;
-              return dd != null ? "Prova em " + dd + " dias · " + B.dias + " dias/sem · " + B.horas + "h/dia" : (pro ? "Voo Guiado" : "Plano Decolando") + " · sua rota de estudos está pronta";
+              return dd != null ? "Prova em " + dd + " dias · " + B.dias + " dias/sem · " + B.horas + "h/dia" : "Plano " + self.props.nomePlano + " · sua rota de estudos está pronta";
             })(this)
           )
         ]),
@@ -2490,7 +2493,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
     const ouro = C.dark ? C.yellow : "#a87300";
     return this.screenWrap([
       this.head("Painel de Bordo", { back: "mapa" }),
-      this.bloco("alt", h(CartaoAltitude, { C, xp: this.xpTotal(), iniciais: this.iniciais(), nome: this.props.nome || "Aluno Decola", plano: this.plan() === "voo-guiado" ? "Voo Guiado" : "Decolando" }), 2),
+      this.bloco("alt", h(CartaoAltitude, { C, xp: this.xpTotal(), iniciais: this.iniciais(), nome: this.props.nome || "Aluno Decola", plano: this.props.nomePlano }), 2),
       this.bloco(
         "mets",
         h(GradeDeMetricas, {
@@ -4849,7 +4852,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
           // plano, gerado no admin) e apenas redireciona pro login — mandar
           // o aluno pra lá era um botão que não cumpria o que promete. O
           // caminho real de upgrade é falar com a equipe.
-          btn("QUERO SABER MAIS →", () => window.open(this.props.whatsappSuporte, "_blank", "noopener,noreferrer"), { marginTop: 12, padding: "12px" })
+          btn("QUERO SABER MAIS →", () => window.open(this.props.whatsappVooGuiado, "_blank", "noopener,noreferrer"), { marginTop: 12, padding: "12px" })
         ])
       )
     ]);

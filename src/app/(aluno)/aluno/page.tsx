@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { PLANO_DO_ALUNO } from "@/lib/supabase/vinculos";
 import { montarLinkWhatsapp } from "@/lib/site/whatsapp";
 import { alunoTemCopiloto, planoDoAluno } from "@/lib/copiloto/permissao";
+import { mensagemConhecerVooGuiado, nomeDoPlanoNaTela } from "@/lib/site/nome-do-plano";
 import { diaDoDecolando, chavesConcluidas } from "@/lib/trilha/decolando";
 import { resolverCronograma } from "@/lib/trilha/resolver";
 import { cronogramaDeTela, datasDaRota, diaAtualDaRota } from "@/lib/trilha/rota";
@@ -120,14 +121,14 @@ export default async function AlunoHomePage({
   ] = await Promise.all([
     supabase
       .from("matriculas")
-      .select("planos(nome), acesso_liberado_em")
+      .select("acesso_liberado_em")
       .eq("aluno_id", profile.id)
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle(),
     supabase.from("configuracoes").select("valor").eq("chave", "site.contato.whatsapp").maybeSingle(),
     supabase.from("configuracoes").select("valor").eq("chave", "redacao.whatsapp").maybeSingle(),
-    supabase.from("profiles").select(`${PLANO_DO_ALUNO}(creditos_redacao)`).eq("id", profile.id).maybeSingle(),
+    supabase.from("profiles").select(`${PLANO_DO_ALUNO}(nome, creditos_redacao)`).eq("id", profile.id).maybeSingle(),
     supabase.from("questoes").select("*").eq("ativo", true).order("materia").order("created_at"),
     supabase.from("flashcards").select("*").eq("ativo", true).order("ordem", { ascending: true, nullsFirst: false }),
 
@@ -185,8 +186,11 @@ export default async function AlunoHomePage({
     supabase.from("estudos_botoes").select("*").eq("ativo", true).order("ordem")
   ]);
 
-  const planoNome = (matricula as any)?.planos?.nome as string | undefined;
-  const plano = planoNome && planoNome.toLowerCase().includes("guiado") ? "voo-guiado" : "decolando";
+  // O plano vem do CADASTRO (`profiles.plano_id`), a mesma chave que libera o
+  // Copiloto. Antes vinha do nome do plano na matrícula mais recente: quem foi
+  // trocado de plano no cadastro continuava com o selo do plano antigo.
+  const plano = temCopiloto ? "voo-guiado" : "decolando";
+  const nomePlano = nomeDoPlanoNaTela((perfilComPlano as any)?.planos?.nome, temCopiloto);
   const numeroWhatsapp = textoConfig(config?.valor);
   // O botão da redação leva ao WhatsApp da professora, não ao geral da
   // plataforma — eram dois números configurados e os dois botões abriam o
@@ -329,6 +333,8 @@ export default async function AlunoHomePage({
       nome={profile.nome}
       email={profile.email}
       plano={plano}
+      nomePlano={nomePlano}
+      whatsappVooGuiado={montarLinkWhatsapp(numeroWhatsapp, mensagemConhecerVooGuiado(nomePlano))}
       whatsappSuporte={montarLinkWhatsapp(numeroWhatsapp, "Olá! Preciso de ajuda com a plataforma Decola Med.")}
       whatsappRedacao={montarLinkWhatsapp(numeroWhatsappRedacao, "Olá! Quero enviar minha redação ✍")}
       whatsappErro={montarLinkWhatsapp(numeroWhatsapp, MENSAGEM_RELATO_ERRO)}
