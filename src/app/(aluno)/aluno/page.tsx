@@ -55,6 +55,9 @@ import type {
 // e valer na hora.
 const MENSAGEM_RELATO_ERRO = "Reportar erro";
 
+// A busca de Estudos pode consultar o YouTube e o Gemini (busca-actions.ts).
+export const maxDuration = 60;
+
 export default async function AlunoHomePage({
   searchParams
 }: {
@@ -62,7 +65,9 @@ export default async function AlunoHomePage({
   // permite a revisão em vídeo do Copiloto levar à AULA, e não a uma lista.
   // "Estudos" é uma tela dentro do app (um Client Component), não uma rota
   // do Next — não existe `/aluno/estudos` para onde apontar.
-  searchParams?: { aula?: string };
+  // `?tela=painel` abre o Painel: é para onde vão os endereços antigos de
+  // Desempenho e Raio-X, que agora são uma página só.
+  searchParams?: { aula?: string; tela?: string };
 }) {
   // Camada 2 de proteção (a camada 1 é o middleware): garante que mesmo que
   // a rota seja alcançada por algum outro caminho, o conteúdo só renderiza
@@ -328,6 +333,7 @@ export default async function AlunoHomePage({
       whatsappRedacao={montarLinkWhatsapp(numeroWhatsappRedacao, "Olá! Quero enviar minha redação ✍")}
       whatsappErro={montarLinkWhatsapp(numeroWhatsapp, MENSAGEM_RELATO_ERRO)}
       abrirAulaId={searchParams?.aula ?? null}
+      abrirPainel={searchParams?.tela === "painel"}
       dados={{
         temCopiloto,
         // Voo Guiado esperando o mentor montar o cronograma inicial.

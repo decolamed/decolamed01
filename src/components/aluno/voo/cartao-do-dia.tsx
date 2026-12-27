@@ -3,14 +3,19 @@
 import { useState } from "react";
 import type React from "react";
 import { duracaoCurta, siglaDaMateria, type DiaDoVoo } from "@/lib/trilha/calendario-voo";
+import { tituloDaAula } from "@/lib/trilha/titulo-da-aula";
 import { dataBR, diffDias, nomeDoDiaDaSemana } from "@/lib/site/data";
-import { AVIAO, Brilho, botaoLaranja, Estrela, LARANJA, limpo, NOITE, OURO, Raios, Traco, type Cores } from "./pecas";
+import { AVIAO, Brilho, botaoLaranja, Estrela, IconeMateria, LARANJA, limpo, NOITE, OURO, Raios, Traco, type Cores } from "./pecas";
 
 /** Uma linha da sequência do dia, no formato que decola-app.tsx já produzia. */
 export interface PassoDoVoo {
   id: string;
   t: string;
   d: string;
+  tipo?: string;
+  materia?: string | null;
+  /** Só quando a duração é conhecida de verdade. */
+  min?: number | null;
   ia: boolean;
   extra?: boolean;
   done: boolean;
@@ -18,7 +23,7 @@ export interface PassoDoVoo {
   toggle: (() => void) | null;
 }
 
-const PASSOS_VISIVEIS = 6;
+const PASSOS_VISIVEIS = 5;
 const PONTO_FEITO = "#c9f5dd";
 
 export function dataPorExtenso(iso: string, hoje: string): string {
@@ -49,6 +54,10 @@ function Picote({ C, fundo }: { C: Cores; fundo: string }) {
  *
  * O avião avança conforme os passos que CONTAM são cumpridos e, no último,
  * pousa no destino.
+ *
+ * O desenho todo escala com o cartão (viewBox). Com largura fixa em pixels,
+ * quatro matérias passavam da borda nos celulares de 360 px e a última parada
+ * aparecia cortada.
  */
 function RotaDoDia({ materias, fracao, pousou }: { materias: string[]; fracao: number; pousou: boolean }) {
   // Dias agrupados podem reunir muitas matérias; a passagem mostra até quatro
@@ -57,60 +66,114 @@ function RotaDoDia({ materias, fracao, pousou }: { materias: string[]; fracao: n
   const sigla = (m: string) => (materias.length > 4 && m.startsWith("mais ") ? "+" + m.slice(5) : siglaDaMateria(m));
   const n = paradas.length;
   const largura = n === 1 ? 214 : n === 2 ? 136 : 318;
-  const em = (u: number) => ({ x: 6 + (largura - 12) * u, y: (1 - u) * (1 - u) * 36 - 4 * u * (1 - u) + u * u * 36 });
-  const folga = 20 / largura;
+  // Com três ou mais paradas, cada ponto fica no centro da coluna do nome.
+  const margem = n > 2 ? largura / n / 2 : 6;
+  const vao = largura - 2 * margem;
+  const em = (u: number) => ({ x: margem + vao * u, y: (1 - u) * (1 - u) * 36 - 4 * u * (1 - u) + u * u * 36 });
+  const folga = 20 / vao;
   const u = pousou ? 1 : folga + (1 - 2.4 * folga) * fracao;
   const p = em(u);
-  const angulo = pousou ? 90 : Math.atan2(76 * (2 * u - 1), largura - 12) * 57.3 + 90;
-  const arco = `M6 36Q${largura / 2} -2 ${largura - 6} 36`;
+  const angulo = pousou ? 90 : Math.atan2(76 * (2 * u - 1), vao) * 57.3 + 90;
+  const arco = `M${margem} 36Q${largura / 2} -2 ${largura - margem} 36`;
   const legenda = pousou ? "#d9f7e7" : "#b9d3e6";
   const pontos = n < 2 ? [0, 1] : paradas.map((_, i) => i / (n - 1));
 
   const ponta = (m: string, lado: "left" | "right") => (
-    <div style={{ width: 86, textAlign: lado }}>
+    <div style={{ flexShrink: 0, minWidth: 62, textAlign: lado }}>
       <div style={{ fontSize: 31, fontWeight: 900, lineHeight: 1 }}>{sigla(m)}</div>
       <div style={{ fontSize: 12, fontWeight: 600, color: legenda, marginTop: 4 }}>{m}</div>
     </div>
   );
 
   return (
-    <div style={{ marginTop: 8, width: 318, maxWidth: "100%", marginLeft: "auto", marginRight: "auto" }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+    <div style={{ marginTop: 8, maxWidth: 340, marginLeft: "auto", marginRight: "auto" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: n < 3 ? 6 : 0 }}>
         {n < 3 ? ponta(paradas[0], "left") : null}
-        <div style={{ position: "relative", width: largura, height: 46, flexShrink: 0 }}>
-          <svg width={largura} height={46} aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible", maxWidth: "none" }}>
-            <path d={arco} fill="none" stroke="#7fa9c8" strokeWidth={2.4} strokeDasharray="1 7" strokeLinecap="round" style={{ opacity: pousou ? 0 : 1 }} />
-            <path d={arco} pathLength={100} fill="none" stroke={pousou ? PONTO_FEITO : LARANJA} strokeWidth={3} strokeLinecap="round" strokeDasharray={`${Math.round(u * 100)} 200`} style={{ transition: "stroke-dasharray .8s, stroke .7s" }} />
-            {pontos.map((t) => (
-              <circle key={t} cx={em(t).x} cy={em(t).y} r={4.5} fill={pousou ? PONTO_FEITO : t <= u ? LARANJA : "#7fa9c8"} style={{ transition: "fill .5s" }} />
-            ))}
-          </svg>
-          {pousou ? <span style={{ position: "absolute", left: largura - 24, top: 18, width: 36, height: 36, borderRadius: 36, background: "#fff", animation: "voo-pop .5s .35s ease-out backwards" }} /> : null}
-          <img
-            src={AVIAO}
-            alt=""
-            style={{ position: "absolute", left: 0, top: 0, width: 32, height: 32, maxWidth: "none", transform: `translate(${(p.x - 16).toFixed(1)}px, ${(p.y - 16).toFixed(1)}px) rotate(${angulo.toFixed(0)}deg) scale(${pousou ? 0.84 : 1})`, transition: "transform .8s" }}
-          />
-        </div>
+        <svg viewBox={`0 0 ${largura} 46`} aria-hidden="true" style={{ flex: "1 1 0", minWidth: 0, width: "100%", maxWidth: n > 2 ? undefined : largura, overflow: "visible" }}>
+          <path d={arco} fill="none" stroke="#7fa9c8" strokeWidth={2.4} strokeDasharray="1 7" strokeLinecap="round" style={{ opacity: pousou ? 0 : 1 }} />
+          <path d={arco} pathLength={100} fill="none" stroke={pousou ? PONTO_FEITO : LARANJA} strokeWidth={3} strokeLinecap="round" strokeDasharray={`${Math.round(u * 100)} 200`} style={{ transition: "stroke-dasharray .8s, stroke .7s" }} />
+          {pontos.map((t) => (
+            <circle key={t} cx={em(t).x} cy={em(t).y} r={4.5} fill={pousou ? PONTO_FEITO : t <= u ? LARANJA : "#7fa9c8"} style={{ transition: "fill .5s" }} />
+          ))}
+          {pousou ? <circle cx={em(1).x} cy={36} r={18} fill="#fff" style={{ transformBox: "fill-box", transformOrigin: "center", animation: "voo-pop .5s .35s ease-out backwards" }} /> : null}
+          <image href={AVIAO} x={-16} y={-16} width={32} height={32} style={{ transform: `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) rotate(${angulo.toFixed(0)}deg) scale(${pousou ? 0.84 : 1})`, transition: "transform .8s" }} />
+        </svg>
         {n === 2 ? ponta(paradas[1], "right") : null}
       </div>
       {n > 2 ? (
-        <div style={{ position: "relative", height: 48, marginTop: 12 }}>
-          {paradas.map((m, i) => {
-            const inicio = i === 0;
-            const fim = i === n - 1;
-            return (
-              <div key={m} style={{ position: "absolute", top: 0, left: inicio ? 0 : fim ? largura : em(i / (n - 1)).x, transform: `translateX(${inicio ? "0" : fim ? "-100%" : "-50%"})`, textAlign: inicio ? "left" : fim ? "right" : "center" }}>
-                <div style={{ fontSize: n > 3 ? 23 : 28, fontWeight: 900, lineHeight: 1 }}>{sigla(m)}</div>
-                <div style={{ fontSize: 12, fontWeight: 600, color: legenda, marginTop: 4, whiteSpace: "nowrap" }}>{m}</div>
-              </div>
-            );
-          })}
+        <div style={{ display: "grid", gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))`, marginTop: 12, textAlign: "center" }}>
+          {paradas.map((m) => (
+            <div key={m}>
+              <div style={{ fontSize: n > 3 ? 22 : 28, fontWeight: 900, lineHeight: 1 }}>{sigla(m)}</div>
+              <div style={{ fontSize: n > 3 ? 11 : 12, letterSpacing: n > 3 ? "-.2px" : undefined, fontWeight: 600, color: legenda, marginTop: 4, whiteSpace: "nowrap" }}>{m}</div>
+            </div>
+          ))}
         </div>
       ) : null}
     </div>
   );
 }
+
+const TIPOS: Record<string, [string, string]> = {
+  aula: ["agora", "Aula"],
+  pdf: ["prova", "PDF"],
+  link: ["elo", "Link"],
+  questoes: ["alvo", "Questões"],
+  flashcards: ["cartas", "Flashcards"],
+  simulado: ["prova", "Simulado"],
+  atividade: ["lapis", "Atividade"],
+  leitura: ["livro", "Leitura"],
+  redacao: ["pena", "Redação"],
+  revisao: ["revisao", "Revisão"],
+  pagina: ["direita", "Página"],
+  livre: ["sol", "Livre"]
+};
+
+/** Passos seguidos da mesma matéria ficam juntos; o reforço do Copiloto, à parte. */
+function agrupar(passos: PassoDoVoo[]) {
+  const grupos: { chave: string; nome: string; copiloto: boolean; passos: PassoDoVoo[] }[] = [];
+  passos.forEach((p) => {
+    const nome = p.ia ? "Reforço do Copiloto" : p.materia?.trim() || "Outros passos";
+    const ultimo = grupos[grupos.length - 1];
+    if (ultimo?.nome === nome) ultimo.passos.push(p);
+    else grupos.push({ chave: p.id, nome, copiloto: p.ia, passos: [p] });
+  });
+  return grupos;
+}
+
+function Passo({ C, p, vez }: { C: Cores; p: PassoDoVoo; vez: boolean }) {
+  const [icone, rotulo] = TIPOS[p.tipo ?? ""] ?? ["livro", ""];
+  const titulo = p.tipo === "aula" ? tituloDaAula(p.t).titulo : p.t;
+  const detalhe = p.ia && !p.min ? p.d : [rotulo, p.min ? duracaoCurta(p.min) : null, p.extra ? "extra" : null].filter(Boolean).join(" · ");
+  return (
+    <div style={{ display: "flex", alignItems: "center", margin: "0 -8px", borderRadius: 16, background: vez ? C.orangeSoft : "transparent" }}>
+      <button type="button" onClick={p.act} style={{ ...limpo, flex: 1, minWidth: 0, minHeight: 58, padding: "8px 0 8px 8px", display: "flex", alignItems: "center", gap: 12 }}>
+        <span style={{ flexShrink: 0, width: 38, height: 38, borderRadius: 13, display: "flex", alignItems: "center", justifyContent: "center", background: vez ? LARANJA : C.chip }}>
+          <Traco nome={icone} tamanho={17} cor={vez ? "#fff" : C.sub} peso={2.3} />
+        </span>
+        <span style={{ flex: 1, minWidth: 0 }}>
+          <span style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", fontSize: 14, fontWeight: 700, lineHeight: 1.3, color: p.done ? C.sub : C.txt }}>{titulo}</span>
+          {detalhe ? <span style={{ display: "block", fontSize: 12, fontWeight: 600, color: C.sub, marginTop: 2 }}>{detalhe}</span> : null}
+        </span>
+      </button>
+      <button
+        type="button"
+        onClick={() => p.toggle?.()}
+        disabled={!p.toggle}
+        aria-label={(p.done ? "Desmarcar: " : "Marcar como concluído: ") + titulo}
+        aria-pressed={p.done}
+        style={{ ...limpo, cursor: p.toggle ? "pointer" : "default", width: 48, height: 48, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}
+      >
+        <span style={{ width: 26, height: 26, borderRadius: 26, boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", background: p.done ? "#1fa565" : "transparent", border: p.done ? 0 : "2px solid " + (vez ? LARANJA : C.dark ? "rgba(191,221,242,.32)" : "#b7c8d6") }}>
+          {p.done ? <Traco nome="certo" tamanho={14} cor="#fff" peso={3.6} /> : null}
+        </span>
+      </button>
+    </div>
+  );
+}
+
+/** Texto do botão que abre o próximo passo. */
+export const rotuloDeComecar = (passos: PassoDoVoo[]) => (passos.some((p) => p.done) ? "Continuar missão" : "Começar missão");
 
 export function ListaDePassos({ C, passos, atual }: { C: Cores; passos: PassoDoVoo[]; atual: boolean }) {
   const [todos, setTodos] = useState(false);
@@ -120,41 +183,36 @@ export function ListaDePassos({ C, passos, atual }: { C: Cores; passos: PassoDoV
   const longa = passos.length > PASSOS_VISIVEIS + 1;
   const inicio = !longa || todos ? 0 : Math.min(Math.max(0, proximo - 1), passos.length - PASSOS_VISIVEIS);
   const visiveis = !longa || todos ? passos : passos.slice(inicio, inicio + PASSOS_VISIVEIS);
+  const grupos = agrupar(visiveis);
+  // Uma matéria só: o topo do cartão já diz qual é.
+  const comTitulo = agrupar(passos).length > 1;
   return (
-    <>
-      {visiveis.map((p, k) => {
-        const i = inicio + k;
-        const vez = atual && i === proximo;
-        return (
-          <div key={p.id} style={{ minHeight: 56, display: "flex", alignItems: "center", gap: 6, borderTop: "1px solid " + C.line }}>
-            <button
-              type="button"
-              onClick={() => p.toggle?.()}
-              disabled={!p.toggle}
-              aria-label={(p.done ? "Desmarcar: " : "Marcar como concluído: ") + p.t}
-              aria-pressed={p.done}
-              style={{ ...limpo, cursor: p.toggle ? "pointer" : "default", width: 42, height: 48, marginLeft: -5, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}
-            >
-              <span style={{ width: 32, height: 32, borderRadius: 32, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 900, background: p.done ? "#1fa565" : vez ? LARANJA : C.chip, color: p.done || vez ? "#fff" : C.sub }}>
-                {p.done ? <Traco nome="certo" tamanho={15} peso={3.4} /> : i + 1}
-              </span>
-            </button>
-            <button type="button" onClick={p.act} style={{ ...limpo, flex: 1, minWidth: 0, minHeight: 48, display: "flex", alignItems: "center", gap: 10, opacity: p.done ? 0.65 : 1 }}>
-              <span style={{ flex: 1, minWidth: 0 }}>
-                <span style={{ display: "block", fontSize: 14, fontWeight: 800, lineHeight: 1.25, textDecoration: p.done ? "line-through" : "none", overflowWrap: "anywhere" }}>{p.t}</span>
-                {p.d ? <span style={{ display: "block", fontSize: 12, fontWeight: 600, color: C.sub, marginTop: 1 }}>{p.d}</span> : null}
-              </span>
-              {p.ia || p.extra ? <span style={{ fontSize: 11, fontWeight: 800, color: C.orange, background: C.orangeSoft, padding: "3px 9px", borderRadius: 9 }}>{p.ia ? "Copiloto" : "Extra"}</span> : <Traco nome="direita" tamanho={15} cor={C.sub} peso={2.4} />}
-            </button>
-          </div>
-        );
-      })}
+    <div style={{ borderTop: "1px solid " + C.line, paddingTop: 6 }}>
+      {grupos.map((g, k) => (
+        <div key={g.chave} style={{ marginTop: k ? 10 : 0 }}>
+          {comTitulo ? (
+            <div style={{ display: "flex", alignItems: "center", gap: 9, minHeight: 36 }}>
+              {g.copiloto ? (
+                <span style={{ width: 26, height: 26, borderRadius: 9, background: LARANJA, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <Estrela tamanho={15} cor="#fff" />
+                </span>
+              ) : (
+                <IconeMateria materia={g.nome} tamanho={26} />
+              )}
+              <span style={{ fontSize: 13, fontWeight: 800 }}>{g.nome}</span>
+            </div>
+          ) : null}
+          {g.passos.map((p) => (
+            <Passo key={p.id} C={C} p={p} vez={atual && passos[proximo]?.id === p.id} />
+          ))}
+        </div>
+      ))}
       {longa ? (
-        <button type="button" onClick={() => setTodos(!todos)} aria-expanded={todos} style={{ ...limpo, width: "100%", minHeight: 44, borderTop: "1px solid " + C.line, textAlign: "center", fontSize: 13, fontWeight: 800, color: C.orange }}>
+        <button type="button" onClick={() => setTodos(!todos)} aria-expanded={todos} style={{ ...limpo, width: "100%", minHeight: 46, marginTop: 4, textAlign: "center", fontSize: 13, fontWeight: 800, color: C.orange }}>
           {todos ? "Mostrar menos" : `Ver todos os ${passos.length} passos`}
         </button>
       ) : null}
-    </>
+    </div>
   );
 }
 
@@ -225,7 +283,7 @@ export function CartaoDoDia({ C, fundo, dia, totalDeDias, atual, hoje, passos, i
         )}
         {atual && proximo >= 0 ? (
           <button type="button" onClick={passos[proximo].act} style={{ ...botaoLaranja, marginTop: 12 }}>
-            Começar passo {proximo + 1}
+            {rotuloDeComecar(passos)}
           </button>
         ) : null}
         {irParaAtual ? (

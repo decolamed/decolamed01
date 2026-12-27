@@ -1,7 +1,7 @@
 import { requireAcessoAluno } from "@/lib/auth/permissions";
-import { TutorialSlideboard } from "@/components/aluno/tutorial-slideboard";
+import { Apresentacao } from "./apresentacao";
 
 export default async function AlunoTutorialPage() {
   await requireAcessoAluno();
-  return <TutorialSlideboard />;
+  return <Apresentacao />;
 }

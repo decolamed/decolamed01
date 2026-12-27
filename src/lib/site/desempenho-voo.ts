@@ -71,7 +71,7 @@ export function desempenhoPorMateria(respostas: RespostaResumida[], pesos: { mat
   return Array.from(linhas.values());
 }
 
-/** Precisão baixa × peso alto primeiro — a mesma prioridade do Raio-X. */
+/** Precisão baixa × peso alto primeiro — a prioridade que o Raio-X usava. */
 export function ordenarPorFoco(lista: DesempenhoDaMateria[]): DesempenhoDaMateria[] {
   const foco = (d: DesempenhoDaMateria) => (d.precisao === null ? -1 : (100 - d.precisao) * d.peso);
   return [...lista].sort((a, b) => foco(b) - foco(a) || b.peso - a.peso || a.materia.localeCompare(b.materia, "pt-BR"));
@@ -86,7 +86,7 @@ export function ordenarPorNota(lista: DesempenhoDaMateria[]): DesempenhoDaMateri
  * quase uma questão por assunto, então exigir várias respostas esvaziaria a
  * lista; por isso a tela mostra a conta ("0 de 1") ao lado do nome.
  */
-export function assuntosCriticos(lista: DesempenhoDaMateria[], quantos = 5) {
+export function assuntosCriticos(lista: DesempenhoDaMateria[], quantos = 10) {
   return lista
     .flatMap((d) => d.assuntos.map((a) => ({ ...a, materia: d.materia, peso: d.peso })))
     .filter((a) => a.precisao < 70)

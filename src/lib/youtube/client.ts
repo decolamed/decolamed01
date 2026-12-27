@@ -54,7 +54,10 @@ export interface VideoCandidato {
  */
 export async function buscarVideoAulas(
   assunto: string,
-  materia: string
+  materia: string,
+  // "medium" (4 a 20 min) é a segunda tentativa da busca do aluno, para
+  // assuntos que não têm aula longa. O Copiloto continua só com as longas.
+  duracao: "long" | "medium" = "long"
 ): Promise<VideoCandidato[]> {
   const apiKey = await getYoutubeApiKey();
   if (!apiKey) return [];
@@ -65,7 +68,7 @@ export async function buscarVideoAulas(
     searchUrl.searchParams.set("part", "snippet");
     searchUrl.searchParams.set("q", query);
     searchUrl.searchParams.set("type", "video");
-    searchUrl.searchParams.set("videoDuration", "long"); // > 20 minutos — aula completa, não short
+    searchUrl.searchParams.set("videoDuration", duracao); // > 20 minutos — aula completa, não short
     searchUrl.searchParams.set("relevanceLanguage", "pt");
     searchUrl.searchParams.set("regionCode", "BR");
     searchUrl.searchParams.set("maxResults", "8");

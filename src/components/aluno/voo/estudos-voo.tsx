@@ -1,7 +1,7 @@
 "use client";
 
 import type React from "react";
-import { Barra, cartaoVoo, IconeMateria, LARANJA, limpo, Traco, visualDaMateria, type Cores } from "./pecas";
+import { Barra, botaoLaranja, cartaoVoo, IconeMateria, LARANJA, limpo, Traco, visualDaMateria, type Cores } from "./pecas";
 
 // Estudos, Disciplina e a página de Questões (Decola MED 3.0).
 
@@ -250,5 +250,57 @@ export function QuestoesPorDisciplina({ C, itens, abrir }: { C: Cores; itens: { 
         ))}
       </div>
     </section>
+  );
+}
+
+// ---- Busca -------------------------------------------------------------------
+export function PedirAula({ C, termo, procurando, erro, pedir }: { C: Cores; termo: string; procurando: boolean; erro: string | null; pedir: () => void }) {
+  return (
+    <div style={{ ...cartaoVoo(C), padding: "18px 18px 20px", textAlign: "center" }}>
+      <img src={procurando ? "/assets/voo/copiloto-laptop.webp" : "/assets/voo/copiloto-ideia.webp"} alt="" style={{ height: 112, margin: "0 auto", display: "block", animation: procurando ? "voo-boia 1.6s ease-in-out infinite" : undefined }} />
+      <div role="status">
+        <h2 style={{ margin: "12px 0 0", fontSize: 17, fontWeight: 900, lineHeight: 1.25, overflowWrap: "anywhere" }}>{procurando ? "Procurando uma boa aula…" : erro ? "Não deu dessa vez" : `Ainda não temos aula sobre “${termo}”`}</h2>
+        <p style={{ margin: "6px auto 0", maxWidth: 300, fontSize: 14, fontWeight: 600, lineHeight: 1.45, color: C.sub }}>{procurando ? "Pode levar até um minuto. Fique nesta tela." : erro ?? "O Copiloto procura uma e deixa pronta aqui para você."}</p>
+      </div>
+      {procurando ? null : (
+        <button type="button" onClick={pedir} style={{ ...botaoLaranja, marginTop: 16 }}>
+          {erro ? "Tentar de novo" : "Procurar aula"}
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function AulaEncontrada({ C, titulo, materia, detalhe, abrir }: { C: Cores; titulo: string; materia: string; detalhe: string; abrir: () => void }) {
+  return (
+    <section>
+      <h2 role="status" style={{ ...secao, marginTop: 0, display: "flex", alignItems: "center", gap: 8 }}>
+        <span style={{ width: 24, height: 24, borderRadius: 24, background: "#1fa565", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <Traco nome="certo" tamanho={13} cor="#fff" peso={3.6} />
+        </span>
+        Encontrei uma aula
+      </h2>
+      <CartaoDeAula C={C} rotulo={materia} titulo={titulo} materia={materia} pct={null} detalhe={detalhe} abrir={abrir} />
+      <p style={{ margin: "10px 2px 0", fontSize: 13, fontWeight: 600, lineHeight: 1.45, color: C.sub }}>Ela já está guardada nas aulas de {materia}.</p>
+    </section>
+  );
+}
+
+export function ListaDeResultados({ C, itens }: { C: Cores; itens: { chave: string; icone: string; titulo: string; detalhe: string; abrir: () => void }[] }) {
+  return (
+    <div style={{ ...cartaoVoo(C), padding: "4px 14px" }}>
+      {itens.map((r) => (
+        <button key={r.chave} type="button" onClick={r.abrir} style={{ ...limpo, width: "100%", minHeight: 58, padding: "7px 0", display: "flex", alignItems: "center", gap: 12 }}>
+          <span style={{ flexShrink: 0, width: 38, height: 38, borderRadius: 13, background: C.chip, display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <Traco nome={r.icone} tamanho={17} cor={C.sub} peso={2.3} />
+          </span>
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <span style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", fontSize: 14, fontWeight: 700, lineHeight: 1.3 }}>{r.titulo}</span>
+            <span style={{ display: "block", fontSize: 12, fontWeight: 600, color: C.sub, marginTop: 2 }}>{r.detalhe}</span>
+          </span>
+          <Traco nome="direita" tamanho={15} cor={C.sub} peso={2.4} />
+        </button>
+      ))}
+    </div>
   );
 }

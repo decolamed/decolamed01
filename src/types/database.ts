@@ -533,6 +533,8 @@ export interface ConteudoBiblioteca {
   assunto: string | null;
   url: string | null;
   duracao_minutos: number;
+  // Falso = `duracao_minutos` é o padrão de 30, e não a duração do vídeo.
+  duracao_confirmada?: boolean;
   descricao: string | null;
   ativo: boolean;
   gerado_por_ia: boolean;

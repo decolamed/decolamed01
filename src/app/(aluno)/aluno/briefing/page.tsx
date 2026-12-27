@@ -8,7 +8,7 @@ import { BriefingWizard } from "@/components/aluno/briefing-wizard";
 
 // Reprodução fiel do scrOnb do protótipo (arquivo Decola_Med_App_dc.html).
 // 3 passos: intro → briefing → animação "calculando rota" → decolar. Ao
-// concluir, o aluno vai direto pro slideboard (/aluno/tutorial), e depois
+// concluir, o aluno vai direto pra apresentação (/aluno/tutorial), e depois
 // pra /aluno.
 // O aluno chega aqui logo depois de um Redefinir Perfil, que acabou de
 // apagar o briefing. Uma versão em cache traria de volta as respostas

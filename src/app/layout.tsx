@@ -17,7 +17,8 @@ const montserratDisplay = Montserrat({
 
 const montserratBody = Montserrat({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  // 800 e 900 são usados nos títulos do app do aluno.
+  weight: ["400", "500", "600", "700", "800", "900"],
   variable: "--font-nunito"
 });
 

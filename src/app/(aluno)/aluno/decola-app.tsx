@@ -4,8 +4,11 @@ import React from "react";
 import { createClient } from "@/lib/supabase/client";
 import { redefinirPerfilAluno } from "./redefinir-perfil-actions";
 import { formatarNota } from "@/lib/site/nota";
+import { limparTermo } from "@/lib/site/aula-por-busca";
+import { tituloDaAula } from "@/lib/trilha/titulo-da-aula";
+import { procurarAulaNova } from "./busca-actions";
 import { acervoPesquisavel, assuntoDaChave, buscarNosEstudos, MINIMO_PARA_BUSCAR } from "@/lib/site/busca-estudos";
-import { ICONE_TIPO, ROTULO_TIPO } from "@/lib/trilha/catalogo";
+import { ROTULO_TIPO } from "@/lib/trilha/catalogo";
 import { numeroDoLivro, urlDoResumo, type LinksDosResumos } from "@/lib/site/resumos-livros";
 import { registrarResposta } from "./questoes/actions";
 import { registrarRevisao } from "./flashcards/actions";
@@ -17,7 +20,7 @@ import { salvarBriefingApp } from "./briefing/actions";
 import { salvarProgressoVideo, alternarConclusaoItem } from "./progresso-actions";
 import { OnboardingCarousel } from "@/components/onboarding/onboarding-carousel";
 import { dataISO, hojeISO, somarDias, dataBR, nomeDoDiaDaSemana, dataDoDiaTrilha, diaDaSemana, diffDias } from "@/lib/site/data";
-import { chaveAula, chaveDeAula, chaveItemTrilha, chaveDeItemTrilha, youtubeVideoId } from "@/lib/trilha/progresso";
+import { chaveAula, chaveDeAula, chaveItemTrilha, chaveDeItemTrilha, duracaoRealDoItem, youtubeVideoId } from "@/lib/trilha/progresso";
 import { chaveSessaoExtra, chaveSessaoMissao, chaveSessaoTrilha } from "@/lib/trilha/sessao-questoes";
 import { disponivelParaAluno } from "@/lib/site/avaliacoes";
 import { escreverSentimentos } from "@/lib/site/sentimentos";
@@ -25,11 +28,11 @@ import { codigoDaQuestao } from "@/lib/site/questao-identidade";
 import { mesmaMateria, materiaCanonica, chaveMateria } from "@/lib/site/materia-canonica";
 import { montarDiasDoVoo, rotaConcluida, rotaTemDatas, semanasConcluidas, paginasDaSemana, diasDeMissao, type DiaDoVoo } from "@/lib/trilha/calendario-voo";
 import { CronogramaVoo } from "@/components/aluno/voo/cronograma-voo";
-import { Carimbo, CartaoDaProva, ListaDePassos, VeuVerde } from "@/components/aluno/voo/cartao-do-dia";
+import { Carimbo, CartaoDaProva, ListaDePassos, rotuloDeComecar, VeuVerde } from "@/components/aluno/voo/cartao-do-dia";
 import { CartaoASeguir, CartaoSequencia } from "@/components/aluno/voo/hoje-voo";
 import { FestaDaRota, FestaDaSemana } from "@/components/aluno/voo/festas";
 import { AssuntosCriticos, CartaoAltitude, DesempenhoPorMateria, GradeDeMetricas, PrecisaoDaSemana, RotaDeMaiorGanho, SimuladosDoPainel } from "@/components/aluno/voo/painel-voo";
-import { Atalhos, Biblioteca, CapaDaDisciplina, CartaoDeAula, ContinuarQuestoes, Disciplinas, ListaDeAulas, MaisRecursos, QuestoesPorDisciplina, ResumoDeQuestoes, type ResumoDaDisciplina } from "@/components/aluno/voo/estudos-voo";
+import { Atalhos, AulaEncontrada, Biblioteca, CapaDaDisciplina, CartaoDeAula, ContinuarQuestoes, Disciplinas, ListaDeAulas, ListaDeResultados, MaisRecursos, PedirAula, QuestoesPorDisciplina, ResumoDeQuestoes, type ResumoDaDisciplina } from "@/components/aluno/voo/estudos-voo";
 import { BrasaoEmDestaque, FestaDoBrasao, GradeDeBrasoes, ListaDeDesafios, type Brasao } from "@/components/aluno/voo/conquistas-voo";
 import { Barra, Pilulas } from "@/components/aluno/voo/pecas";
 import { desafiosDaSemana, desafiosDeLongoPrazo, desempenhoPorMateria, semanaDe, type Desafio } from "@/lib/site/desempenho-voo";
@@ -159,6 +162,8 @@ interface DecolaAppProps {
   // carrega. Chega por `/aluno?aula=<id>` — é assim que a revisão em vídeo
   // do Copiloto abre a aula certa em vez de uma lista.
   abrirAulaId?: string | null;
+  /** `/aluno?tela=painel`: destino dos endereços antigos de Desempenho e Raio-X. */
+  abrirPainel?: boolean;
   dados: DecolaAppDados;
   // Vitrine somente-leitura usada em /preview-aluno (botão "Ver app do
   // aluno" do admin e "Demonstração grátis" do parceiro): mostra conteúdo
@@ -239,6 +244,9 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
     // Texto do campo de busca da aba Estudos. Ele existia sem estado
     // nenhum: o aluno digitava e a tela não reagia (ver scrEstudos).
     buscaEstudos: "",
+    aulasDaBusca: [] as ConteudoBiblioteca[],
+    // Busca de aula nova: o termo pedido e em que pé está.
+    pedido: null as { termo: string; aula?: ConteudoBiblioteca; erro?: string } | null,
     resetConfirmando: false,
     resetEmAndamento: false,
     achTab: "brasoes",
@@ -369,13 +377,14 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
     // conteúdo — nunca pelo título, que não é identificador e muda quando o
     // admin corrige o nome da aula.
     if (this.props.abrirAulaId) {
-      const aula = this.props.dados.conteudos.find((c) => c.id === this.props.abrirAulaId && c.url);
+      const aula = this.conteudos().find((c) => c.id === this.props.abrirAulaId && c.url);
       if (aula) {
         this.abrirAula(aula.id, aula.titulo, aula.url as string, "mapa");
       } else {
         this.avisar("Esta aula não está mais disponível.");
       }
     }
+    if (this.props.abrirPainel) this.nav("painel");
     this._r = () => this.setState({ w: window.innerWidth });
     window.addEventListener("resize", this._r);
     this._r();
@@ -662,6 +671,12 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
   // nos dias do cronograma. A deduplicação é por URL porque é o que
   // identifica o mesmo material nas duas origens (o item do cronograma
   // muitas vezes não tem ref_id, só o link do vídeo).
+  /** A biblioteca mais as aulas que a busca acabou de cadastrar. */
+  conteudos(): ConteudoBiblioteca[] {
+    const novas = this.state.aulasDaBusca as ConteudoBiblioteca[];
+    const base = this.props.dados.conteudos;
+    return novas.length ? [...novas.filter((n) => !base.some((c) => c.id === n.id)), ...base] : base;
+  }
   biblioteca(tipo: "aula" | "pdf" | "link") {
     const itens: { id: string | null; titulo: string; descricao: string; url: string | null }[] = [];
     const vistos = new Set<string>();
@@ -675,7 +690,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
     if (tipo === "link") {
       this.props.dados.linksExternos.forEach((l) => push(l.id, l.titulo, l.url, l.url));
     } else {
-      this.props.dados.conteudos
+      this.conteudos()
         .filter((c) => (tipo === "aula" ? c.tipo === "aula" : c.tipo === "pdf" || c.tipo === "artigo"))
         .forEach((c) => push(c.id, c.titulo, c.assunto ? `${c.assunto} · ${c.materia}` : c.materia, c.url));
     }
@@ -811,7 +826,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
           return {
             id: t.id,
             t: sim?.titulo ?? "Simulado",
-            d: new Date(t.created_at).toLocaleDateString("pt-BR"),
+            d: new Date(t.created_at).toLocaleDateString("pt-BR") + (t.total ? ` · ${t.acertos} de ${t.total} certas` : ""),
             v: Math.round(t.nota_facape ?? t.nota)
           };
         }),
@@ -1022,8 +1037,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
   }
   // ---------- desempenho real (substitui o antigo cálculo em localStorage) ----------
   // Agrupa as respostas reais de questões (tabela respostas_aluno, via prop
-  // `dados.respostas`) por matéria — mesmo formato usado em /aluno/raio-x e
-  // /aluno/desempenho, só que aqui alimenta as telas do app gamificado.
+  // `dados.respostas`) por matéria — alimenta as telas do app gamificado.
   perf(): Record<string, { ok: number; err: number }> {
     const out: Record<string, { ok: number; err: number }> = {};
     this.props.dados.respostas.forEach((r) => {
@@ -1043,7 +1057,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
     });
     return w;
   }
-  // Ordena matérias por "ganho potencial" (mesma fórmula de /aluno/raio-x):
+  // Ordena matérias por "ganho potencial" (peso × o que falta acertar):
   // precisão baixa × peso alto sobe mais na lista — é o que realmente vale
   // mais estudar agora, não só o que o aluno mais erra.
   priorities() {
@@ -1153,7 +1167,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
       // Antes só o passo 1 existia, e como TODAS as missões de aula tinham
       // ref_id nulo, o clique caía sempre em "Esta aula não está mais
       // disponível" — a aula existia, o vínculo é que nunca foi gravado.
-      const aulas = this.props.dados.conteudos.filter((c) => c.url);
+      const aulas = this.conteudos().filter((c) => c.url);
       const porTitulo = (t: string) =>
         aulas.find((c) => c.titulo === t) ??
         aulas.find((c) => t.includes(c.titulo)) ??
@@ -1173,7 +1187,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
       // caminho, o `ref_id` gravado lá não abriria nada e o clique cairia na
       // aba Estudos, como se a missão não tivesse ação.
       const anexado = m.ref_id
-        ? this.props.dados.conteudos.find((c) => c.id === m.ref_id && c.url)
+        ? this.conteudos().find((c) => c.id === m.ref_id && c.url)
         : null;
       if (anexado) return this.abrirAula(anexado.id, anexado.titulo, anexado.url || "", "mapa");
 
@@ -1286,6 +1300,9 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
         ic: this.iconeMissao(item.tipo),
         t: item.titulo,
         d: this.detalheDoItem(item),
+        tipo: item.tipo,
+        materia: item.materia,
+        min: duracaoRealDoItem(item),
         ia: false,
         extra: !!item.extra,
         done: this.estaConcluido(chave),
@@ -1308,8 +1325,9 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
       list.push({
         id: "rev-copiloto",
         ic: "bot",
-        t: "Revisão do Copiloto · " + pr0[0].tema,
-        d: "Maior ganho de nota agora · " + pr0[0].why,
+        t: "Revisão de " + pr0[0].tema,
+        d: "Seu maior ganho de nota agora",
+        tipo: "revisao",
         ia: true,
         done: this.estaConcluido(chave),
         act: () => this.startReview(),
@@ -1334,14 +1352,14 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
   }
   // Itens de menu podem apontar para uma tela interna da SPA (`k`) ou para
   // uma rota real do Next (`href`). Centralizar isso aqui evita o que já
-  // acontecia antes: telas reais e completas (Raio-X, Desempenho) ficarem
+  // acontecia antes: telas reais e completas ficarem
   // sem nenhum caminho de navegação porque só "Atividades" tinha um
   // `window.location.href` escrito à mão no meio do JSX.
   irParaItemMenu(item: { k: string; href?: string }) {
     if (item.href) return this.irParaRota(item.href);
     this.nav(item.k);
   }
-  // Sai da SPA para uma rota real do Next (Atividades, Raio-X, Desempenho…).
+  // Sai da SPA para uma rota real do Next (Atividades…).
   irParaRota(rota: string) {
     if (typeof window !== "undefined") window.location.href = rota;
   }
@@ -1563,7 +1581,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
   // assistindo" nunca encontrava as aulas do cronograma.
   aulasPorChave(): Map<string, { id: string | null; titulo: string; url: string; materia: string | null }> {
     const mapa = new Map<string, { id: string | null; titulo: string; url: string; materia: string | null }>();
-    this.props.dados.conteudos
+    this.conteudos()
       .filter((c) => c.tipo === "aula" && c.url)
       .forEach((c) => {
         const chave = this.chaveDeAula(c.id, c.url);
@@ -1930,8 +1948,6 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
       { k: "flashcards-select", ic: "cards", t: "Flashcards" },
       { k: "atividades", ic: "target", t: "Atividades", href: "/aluno/atividades" },
       { k: "copiloto", ic: "bot", t: "Copiloto IA" },
-      { k: "raio-x", ic: "radar", t: "Raio-X", href: "/aluno/raio-x" },
-      { k: "desempenho", ic: "gauge", t: "Desempenho", href: "/aluno/desempenho" },
       { k: "ranking", ic: "trophy", t: "Ranking" },
       { k: "conquistas", ic: "award", t: "Conquistas" },
       { k: "perfil", ic: "user", t: "Perfil" },
@@ -2234,8 +2250,6 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
       { k: "atividades", ic: "target", t: "Atividades", href: "/aluno/atividades" },
       { k: "copiloto", ic: "bot", t: "Copiloto IA" },
       { k: "missoes", ic: "flag", t: "Missões" },
-      { k: "raio-x", ic: "radar", t: "Raio-X", href: "/aluno/raio-x" },
-      { k: "desempenho", ic: "gauge", t: "Desempenho", href: "/aluno/desempenho" },
       { k: "redacao", ic: "note", t: "Redação" },
       { k: "ranking", ic: "trophy", t: "Ranking" },
       { k: "conquistas", ic: "award", t: "Conquistas" },
@@ -2399,10 +2413,10 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
               ])
             : null,
           h("div", { key: "steps", style: { padding: "4px 16px 16px" } }, [
-            h("div", { key: "l", style: { fontSize: 12, fontWeight: 700, color: C.sub, margin: "10px 0 4px" } }, nextI < 0 ? "Todos os passos feitos" : completo ? "Missão cumprida. Ainda há extras, se quiser" : "Siga os passos na ordem"),
+            h("div", { key: "l", style: { fontSize: 12, fontWeight: 700, color: C.sub, margin: "10px 0 4px" } }, nextI < 0 ? "Todos os passos feitos" : completo ? "Missão cumprida. Ainda há extras, se quiser" : "Comece pelo passo em destaque"),
             h(ListaDePassos, { key: "passos", C, passos: seq, atual: true }),
             nextI >= 0
-              ? btn("Começar passo " + (nextI + 1), seq[nextI].act, { marginTop: 14, padding: "13px" })
+              ? btn(rotuloDeComecar(seq), seq[nextI].act, { marginTop: 14, padding: "13px" })
               : h("div", { key: "done" }, [
                   h("div", { key: "a", style: { marginTop: 14, padding: "12px", borderRadius: 14, background: C.greenSoft, textAlign: "center", fontSize: 12.5, fontWeight: 800, color: C.green } }, "Missão do Dia concluída! ✓"),
                   this.state.recsLocal.length ? btn("VER RECOMENDAÇÕES DO COPILOTO →", () => this.nav("copiloto"), { marginTop: 10, padding: "12px", fontSize: 12.5 }) : null
@@ -2601,7 +2615,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
                 { key: "r", style: { fontSize: 12, fontWeight: 800, color: C.faint, marginBottom: 7 } },
                 g.rotulo
               ),
-              card({ padding: 15 }, g.itens.map((x: any, i: number) => this.linhaSequencia(x, i, g.itens.length)))
+              card({ padding: "8px 16px 12px" }, h(ListaDePassos, { C, passos: g.itens, atual: g.rotulo === "Hoje" }))
             ])
           )
         : [
@@ -2624,35 +2638,6 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
           ])
         : null
     ]);
-  }
-
-  // Uma linha da sequência unificada (item de cronograma OU missão), no
-  // mesmo formato que todaySeq() produz.
-  linhaSequencia(x: any, i: number, total: number) {
-    const { C, h, I } = this.ui();
-    return h(
-      "div",
-      { key: "s" + x.id, style: { display: "flex", gap: 10, alignItems: "center", padding: "9px 0", borderBottom: i < total - 1 ? "1px solid " + C.line : "none", opacity: x.done ? 0.55 : 1 } },
-      [
-        h(
-          "div",
-          {
-            key: "n",
-            onClick: (e: any) => { e.stopPropagation(); if (x.toggle) x.toggle(); },
-            title: x.toggle ? (x.done ? "Desmarcar" : "Marcar como concluído") : undefined,
-            style: { width: 24, height: 24, borderRadius: 99, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", cursor: x.toggle ? "pointer" : "default", fontSize: 12, fontWeight: 900, background: x.done ? C.green : C.chip, color: x.done ? "#fff" : C.sub }
-          },
-          x.done ? I("check", 12, "#fff", 3) : i + 1
-        ),
-        h("div", { key: "t", onClick: () => x.act && x.act(), style: { flex: 1, cursor: x.act ? "pointer" : "default", minWidth: 0 } }, [
-          h("div", { key: "a", style: { fontSize: 12, fontWeight: 800, textDecoration: x.done ? "line-through" : "none" } }, x.t),
-          h("div", { key: "b", style: { fontSize: 12, color: C.sub, fontWeight: 600 } }, x.d)
-        ]),
-        x.ia
-          ? h("span", { key: "g", style: { fontSize: 8, fontWeight: 900, color: C.orange, background: C.orangeSoft, padding: "2px 7px", borderRadius: 99 } }, "COPILOTO")
-          : I("chevR", 14, C.faint)
-      ]
-    );
   }
 
   // ---- Datas do cronograma --------------------------------------------
@@ -2916,6 +2901,9 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
       ic: this.iconeMissao(m.tipo),
       t: m.titulo,
       d: (m.materia ? m.materia + " · " : "") + m.duracao_minutos + " min",
+      tipo: m.tipo,
+      materia: m.materia,
+      min: m.duracao_minutos,
       ia: m.origem === "copiloto",
       done: m.concluida,
       act: () => this.navMissao(m),
@@ -2935,6 +2923,9 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
         ic: this.iconeMissao(item.tipo),
         t: item.titulo,
         d: this.detalheDoItem(item),
+        tipo: item.tipo,
+        materia: item.materia,
+        min: duracaoRealDoItem(item),
         ia: false,
         extra: !!item.extra,
         done: this.estaConcluido(chave),
@@ -2959,7 +2950,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
   acervoDaBusca() {
     const d = this.props.dados;
     return acervoPesquisavel({
-      conteudos: d.conteudos.map((c) => ({
+      conteudos: this.conteudos().map((c) => ({
         id: c.id,
         tipo: c.tipo,
         titulo: c.titulo,
@@ -3004,76 +2995,68 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
     this.avisar("Este material ainda não tem um endereço cadastrado.");
   }
 
+  /** Nenhuma aula do acervo casa com a busca, e o termo dá para procurar. */
+  podePedirAula(resultados: any[]): boolean {
+    return !resultados.some((r) => r.tipo === "aula" && !r.chave.startsWith("botao:")) && limparTermo(this.state.buscaEstudos) !== null;
+  }
+  async pedirAula() {
+    const termo = this.state.buscaEstudos.trim();
+    if (this.state.pedido?.termo === termo && !this.state.pedido.erro) return;
+    if (this.props.demoMode) return this.avisar("Na demonstração, a busca de aulas novas fica desligada.", true);
+    this.setState({ pedido: { termo } });
+    let pedido: { termo: string; aula?: ConteudoBiblioteca; erro?: string };
+    try {
+      const r = await procurarAulaNova(termo);
+      pedido = r.ok ? { termo, aula: r.aula } : { termo, erro: r.mensagem };
+    } catch {
+      pedido = { termo, erro: "Sua conexão caiu durante a busca. Tente de novo." };
+    }
+    this.setState((s: any) => ({
+      aulasDaBusca: pedido.aula ? [pedido.aula, ...s.aulasDaBusca.filter((c: ConteudoBiblioteca) => c.id !== pedido.aula!.id)] : s.aulasDaBusca,
+      // O aluno já pediu outra coisa: a aula fica no acervo, mas a tela segue a
+      // busca nova.
+      pedido: s.pedido?.termo === termo ? pedido : s.pedido
+    }));
+  }
+
   /** A lista de resultados que substitui as seções da aba Estudos. */
   resultadosDaBusca(resultados: any[]) {
-    const { C, h, I, card, iconBox } = this.ui();
-
-    if (resultados.length === 0) {
-      return [
-        h(
-          "div",
-          { key: "vazio", style: { margin: "14px 18px 0" } },
-          card({ textAlign: "center", padding: 26 }, [
-            h("div", { key: "t", style: { fontSize: 15, fontWeight: 800 } }, "Nada encontrado"),
-            h(
-              "div",
-              { key: "d", style: { fontSize: 13, color: C.sub, fontWeight: 600, lineHeight: 1.45, marginTop: 6 } },
-              `Nenhum conteúdo, matéria ou simulado com "${this.state.buscaEstudos.trim()}". Tente outra palavra — o nome da matéria costuma funcionar bem.`
-            )
-          ])
-        )
-      ];
-    }
-
+    const { C, h, card } = this.ui();
+    const termo = this.state.buscaEstudos.trim();
+    const pedido = this.state.pedido?.termo === termo ? this.state.pedido : null;
+    const nova = pedido?.aula as ConteudoBiblioteca | undefined;
+    const lista = nova ? resultados.filter((r) => r.ref_id !== nova.id) : resultados;
+    const ICONES: Record<string, string> = { aula: "agora", pdf: "prova", link: "elo", questoes: "alvo", flashcards: "cartas", simulado: "prova" };
     return [
-      h(
-        "div",
-        { key: "res-lbl", style: { margin: "16px 20px 8px", fontSize: 16, fontWeight: 800, color: C.txt } },
-        `${resultados.length} ${resultados.length === 1 ? "resultado" : "resultados"}`
-      ),
-      h(
-        "div",
-        { key: "res", style: { margin: "0 18px 4px" } },
-        card({}, resultados.map((item, i) =>
-          h(
-            "div",
-            {
-              key: item.chave,
-              onClick: () => this.abrirResultadoDaBusca(item),
-              style: {
-                display: "flex",
-                gap: 11,
-                alignItems: "center",
-                padding: "10px 0",
-                borderBottom: i === resultados.length - 1 ? "none" : "1px solid " + C.line,
-                cursor: "pointer"
-              }
-            },
-            [
-              h(
-                "div",
-                { key: "ic", style: { width: 38, height: 38, borderRadius: 11, background: C.chip, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 17, flexShrink: 0 } },
-                ICONE_TIPO[item.tipo as keyof typeof ICONE_TIPO] ?? "📌"
-              ),
-              h("div", { key: "t", style: { flex: 1, minWidth: 0 } }, [
-                h("div", { key: "a", style: { fontSize: 14, fontWeight: 800, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, item.titulo),
-                h(
-                  "div",
-                  { key: "b", style: { fontSize: 12, color: C.sub, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginTop: 2 } },
-                  // Rótulo do tipo primeiro: é o que diz ao aluno se aquilo é
-                  // uma aula, um baralho ou o banco de questões da matéria.
-                  // No baralho de assunto o título já é o assunto, então a
-                  // matéria vem junto para situar ("Flashcards · Biologia").
-                  [ROTULO_TIPO[item.tipo as keyof typeof ROTULO_TIPO], item.nota, item.materia, item.detalhe]
-                    .filter(Boolean)
-                    .join(" · ")
-                )
-              ]),
-              I("chevR", 16, C.faint)
-            ]
+      nova
+        ? this.bloco("nova", h(AulaEncontrada, { C, titulo: tituloDaAula(nova.titulo).titulo, materia: nova.materia, detalhe: [nova.assunto, nova.duracao_minutos + " min"].filter(Boolean).join(" · "), abrir: () => this.abrirAula(nova.id, nova.titulo, nova.url || "", "estudos") }), 14)
+        : this.podePedirAula(resultados)
+        ? this.bloco("pedir", h(PedirAula, { C, termo, procurando: !!pedido && !pedido.erro, erro: pedido?.erro ?? null, pedir: () => this.pedirAula() }), 14)
+        : null,
+      !nova && lista.length === 0 && !this.podePedirAula(resultados)
+        ? this.bloco("vazio", card({ textAlign: "center", padding: 24 }, h("span", { style: { fontSize: 14, fontWeight: 600, color: C.sub } }, "Continue escrevendo o assunto.")), 14)
+        : null,
+      lista.length
+        ? h("div", { key: "res-lbl", style: { margin: "18px 18px 8px", fontSize: 16, fontWeight: 800, color: C.txt } }, nova || this.podePedirAula(resultados) ? "Também sobre isso" : `${lista.length} ${lista.length === 1 ? "resultado" : "resultados"}`)
+        : null,
+      lista.length
+        ? this.bloco(
+            "res",
+            h(ListaDeResultados, {
+              C,
+              itens: lista.map((item) => ({
+                chave: item.chave,
+                icone: ICONES[item.tipo] ?? "livro",
+                titulo: item.tipo === "aula" ? tituloDaAula(item.titulo).titulo : item.titulo,
+                // No baralho de assunto o título já é o assunto, então a matéria
+                // vem junto para situar ("Flashcards · Biologia").
+                detalhe: [ROTULO_TIPO[item.tipo as keyof typeof ROTULO_TIPO], item.nota, item.materia !== item.titulo ? item.materia : null].filter(Boolean).join(" · "),
+                abrir: () => this.abrirResultadoDaBusca(item)
+              }))
+            }),
+            0
           )
-        ))
-      )
+        : null
     ];
   }
 
@@ -3081,18 +3064,20 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
   // na biblioteca entram depois.
   aulasDaMateria(materia: string) {
     const vistas = new Set<string>();
-    const lista: { chave: string; id: string | null; titulo: string; url: string; detalhe: string }[] = [];
-    const assuntos = new Map(this.props.dados.conteudos.map((c) => [c.id, c]));
+    const lista: { chave: string; id: string | null; titulo: string; url: string; detalhe: string; extra: boolean }[] = [];
+    const assuntos = new Map(this.conteudos().map((c) => [c.id, c]));
     const juntar = (id: string | null, titulo: string, url: string | null) => {
       const chave = url ? this.chaveDeAula(id, url) || url : null;
       if (!chave || !url || vistas.has(chave)) return;
       vistas.add(chave);
       const c = id ? assuntos.get(id) : undefined;
-      lista.push({ chave, id, titulo, url, detalhe: [c?.assunto, c?.duracao_minutos ? c.duracao_minutos + " min" : null].filter(Boolean).join(", ") || "Videoaula" });
+      lista.push({ chave, id, titulo, url, detalhe: [c?.assunto, c?.duracao_confirmada ? c.duracao_minutos + " min" : null].filter(Boolean).join(" · ") || "Videoaula", extra: !!c?.gerado_por_ia });
     };
     this.props.dados.conteudosTrilha.filter((i) => i.tipo === "aula" && mesmaMateria(i.materia, materia)).forEach((i) => juntar(i.ref_id, i.titulo, i.url));
-    this.props.dados.conteudos.filter((c) => c.tipo === "aula" && mesmaMateria(c.materia, materia)).forEach((c) => juntar(c.id, c.titulo, c.url));
-    return lista;
+    this.conteudos().filter((c) => c.tipo === "aula" && mesmaMateria(c.materia, materia)).forEach((c) => juntar(c.id, c.titulo, c.url));
+    // Aula trazida pela busca de um aluno vai para o fim e não entra na conta:
+    // ela não pode baixar o progresso de quem já tinha terminado a matéria.
+    return lista.sort((a, b) => Number(a.extra) - Number(b.extra));
   }
   /** Questões diferentes que o aluno já respondeu. */
   questoesRespondidas(): Set<string> {
@@ -3101,7 +3086,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
   disciplinas(): (ResumoDaDisciplina & { questoes: number; respondidas: number })[] {
     const P = this.props.dados;
     const nomes = new Map<string, string>();
-    [...P.pesos.map((p) => p.materia), ...P.questoes.map((q) => q.materia), ...P.conteudosTrilha.map((i) => i.materia), ...P.conteudos.map((c) => c.materia)].forEach((m) => {
+    [...P.pesos.map((p) => p.materia), ...P.questoes.map((q) => q.materia), ...P.conteudosTrilha.map((i) => i.materia), ...this.conteudos().map((c) => c.materia)].forEach((m) => {
       const nome = materiaCanonica(m);
       if (nome && !nomes.has(chaveMateria(nome))) nomes.set(chaveMateria(nome), nome);
     });
@@ -3109,7 +3094,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
     const peso = (m: string) => Number(P.pesos.find((p) => mesmaMateria(p.materia, m))?.peso ?? 0);
     return Array.from(nomes.values())
       .map((materia) => {
-        const aulas = this.aulasDaMateria(materia);
+        const aulas = this.aulasDaMateria(materia).filter((a) => !a.extra);
         const qs = P.questoes.filter((q) => mesmaMateria(q.materia, materia));
         const feitas = qs.filter((q) => respondidas.has(q.id)).length;
         return aulas.length
@@ -3143,7 +3128,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
               C,
               mostrarTodas: S.discTodas,
               verTodas: () => this.setState({ discTodas: true }),
-              aulas: aulas.map((a) => ({ chave: a.chave, titulo: a.titulo, detalhe: a.detalhe, feita: this.estaConcluido(a.chave), abrir: () => this.abrirAula(a.id, a.titulo, a.url, "disciplina", aulas) }))
+              aulas: aulas.map((a) => ({ chave: a.chave, titulo: tituloDaAula(a.titulo).titulo, detalhe: a.detalhe, feita: this.estaConcluido(a.chave), abrir: () => this.abrirAula(a.id, a.titulo, a.url, "disciplina", aulas) }))
             })
           )
         : null
@@ -3157,7 +3142,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
     // achou nada. São coisas diferentes na tela.
     const resultados = buscarNosEstudos(this.acervoDaBusca(), this.state.buscaEstudos);
     const continuar = this.continuarAssistindo();
-    const ultimaAula = !continuar ? P.conteudos.filter((c) => c.tipo === "aula")[0] : null;
+    const ultimaAula = !continuar ? this.conteudos().filter((c) => c.tipo === "aula")[0] : null;
     return this.screenWrap([
       this.head("Estudos", { back: "mapa" }),
       h("div", { key: "search", style: { margin: "2px 18px 0", display: "flex", gap: 10, alignItems: "center", background: C.card, border: "1px solid " + C.line, borderRadius: 14, padding: "12px 14px" } }, [
@@ -3166,6 +3151,12 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
           key: "i",
           value: this.state.buscaEstudos,
           onChange: (e: any) => this.setState({ buscaEstudos: e.target.value }),
+          enterKeyHint: "search",
+          onKeyDown: (e: any) => {
+            if (e.key !== "Enter") return;
+            e.target.blur();
+            if (resultados && this.podePedirAula(resultados)) this.pedirAula();
+          },
           placeholder: "Buscar aula, matéria, assunto...",
           "aria-label": "Buscar conteúdo",
           style: { flex: 1, background: "transparent", border: "none", outline: "none", fontSize: 16, color: C.txt, fontWeight: 600, fontFamily: "inherit" }
@@ -3195,14 +3186,14 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
           ? h(CartaoDeAula, {
               C,
               rotulo: "Continuar assistindo",
-              titulo: continuar.aula.titulo,
+              titulo: tituloDaAula(continuar.aula.titulo).titulo,
               materia: continuar.aula.materia,
               pct: continuar.progresso.duracao_segundos ? Math.round((continuar.progresso.posicao_segundos / continuar.progresso.duracao_segundos) * 100) : null,
               detalhe: continuar.progresso.duracao_segundos ? `Faltam ${Math.max(1, Math.ceil((continuar.progresso.duracao_segundos - continuar.progresso.posicao_segundos) / 60))} min` : continuar.aula.materia || "Videoaula",
               abrir: () => this.abrirAula(continuar.aula.id, continuar.aula.titulo, continuar.aula.url, "estudos")
             })
           : ultimaAula
-          ? h(CartaoDeAula, { C, rotulo: "Aula recente", titulo: ultimaAula.titulo, materia: ultimaAula.materia, pct: null, detalhe: ultimaAula.assunto || ultimaAula.materia, abrir: () => this.abrirAula(ultimaAula.id, ultimaAula.titulo, ultimaAula.url || "", "estudos") })
+          ? h(CartaoDeAula, { C, rotulo: "Aula recente", titulo: tituloDaAula(ultimaAula.titulo).titulo, materia: ultimaAula.materia, pct: null, detalhe: ultimaAula.assunto || ultimaAula.materia, abrir: () => this.abrirAula(ultimaAula.id, ultimaAula.titulo, ultimaAula.url || "", "estudos") })
           : null
       ),
       this.bloco(
@@ -3361,14 +3352,14 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
                 [
                   I("compass", 16, C.orange),
                   h("div", { key: "t", style: { flex: 1, minWidth: 0 } }, [
-                    h("div", { key: "a", style: { fontSize: 12, fontWeight: 800, color: C.dark ? "#ffc9a3" : "#8a4415" } }, "Erro registrado no seu Raio-X"),
+                    h("div", { key: "a", style: { fontSize: 12, fontWeight: 800, color: C.dark ? "#ffc9a3" : "#8a4415" } }, "Erro registrado no seu Painel"),
                     q.tema
                       ? h("div", { key: "b", style: { fontSize: 12, fontWeight: 600, color: C.sub, marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, q.tema)
                       : null
                   ]),
                   h(
                     "span",
-                    { key: "ver", onClick: () => this.nav("copiloto"), style: { fontSize: 12, fontWeight: 800, color: C.orange, cursor: "pointer", whiteSpace: "nowrap" } },
+                    { key: "ver", onClick: () => this.nav("painel"), style: { fontSize: 12, fontWeight: 800, color: C.orange, cursor: "pointer", whiteSpace: "nowrap" } },
                     "Ver análise"
                   )
                 ]
@@ -3441,7 +3432,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
       d.questions.length ? this.bloco("todas", ghost("Praticar todas as matérias", () => this.praticar(null)), 14) : null,
       h("div", { key: "note", style: { margin: "12px 18px 0", padding: "12px 14px", borderRadius: 16, background: C.chip, fontSize: 13, color: C.sub, fontWeight: 600, lineHeight: 1.5, display: "flex", gap: 9 } }, [
         I("bot", 18, C.orange),
-        h("span", { key: "t" }, "Ao errar, o Copiloto registra o assunto, atualiza seu Raio-X e monta uma rota de revisão para você.")
+        h("span", { key: "t" }, "Ao errar, o Copiloto registra o assunto, atualiza seu Painel e monta uma rota de revisão para você.")
       ])
     ]);
   }
@@ -4947,6 +4938,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
     const atual = S.playerLista.findIndex((a: any) => a.url === url);
     const proxima = atual >= 0 && atual < S.playerLista.length - 1 ? S.playerLista[atual + 1] : null;
     const anterior = atual > 0 ? S.playerLista[atual - 1] : null;
+    const nome = tituloDaAula(S.playerTitulo);
     const daDisciplina = S.playerBack === "disciplina" && !!S.discMateria;
     const feitas = S.playerLista.filter((a: any) => this.estaConcluido(this.chaveDeAula(a.id, a.url))).length;
     // Uma disciplina pode ter 100 aulas: mostra as vizinhas da atual.
@@ -4969,7 +4961,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
           h(
             "div",
             { key: "t", style: { flex: 1, minWidth: 0, fontSize: 12.5, fontWeight: 700, color: "rgba(255,255,255,.85)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } },
-            S.playerTitulo
+            nome.titulo
           )
         ]
       ),
@@ -4996,7 +4988,8 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
           )
         : null,
       h("div", { key: "info", className: styles.playerInfo, style: { flex: 1, overflow: "auto", background: C.bg, padding: "18px 18px 96px" } }, [
-        h("div", { key: "t", style: { fontSize: 22, fontWeight: 900, color: C.txt, lineHeight: 1.2, overflowWrap: "anywhere" } }, S.playerTitulo),
+        h("div", { key: "t", style: { fontSize: 22, fontWeight: 900, color: C.txt, lineHeight: 1.2, overflowWrap: "anywhere" } }, nome.titulo),
+        nome.autor ? h("div", { key: "autor", style: { marginTop: 4, fontSize: 13, fontWeight: 600, color: C.sub } }, nome.autor) : null,
         h(
           "div",
           { key: "meta", style: { marginTop: 6, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" } },
@@ -5052,7 +5045,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
                 aula
                   ? h("button", { key: rotulo, type: "button", onClick: () => this.trocarAula(aula), style: { font: "inherit", textAlign: "left", cursor: "pointer", background: C.card, color: C.txt, border: "1px solid " + C.line, borderRadius: 18, padding: "11px 13px", minWidth: 0 } }, [
                       h("span", { key: "a", style: { display: "block", fontSize: 12, fontWeight: 700, color: rotulo === "Próxima" ? C.orange : C.sub } }, rotulo),
-                      h("span", { key: "b", style: { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", fontSize: 13, fontWeight: 800, lineHeight: 1.25 } }, aula.titulo)
+                      h("span", { key: "b", style: { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", fontSize: 13, fontWeight: 800, lineHeight: 1.25 } }, tituloDaAula(aula.titulo).titulo)
                     ])
                   : h("span", { key: rotulo })
               )
@@ -5102,7 +5095,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
                     h(
                       "div",
                       { key: "t", style: { flex: 1, minWidth: 0, fontSize: 12.5, fontWeight: ativo ? 900 : 700, color: C.txt, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } },
-                      item.titulo
+                      tituloDaAula(item.titulo).titulo
                     ),
                     ativo ? h("span", { key: "p", style: { fontSize: 12, fontWeight: 900, color: C.orange, letterSpacing: ".05em" } }, "AGORA") : null
                   ]
@@ -5228,7 +5221,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
                 [
                   iconBox(m.ic, C.blueSoft, C.dark ? "#8fc3e8" : "#01395E", 44, 19),
                   h("div", { key: "t", style: { flex: 1, minWidth: 0 } }, [
-                    h("div", { key: "a", style: { fontSize: 13, fontWeight: 800 } }, m.t),
+                    h("div", { key: "a", style: { fontSize: 14, fontWeight: 700, lineHeight: 1.3 } }, tipo === "aula" ? tituloDaAula(m.t).titulo : m.t),
                     h("div", { key: "b", style: { fontSize: 12, color: C.sub, fontWeight: 600, marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, m.d)
                   ]),
                   I("chevR", 17, C.faint)
@@ -5566,7 +5559,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
       { ic: "plane", t: "Instale o aplicativo", d: 'A Decola Med funciona como aplicativo no seu celular. Toque em "Instalar" e leve a plataforma na palma da mão — rápido e sem ocupar espaço.', cta: "INSTALAR APLICATIVO" },
       { ic: "target", t: "Missão do Dia", d: "Cada dia tem uma única sequência de estudos na aba Hoje: siga os passos na ordem e conclua a missão. O Mapa de Voo completo fica na versão para computador." },
       { ic: "calendar", t: "Cronograma e Missões", d: "Todos seguem o Cronograma Base com aulas, atividades, resumos, revisões, simulados e redações. No plano Voo Guiado, o algoritmo adapta tudo a você." },
-      { ic: "compass", t: "Questões inteligentes", d: "Errou? O Copiloto identifica o assunto na matriz, registra no seu Raio-X e monta uma revisão com 5 novas questões + materiais recomendados." },
+      { ic: "compass", t: "Questões inteligentes", d: "Errou? O Copiloto identifica o assunto na matriz, registra no seu Painel e monta uma revisão com 5 novas questões + materiais recomendados." },
       { ic: "file", t: "Simulados de Voo", d: "Provas com timer e nota calculada pelos pesos oficiais das disciplinas. Sem redação? Mostramos a nota considerando apenas a prova objetiva." },
       { ic: "bot", t: "Conte com o Copiloto", d: 'Seu assistente IA recomenda aulas, flashcards, mapas mentais e PDFs conforme seu desempenho. Qualquer erro, use o botão "Comunicar erro". Bom voo!' }
     ];

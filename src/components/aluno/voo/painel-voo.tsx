@@ -250,7 +250,16 @@ export function RotaDeMaiorGanho({ C, materias, treinar }: { C: Cores; materias:
   );
 }
 
+function VerMais({ C, aberto, quantos, alternar }: { C: Cores; aberto: boolean; quantos: number; alternar: () => void }) {
+  return (
+    <button type="button" aria-expanded={aberto} onClick={alternar} style={{ ...limpo, width: "100%", minHeight: 44, marginTop: 4, textAlign: "center", fontSize: 13, fontWeight: 800, color: C.sub }}>
+      {aberto ? "Ver menos" : `Ver mais ${quantos}`}
+    </button>
+  );
+}
+
 export function AssuntosCriticos({ C, materias }: { C: Cores; materias: DesempenhoDaMateria[] }) {
+  const [todos, setTodos] = useState(false);
   const lista = assuntosCriticos(materias);
   if (lista.length === 0) return null;
   return (
@@ -258,7 +267,7 @@ export function AssuntosCriticos({ C, materias }: { C: Cores; materias: Desempen
       <h2 style={titulo}>Assuntos mais críticos</h2>
       <p style={{ margin: "3px 0 10px", fontSize: 12, fontWeight: 600, color: C.sub, lineHeight: 1.4 }}>Onde você tem mais espaço para crescer.</p>
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        {lista.map((a) => (
+        {(todos ? lista : lista.slice(0, 5)).map((a) => (
           <div key={a.materia + a.assunto} style={{ minHeight: 52, borderRadius: 14, background: C.chip, padding: "7px 12px", display: "flex", alignItems: "center", gap: 10 }}>
             <span style={{ flex: 1, minWidth: 0 }}>
               <span style={{ display: "block", fontSize: 14, fontWeight: 800, lineHeight: 1.25, overflowWrap: "anywhere" }}>{a.assunto}</span>
@@ -270,11 +279,13 @@ export function AssuntosCriticos({ C, materias }: { C: Cores; materias: Desempen
           </div>
         ))}
       </div>
+      {lista.length > 5 ? <VerMais C={C} aberto={todos} quantos={lista.length - 5} alternar={() => setTodos(!todos)} /> : null}
     </div>
   );
 }
 
 export function SimuladosDoPainel({ C, media, historico, abrir }: { C: Cores; media: number | null; historico: { id: string; t: string; d: string; v: number }[]; abrir: () => void }) {
+  const [todos, setTodos] = useState(false);
   return (
     <div style={{ ...cartaoVoo(C), padding: 16 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
@@ -284,7 +295,7 @@ export function SimuladosDoPainel({ C, media, historico, abrir }: { C: Cores; me
         </div>
         {media === null ? null : <span style={{ fontSize: 26, fontWeight: 900, lineHeight: 1, color: corDaNota(C, media).texto }}>{media}%</span>}
       </div>
-      {historico.slice(0, 5).map((s, i) => (
+      {(todos ? historico : historico.slice(0, 3)).map((s, i) => (
         <div key={s.id} style={{ minHeight: 54, marginTop: i ? 0 : 8, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, borderTop: "1px solid " + C.line }}>
           <span style={{ minWidth: 0 }}>
             <span style={{ display: "block", fontSize: 14, fontWeight: 800, lineHeight: 1.25, overflowWrap: "anywhere" }}>{s.t}</span>
@@ -293,6 +304,7 @@ export function SimuladosDoPainel({ C, media, historico, abrir }: { C: Cores; me
           <span style={{ fontSize: 17, fontWeight: 900 }}>{s.v}%</span>
         </div>
       ))}
+      {historico.length > 3 ? <VerMais C={C} aberto={todos} quantos={historico.length - 3} alternar={() => setTodos(!todos)} /> : null}
       <button type="button" onClick={abrir} style={{ ...limpo, minHeight: 42, marginTop: 4, fontSize: 13, fontWeight: 800, color: C.dark ? "#ff9a5f" : "#c04a08" }}>
         {media === null ? "Fazer um simulado →" : "Ver simulados →"}
       </button>
