@@ -28,6 +28,11 @@ import { CronogramaVoo } from "@/components/aluno/voo/cronograma-voo";
 import { Carimbo, CartaoDaProva, ListaDePassos, VeuVerde } from "@/components/aluno/voo/cartao-do-dia";
 import { CartaoASeguir, CartaoSequencia } from "@/components/aluno/voo/hoje-voo";
 import { FestaDaRota, FestaDaSemana } from "@/components/aluno/voo/festas";
+import { AssuntosCriticos, CartaoAltitude, DesempenhoPorMateria, GradeDeMetricas, PrecisaoDaSemana, RotaDeMaiorGanho, SimuladosDoPainel } from "@/components/aluno/voo/painel-voo";
+import { Atalhos, Biblioteca, CapaDaDisciplina, CartaoDeAula, ContinuarQuestoes, Disciplinas, ListaDeAulas, MaisRecursos, QuestoesPorDisciplina, ResumoDeQuestoes, type ResumoDaDisciplina } from "@/components/aluno/voo/estudos-voo";
+import { BrasaoEmDestaque, FestaDoBrasao, GradeDeBrasoes, ListaDeDesafios, type Brasao } from "@/components/aluno/voo/conquistas-voo";
+import { Barra, Pilulas } from "@/components/aluno/voo/pecas";
+import { desafiosDaSemana, desafiosDeLongoPrazo, desempenhoPorMateria, semanaDe, type Desafio } from "@/lib/site/desempenho-voo";
 import styles from "./decola-app.module.css";
 import type {
   Questao,
@@ -68,7 +73,7 @@ interface DecolaAppDados {
   simuladoQuestoes: Record<string, { id: string; enunciado: string; alternativas: { id: string; texto: string }[]; materia: string; assunto: string | null; imagens: ImagemQuestao[] }[]>;
   tentativas: SimuladoTentativa[];
   ranking: RankingLinha[];
-  respostas: { correta: boolean; created_at: string; questoes: { materia: string; assunto: string | null } | null }[];
+  respostas: { correta: boolean; created_at: string; questao_id?: string | null; questoes: { materia: string; assunto: string | null } | null }[];
   revisoes: { lembrou: boolean; created_at: string }[];
   pesos: MateriaPeso[];
   missoes: AlunoMissao[];
@@ -229,6 +234,8 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
     missTab: "diarias",
     upcomingOpen: false,
     qMateria: null,
+    discMateria: null as string | null,
+    discTodas: false,
     // Texto do campo de busca da aba Estudos. Ele existia sem estado
     // nenhum: o aluno digitava e a tela não reagia (ver scrEstudos).
     buscaEstudos: "",
@@ -293,9 +300,10 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
     calMonth: 0,
     calSel: null,
     aviso: null as string | null,
+    avisoDica: false,
     // Comemoração da rota na tela (semana completa ou cronograma completo).
     // Ver conferirComemoracoes().
-    festa: null as null | { tipo: "semana"; chave: string } | { tipo: "rota" },
+    festa: null as null | { tipo: "semana"; chave: string } | { tipo: "rota" } | { tipo: "brasao"; id: string },
     vezDoCronograma: 0,
     // Feedback visual do salvamento das anotações: "Salvando..." enquanto o
     // aluno digita, "Salvo ✓" logo depois. O salvamento sempre foi
@@ -610,6 +618,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
         "M12 8.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4z",
         "M19 12a7 7 0 0 0-.14-1.4l2-1.55-2-3.46-2.36.95a7 7 0 0 0-2.42-1.4L13.7 2h-3.4l-.38 2.5a7 7 0 0 0-2.42 1.4l-2.36-.95-2 3.46 2 1.55a7.3 7.3 0 0 0 0 2.8l-2 1.55 2 3.46 2.36-.95a7 7 0 0 0 2.42 1.4l.38 2.5h3.4l.38-2.5a7 7 0 0 0 2.42-1.4l2.36.95 2-3.46-2-1.55c.1-.46.14-.93.14-1.4z"
       ],
+      menu: ["M4 7h16", "M4 12h16", "M4 17h16"],
       dots: ["M4 11h2v2H4z", "M11 11h2v2h-2z", "M18 11h2v2h-2z"],
       award: ["M12 3a6 6 0 1 0 0 12 6 6 0 0 0 0-12z", "M9 14.5 8 22l4-2.5L16 22l-1-7.5"],
       alert: ["M12 3 2 20h20z", "M12 9.5V14", "M12 16.5v.5"],
@@ -722,14 +731,14 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
         "div",
         { key: "eyebrow", style: { display: "flex", alignItems: "baseline", gap: 6, minWidth: 0 } },
         [
-          h("span", { key: "m", style: { fontSize: 11.5, fontWeight: 800, color: C.green, letterSpacing: ".02em", textTransform: "uppercase", flexShrink: 0 } }, q.materia),
-          h("span", { key: "dot", style: { fontSize: 11.5, color: C.faint, flexShrink: 0 } }, "·"),
+          h("span", { key: "m", style: { fontSize: 12, fontWeight: 800, color: C.green, letterSpacing: ".02em", textTransform: "uppercase", flexShrink: 0 } }, q.materia),
+          h("span", { key: "dot", style: { fontSize: 12, color: C.faint, flexShrink: 0 } }, "·"),
           h("span", { key: "t", style: { fontSize: 12.5, fontWeight: 700, color: C.txt, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, q.tema)
         ]
       ),
       h(
         "div",
-        { key: "sub", style: { marginTop: 2, fontSize: 10.5, fontWeight: 600, color: C.faint, fontFamily: "monospace", letterSpacing: ".01em" } },
+        { key: "sub", style: { marginTop: 2, fontSize: 12, fontWeight: 600, color: C.faint, fontFamily: "monospace", letterSpacing: ".01em" } },
         (q.code || "Q000000") + (q.fonte ? "  ·  " + q.fonte : "")
       )
     ]);
@@ -746,7 +755,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
       .map((img, i) =>
         h("figure", { key: "img" + i, style: { margin: "12px 0 0" } }, [
           h("img", { key: "i", src: img.url, alt: img.legenda ?? "Imagem da questão", style: { maxWidth: "100%", borderRadius: 12, border: "1.5px solid " + C.line, display: "block" } }),
-          img.legenda ? h("figcaption", { key: "c", style: { marginTop: 4, fontSize: 10.5, color: C.faint } }, img.legenda) : null
+          img.legenda ? h("figcaption", { key: "c", style: { marginTop: 4, fontSize: 12, color: C.faint } }, img.legenda) : null
         ])
       );
   }
@@ -835,17 +844,37 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
     const precisao = totalQuestoes > 0 ? Math.round((acertosQuestoes / totalQuestoes) * 100) : 0;
     const totalFlashcards = P.revisoes.filter((r) => r.lembrou).length;
     const totalSimulados = P.tentativas.length;
-    const minhaPosicao = P.ranking.findIndex((r) => r.aluno_id === this.props.alunoId) + 1;
+    const minhaPosicao = this.minhaPosicao() ?? 0;
+    const ate = (n: number, meta: number) => Math.min(100, Math.round((n / meta) * 100));
     const badges = [
-      { ic: "target", t: "Primeiras 10 Questões", got: totalQuestoes >= 10, prog: Math.min(totalQuestoes, 10) + "/10" },
-      { ic: "star4", t: "100 Questões", got: totalQuestoes >= 100, prog: Math.min(totalQuestoes, 100) + "/100" },
-      { ic: "dna", t: "Precisão 90%+", got: totalQuestoes >= 20 && precisao >= 90, prog: totalQuestoes >= 20 ? precisao + "%" : totalQuestoes + "/20" },
-      { ic: "cards", t: "Revisor Dedicado", got: totalFlashcards >= 50, prog: Math.min(totalFlashcards, 50) + "/50" },
-      { ic: "file", t: "Primeiro Simulado", got: totalSimulados >= 1, prog: Math.min(totalSimulados, 1) + "/1" },
-      { ic: "trophy", t: "Simulado Expert", got: totalSimulados >= 3, prog: Math.min(totalSimulados, 3) + "/3" },
-      { ic: "award", t: "Top 10 Ranking", got: minhaPosicao > 0 && minhaPosicao <= 10, prog: minhaPosicao > 0 ? "#" + minhaPosicao : "sem pontos" }
+      { id: "questoes10", ic: "target", t: "Primeiras 10 Questões", got: totalQuestoes >= 10, prog: Math.min(totalQuestoes, 10) + "/10", pct: ate(totalQuestoes, 10), como: "Responda 10 questões." },
+      { id: "questoes100", ic: "star4", t: "100 Questões", got: totalQuestoes >= 100, prog: Math.min(totalQuestoes, 100) + "/100", pct: ate(totalQuestoes, 100), como: "Responda 100 questões." },
+      { id: "revisor", ic: "cards", t: "Revisor Dedicado", got: totalFlashcards >= 50, prog: Math.min(totalFlashcards, 50) + "/50", pct: ate(totalFlashcards, 50), como: "Lembre 50 flashcards." },
+      { id: "simulado", ic: "file", t: "Primeiro Simulado", got: totalSimulados >= 1, prog: Math.min(totalSimulados, 1) + "/1", pct: ate(totalSimulados, 1), como: "Conclua um simulado." },
+      {
+        id: "precisao",
+        ic: "dna",
+        t: "Precisão 90%+",
+        got: totalQuestoes >= 20 && precisao >= 90,
+        prog: totalQuestoes >= 20 ? precisao + "%" : totalQuestoes + "/20",
+        pct: totalQuestoes >= 20 ? ate(precisao, 90) : 0,
+        como: "Chegue a 90% de acertos com 20 questões ou mais."
+      },
+      { id: "expert", ic: "trophy", t: "Simulado Expert", got: totalSimulados >= 3, prog: Math.min(totalSimulados, 3) + "/3", pct: ate(totalSimulados, 3), como: "Conclua 3 simulados." },
+      {
+        id: "top10",
+        ic: "award",
+        t: "Top 10 Ranking",
+        got: minhaPosicao > 0 && minhaPosicao <= 10,
+        prog: minhaPosicao > 0 ? minhaPosicao + "º lugar" : "sem pontos",
+        pct: minhaPosicao > 0 ? ate(10, minhaPosicao) : 0,
+        como: "Entre nos 10 primeiros do ranking."
+      }
     ];
     return badges.map((b) => ({ ...b, lock: false }));
+  }
+  brasoes(): (Brasao & { como: string })[] {
+    return this.badgesReais().map((b) => ({ id: b.id, titulo: b.t, imagem: `/assets/voo/medalhas/${b.id}.svg`, conquistado: b.got, progresso: b.prog, pct: b.got ? 100 : Math.min(b.pct, 99), como: b.como }));
   }
   // Questões reais do simulado em andamento (sem resposta_correta — ver
   // comentário em page.tsx). A correção de verdade só acontece no servidor,
@@ -918,7 +947,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
       const { key, ...estilo } = st || {};
       return h(
         "div",
-        { key, onClick, style: { background: C.card, border: "1px solid " + C.line, borderRadius: 18, padding: 16, cursor: onClick ? "pointer" : "default", ...estilo } },
+        { key, onClick, style: { background: C.card, border: "1px solid " + C.line, borderRadius: 20, padding: 16, boxShadow: "0 6px 16px rgba(1,30,50,.08)", cursor: onClick ? "pointer" : "default", ...estilo } },
         ch
       );
     };
@@ -935,10 +964,13 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
           key: "chip:" + txt,
           onClick,
           style: {
-            padding: "7px 14px",
-            borderRadius: 99,
-            fontSize: 12,
-            fontWeight: 700,
+            display: "flex",
+            alignItems: "center",
+            minHeight: 40,
+            padding: "0 15px",
+            borderRadius: 40,
+            fontSize: 13,
+            fontWeight: 800,
             cursor: "pointer",
             background: active ? C.orange : C.chip,
             color: active ? "#fff" : C.sub,
@@ -956,14 +988,13 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
           style: {
             background: C.orange,
             color: "#fff",
-            borderRadius: 14,
-            padding: "14px 18px",
-            fontSize: 14,
+            borderRadius: 16,
+            padding: "15px 18px",
+            fontSize: 15,
             fontWeight: 800,
             textAlign: "center",
             cursor: "pointer",
-            letterSpacing: ".02em",
-            boxShadow: "0 6px 18px rgba(243,108,33,.35)",
+            boxShadow: "0 4px 0 #b84a0e",
             ...st
           }
         },
@@ -972,7 +1003,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
     const ghost = (txt: string, onClick?: any, st?: any) =>
       h(
         "div",
-        { key: "ghost:" + txt, onClick, style: { border: "1.5px solid " + C.line, color: C.txt, borderRadius: 14, padding: "13px 18px", fontSize: 14, fontWeight: 700, textAlign: "center", cursor: "pointer", ...st } },
+        { key: "ghost:" + txt, onClick, style: { border: "1.5px solid " + C.line, color: C.txt, borderRadius: 16, padding: "14px 18px", fontSize: 15, fontWeight: 700, textAlign: "center", cursor: "pointer", ...st } },
         txt
       );
     const iconBox = (name: string, bg: string, color: string, size = 42, isz = 20) =>
@@ -1829,44 +1860,49 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
 
   head(title: string, opts: any = {}) {
     const { C, h, I } = this.ui();
-    return h("div", { key: "head", style: { display: "flex", alignItems: "center", gap: 12, padding: "16px 18px 10px" } }, [
+    return h("div", { key: "head", style: { display: "flex", alignItems: "center", gap: 12, padding: "14px 18px 10px" } }, [
       opts.back !== false
         ? h(
             "div",
             {
               key: "b",
+              role: "button",
+              "aria-label": "Voltar",
               onClick: () => this.nav(opts.back || "mapa"),
-              style: { width: 36, height: 36, borderRadius: 12, background: C.chip, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: C.txt }
+              style: { width: 40, height: 40, borderRadius: 13, flexShrink: 0, background: C.chip, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: C.txt }
             },
             I("arrowL", 18, C.txt)
           )
         : null,
-      h("div", { key: "t", style: { fontSize: 17, fontWeight: 800, color: C.txt, flex: 1 } }, title),
+      h("h1", { key: "t", style: { margin: 0, fontSize: 18, fontWeight: 800, color: C.txt, flex: 1, minWidth: 0 } }, title),
       this.comKey("r", opts.right) ||
         h(
           "div",
           {
             key: "r",
+            role: "button",
+            "aria-label": "Notificações",
             onClick: () => this.setState({ notifOpen: true }),
-            style: { position: "relative", width: 36, height: 36, borderRadius: 12, background: C.chip, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }
+            style: { position: "relative", width: 40, height: 40, borderRadius: 13, flexShrink: 0, background: C.chip, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }
           },
-          [I("bell", 18, C.txt), this.naoLidas() > 0 ? h("div", { key: "d", style: { position: "absolute", top: 7, right: 7, width: 8, height: 8, borderRadius: 99, background: C.orange } }) : null]
+          [I("bell", 18, C.txt), this.naoLidas() > 0 ? h("div", { key: "d", style: { position: "absolute", top: 8, right: 9, width: 8, height: 8, borderRadius: 99, background: C.orange } }) : null]
         )
     ]);
   }
   tabbar() {
     const { C, h, I } = this.ui();
-    const s = this.state.screen;
+    // Telas internas acendem a aba de onde vieram.
+    const s = ({ disciplina: "estudos", conteudo: "estudos", questoes: "estudos" } as Record<string, string>)[this.state.screen] ?? this.state.screen;
     const items = [
       { k: "mapa", ic: "plane", t: "Hoje" },
       { k: "painel", ic: "gauge", t: "Painel" },
       { k: "plano", ic: "calendar", t: "Cronograma" },
       { k: "estudos", ic: "book", t: "Estudos" },
-      { k: "mais", ic: "dots", t: "Mais" }
+      { k: "mais", ic: "menu", t: "Mais" }
     ];
     return h(
       "div",
-      { style: { position: "absolute", bottom: 0, left: 0, right: 0, background: C.navBg, backdropFilter: "blur(14px)", borderTop: "1px solid " + C.line, display: "flex", padding: "8px 8px 22px" } },
+      { style: { position: "absolute", bottom: 0, left: 0, right: 0, background: C.navBg, backdropFilter: "blur(14px)", borderTop: "1px solid " + C.line, display: "flex", padding: "6px 8px 18px" } },
       items.map((it) => {
         const active = it.k === "mais" ? this.state.moreOpen : s === it.k;
         return h(
@@ -1874,9 +1910,9 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
           {
             key: it.k,
             onClick: () => (it.k === "mais" ? this.setState({ moreOpen: !this.state.moreOpen }) : this.nav(it.k)),
-            style: { flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 4, cursor: "pointer", color: active ? C.orange : C.faint, padding: "4px 0" }
+            style: { flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 4, cursor: "pointer", color: active ? C.orange : C.sub, padding: "6px 0 4px" }
           },
-          [I(it.ic, 21, active ? C.orange : C.faint), h("span", { key: "t", style: { fontSize: 9.5, fontWeight: 700 } }, it.t)]
+          [I(it.ic, 23, active ? C.orange : C.sub), h("span", { key: "t", style: { fontSize: 12, letterSpacing: "-.2px", fontWeight: 700 } }, it.t)]
         );
       })
     );
@@ -1949,7 +1985,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
           {
             key: "out",
             onClick: this.logout,
-            style: { display: "flex", alignItems: "center", gap: 10, padding: "11px 13px", borderRadius: 12, cursor: "pointer", color: "rgba(255,255,255,.6)", fontSize: 11.5, fontWeight: 700 }
+            style: { display: "flex", alignItems: "center", gap: 10, padding: "11px 13px", borderRadius: 12, cursor: "pointer", color: "rgba(255,255,255,.6)", fontSize: 12, fontWeight: 700 }
           },
           [I("logout", 16, "rgba(255,255,255,.6)"), "Sair da conta"]
         )
@@ -1961,7 +1997,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
     const { h } = this.ui();
     return h(
       "div",
-      { key: "demo-banner", style: { flexShrink: 0, textAlign: "center", padding: "7px 10px", fontSize: 10.5, fontWeight: 800, letterSpacing: ".03em", textTransform: "uppercase", background: "#F8935A", color: "#01395E" } },
+      { key: "demo-banner", style: { flexShrink: 0, textAlign: "center", padding: "7px 10px", fontSize: 12, fontWeight: 800, letterSpacing: ".03em", textTransform: "uppercase", background: "#F8935A", color: "#01395E" } },
       "Modo demonstração · nenhuma resposta é salva de verdade"
     );
   }
@@ -1991,12 +2027,13 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
     const salvo = st === "salvo";
     return h(
       "span",
-      { key: "st", style: { display: "flex", alignItems: "center", gap: 4, fontSize: 10.5, fontWeight: 800, color: salvo ? C.green : C.faint } },
+      { key: "st", style: { display: "flex", alignItems: "center", gap: 4, fontSize: 12, fontWeight: 800, color: salvo ? C.green : C.faint } },
       [salvo ? I("check", 12, C.green) : null, salvo ? "Salvo" : "Salvando..."]
     );
   }
-  avisar(mensagem: string) {
-    this.setState({ aviso: mensagem });
+  // `dica` = informação comum, sem a cor de problema.
+  avisar(mensagem: string, dica = false) {
+    this.setState({ aviso: mensagem, avisoDica: dica });
     if (this.timerAviso) clearTimeout(this.timerAviso);
     this.timerAviso = setTimeout(() => this.setState({ aviso: null }), 4000);
   }
@@ -2018,18 +2055,18 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
           alignItems: "center",
           padding: "12px 14px",
           borderRadius: 14,
-          background: C.dark ? "#3a1a17" : "#fff1ef",
-          border: "1.5px solid " + C.red,
-          color: C.txt,
-          fontSize: 12.5,
+          background: this.state.avisoDica ? "#0d4a79" : C.dark ? "#3a1a17" : "#fff1ef",
+          border: "1.5px solid " + (this.state.avisoDica ? "#2f88bf" : C.red),
+          color: this.state.avisoDica ? "#fff" : C.txt,
+          fontSize: 14,
           fontWeight: 700,
-          lineHeight: 1.45,
+          lineHeight: 1.4,
           boxShadow: "0 10px 26px rgba(2,15,26,.28)",
           cursor: "pointer",
           animation: "dm-in .25s ease both"
         }
       },
-      [I("alert", 16, C.red), h("span", { key: "t", style: { flex: 1 } }, this.state.aviso)]
+      [this.state.avisoDica ? I("award", 18, "#ffc94d") : I("alert", 16, C.red), h("span", { key: "t", style: { flex: 1 } }, this.state.aviso)]
     );
   }
   // ---------- o conteúdo ocupando a tela do computador ----------
@@ -2178,9 +2215,9 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
                       iconBox(n.ic, n.tone === "orange" ? C.orangeSoft : C.blueSoft, n.tone === "orange" ? C.orange : C.dark ? "#8fc3e8" : "#01395E", 40, 18),
                       h("div", { key: "b", style: { flex: 1 } }, [
                         h("div", { key: "t", style: { fontSize: 13, fontWeight: n.lida ? 600 : 800, color: C.txt } }, n.t),
-                        h("div", { key: "d", style: { fontSize: 11.5, color: C.sub, marginTop: 2 } }, n.d)
+                        h("div", { key: "d", style: { fontSize: 12, color: C.sub, marginTop: 2 } }, n.d)
                       ]),
-                      h("div", { key: "tm", style: { fontSize: 10.5, color: C.faint, fontWeight: 600 } }, n.time)
+                      h("div", { key: "tm", style: { fontSize: 12, color: C.faint, fontWeight: 600 } }, n.time)
                     ]
                   )
               )
@@ -2190,7 +2227,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
     );
   }
   moreSheet() {
-    const { C, h, I, iconBox } = this.ui();
+    const { C, h, I } = this.ui();
     // `href` = rota real do Next; sem `href`, é uma tela interna da SPA.
     const items: { k: string; ic: string; t: string; href?: string }[] = [
       { k: "questoes", ic: "target", t: "Questões" },
@@ -2211,16 +2248,16 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
         onClick: () => this.setState({ moreOpen: false }),
         style: { position: "absolute", inset: 0, background: "rgba(2,15,26,.55)", backdropFilter: "blur(3px)", display: "flex", flexDirection: "column", justifyContent: "flex-end", zIndex: 50 }
       },
-      h("div", { onClick: (e: any) => e.stopPropagation(), style: { background: C.card, borderRadius: "26px 26px 0 0", padding: "20px 18px 96px", animation: "dm-in .3s ease both" } }, [
-        h("div", { key: "t", style: { fontSize: 13, fontWeight: 800, color: C.faint, letterSpacing: ".08em", textTransform: "uppercase", marginBottom: 14 } }, "Torre de Controle"),
+      h("div", { onClick: (e: any) => e.stopPropagation(), style: { background: C.card, borderRadius: "28px 28px 0 0", maxHeight: "88%", overflowY: "auto", padding: "20px 18px 96px", animation: "dm-in .3s ease both" } }, [
+        h("div", { key: "t", style: { fontSize: 19, fontWeight: 900, color: C.txt, marginBottom: 14 } }, "Torre de Controle"),
         h(
           "div",
-          { key: "g", style: { display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 10 } },
+          { key: "g", style: { display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 10 } },
           items.map((it) =>
             h(
               "div",
-              { key: it.k, onClick: () => this.irParaItemMenu(it), style: { display: "flex", flexDirection: "column", alignItems: "center", gap: 7, padding: "12px 4px", borderRadius: 16, background: C.chip, cursor: "pointer" } },
-              [iconBox(it.ic, C.orangeSoft, C.orange, 40, 19), h("span", { key: "t", style: { fontSize: 10.5, fontWeight: 700, color: C.txt, textAlign: "center" } }, it.t)]
+              { key: it.k, onClick: () => this.irParaItemMenu(it), style: { display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 7, minHeight: 80, padding: "10px 4px", borderRadius: 16, background: C.chip, cursor: "pointer" } },
+              [I(it.ic, 25, C.orange, 2.3), h("span", { key: "t", style: { fontSize: 12, fontWeight: 700, color: C.txt, textAlign: "center" } }, it.t)]
             )
           )
         )
@@ -2278,7 +2315,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
                   "div",
                   {
                     key: "d",
-                    style: { position: "absolute", top: 6, right: 6, minWidth: 15, height: 15, borderRadius: 99, background: C.orange, color: "#fff", fontSize: 9, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" }
+                    style: { position: "absolute", top: 6, right: 6, minWidth: 15, height: 15, borderRadius: 99, background: C.orange, color: "#fff", fontSize: 12, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" }
                   },
                   String(this.naoLidas())
                 )
@@ -2335,7 +2372,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
           ]),
           S.upcomingOpen
             ? h("div", { key: "up", style: { padding: "12px 16px", background: C.card2, borderBottom: "1px solid " + C.line } }, [
-                h("div", { key: "l", style: { fontSize: 10.5, fontWeight: 800, color: C.faint, letterSpacing: ".07em", textTransform: "uppercase", marginBottom: 8 } }, "Próximas missões · o que vem depois de hoje"),
+                h("div", { key: "l", style: { fontSize: 12, fontWeight: 800, color: C.faint, marginBottom: 8 } }, "Próximas missões · o que vem depois de hoje"),
                 // Sem cadeado: nada aqui está bloqueado. O ícone e a frase
                 // "são liberadas quando você conclui a missão do dia"
                 // descreviam uma regra de progressão que não existe no
@@ -2347,7 +2384,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
                   h("div", { key: i, style: { display: "flex", gap: 10, alignItems: "center", padding: "7px 0", borderBottom: i < upcoming.length - 1 ? "1px solid " + C.line : "none" } }, [
                     h("span", { key: "c" }, I("calendar", 13, C.faint)),
                     h("span", { key: "t", style: { flex: 1, fontSize: 12, fontWeight: 700, color: C.sub } }, u[0]),
-                    h("span", { key: "d", style: { fontSize: 10.5, fontWeight: 700, color: C.faint } }, u[1])
+                    h("span", { key: "d", style: { fontSize: 12, fontWeight: 700, color: C.faint } }, u[1])
                   ])
                 ),
                 h(
@@ -2355,7 +2392,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
                   {
                     key: "n",
                     onClick: () => this.nav("plano"),
-                    style: { marginTop: 8, fontSize: 10, fontWeight: 700, color: C.orange, cursor: "pointer" }
+                    style: { marginTop: 8, fontSize: 12, fontWeight: 700, color: C.orange, cursor: "pointer" }
                   },
                   "Ver no cronograma, dia a dia →"
                 )
@@ -2386,13 +2423,13 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
               h("div", { key: "a", style: { fontSize: 13.5, fontWeight: 800 } }, "Copiloto Decola"),
               h(
                 "div",
-                { key: "b", style: { fontSize: 11, color: C.sub, fontWeight: 600, marginTop: 2, lineHeight: 1.45 } },
+                { key: "b", style: { fontSize: 12, color: C.sub, fontWeight: 600, marginTop: 2, lineHeight: 1.45 } },
                 this.state.recsLocal.length
                   ? this.state.recsLocal.length + " recomendação" + (this.state.recsLocal.length > 1 ? "ões" : "") + " pendente" + (this.state.recsLocal.length > 1 ? "s" : "") + (wk ? " · maior ganho em " + wk : "")
                   : "Nenhuma recomendação pendente — continue estudando que eu aviso quando identificar algo importante."
               )
             ]),
-            h("div", { key: "go", style: { fontSize: 11.5, fontWeight: 800, color: C.orange } }, "Abrir →")
+            h("div", { key: "go", style: { fontSize: 12, fontWeight: 800, color: C.orange } }, "Abrir →")
           ],
           () => this.nav("copiloto")
         )
@@ -2400,177 +2437,64 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
     ]);
   }
 
-  sparkline(vals: number[], color: string, w = 72, hgt = 26) {
-    const h = React.createElement;
-    const max = Math.max(...vals),
-      min = Math.min(...vals);
-    const pts = vals.map((v, i) => i * (w / (vals.length - 1)) + "," + (hgt - 3 - ((v - min) / (max - min || 1)) * (hgt - 6))).join(" ");
-    return h("svg", { key: "spark", width: w, height: hgt }, h("polyline", { points: pts, fill: "none", stroke: color, strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" }));
+  // Blocos das telas do voo: a margem fica no bloco, e não no cartão, porque o
+  // tablet soma um respiro lateral a cada filho (decola-app.module.css).
+  bloco(key: string, filho: any, topo = 12) {
+    return filho ? React.createElement("div", { key, style: { margin: topo + "px 18px 0" } }, filho) : null;
   }
-
+  desempenho() {
+    return desempenhoPorMateria(this.props.dados.respostas, this.props.dados.pesos, this.props.dados.questoes.map((q) => q.materia));
+  }
+  praticar(materia: string | null, qIdx = 0) {
+    this.nav("questoes", { practice: true, qIdx, qPicked: null, qDone: false, qResult: null, qMateria: materia });
+  }
+  // Sem XP não há posição: quem acabou de chegar aparecia no "Top 10" só
+  // porque ainda há poucos alunos na lista.
+  minhaPosicao(): number | null {
+    if (this.xpTotal() === 0) return null;
+    const i = this.props.dados.ranking.findIndex((r) => r.aluno_id === this.props.alunoId);
+    return i < 0 ? null : i + 1;
+  }
   scrPainel() {
-    const { C, h, I, card, bar } = this.ui();
-    const d = this.data();
+    const { C, h } = this.ui();
     const P = this.props.dados;
-    const xp = this.xpTotal();
     const seq = this.sequenciaDias();
-    const totalResp = P.respostas.length;
-    const acertosResp = P.respostas.filter((r) => r.correta).length;
-    const precisaoGeral = totalResp > 0 ? Math.round((acertosResp / totalResp) * 100) : 0;
+    const estudouHoje = this.diasEstudados().has(hojeISO());
+    const total = P.respostas.length;
+    const acertos = P.respostas.filter((r) => r.correta).length;
     const lembrados = P.revisoes.filter((r) => r.lembrou).length;
-    const metrics = [
-      { t: "Altitude (XP total)", v: String(xp), s: P.tentativas.length + " simulado(s) feito(s)", vals: [Math.max(1, xp - 1), xp || 1], c: "#5aa9e6" },
-      { t: "Sequência", v: seq + " dia" + (seq === 1 ? "" : "s"), s: seq > 0 ? "Continue assim!" : "Comece hoje", vals: [Math.max(0, seq - 1), seq], c: C.orange },
-      { t: "Precisão geral", v: precisaoGeral + "%", s: totalResp + " questões respondidas", vals: [Math.max(0, precisaoGeral - 1), precisaoGeral], c: C.green },
-      { t: "Flashcards revisados", v: String(P.revisoes.length), s: lembrados + " lembrado" + (lembrados === 1 ? "" : "s"), vals: [Math.max(0, P.revisoes.length - 1), P.revisoes.length], c: "#c58fff" }
-    ];
+    const revisoes = P.revisoes.length;
+    // Mesma conta da tela de Simulados.
+    const notas = P.tentativas.map((t) => Number(t.nota_facape ?? t.nota));
+    const media = notas.length ? Math.round(notas.reduce((a, b) => a + b, 0) / notas.length) : null;
+    const posicao = this.minhaPosicao();
+    const materias = this.desempenho();
+    const treinar = (m: string) => this.praticar(m);
+    const azul = C.dark ? "#5aa9e6" : "#1d6fa8";
+    const roxo = C.dark ? "#a783ea" : "#6a4fc4";
+    const ouro = C.dark ? C.yellow : "#a87300";
     return this.screenWrap([
       this.head("Painel de Bordo", { back: "mapa" }),
-      h(
-        "div",
-        { key: "prof", style: { margin: "6px 18px 0" } },
-        card({ background: C.headGrad, border: "none", color: "#fff" }, [
-          h("div", { key: "r", style: { display: "flex", gap: 13, alignItems: "center" } }, [
-            h(
-              "div",
-              { key: "av", style: { width: 54, height: 54, borderRadius: 99, background: "#F8935A", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 19, fontWeight: 900, color: "#01395E", border: "2.5px solid rgba(255,255,255,.7)" } },
-              this.iniciais()
-            ),
-            h("div", { key: "t", style: { flex: 1 } }, [
-              h("div", { key: "a", style: { fontSize: 16, fontWeight: 900 } }, this.props.nome || "Aluno Decola"),
-              h("div", { key: "b", style: { display: "flex", gap: 6, alignItems: "center", marginTop: 3 } }, [
-                h("span", { key: "p", style: { fontSize: 10.5, fontWeight: 800, background: "rgba(255,255,255,.16)", padding: "3px 9px", borderRadius: 99 } }, this.plan() === "voo-guiado" ? "VOO GUIADO" : "DECOLANDO")
-              ])
-            ]),
-            I("star4", 30, "#F8935A")
-          ]),
-          h("div", { key: "xp", style: { marginTop: 14 } }, [
-            h("div", { key: "l", style: { display: "flex", justifyContent: "space-between", fontSize: 10.5, fontWeight: 700, color: "rgba(255,255,255,.7)", marginBottom: 6 } }, [
-              h("span", { key: "a" }, xp + " XP"),
-              h("span", { key: "b" }, precisaoGeral + "% de precisão")
-            ]),
-            h("div", { key: "b", style: { display: "flex" } }, bar(precisaoGeral, "#F8935A", 7, "rgba(255,255,255,.18)"))
-          ])
-        ])
+      this.bloco("alt", h(CartaoAltitude, { C, xp: this.xpTotal(), iniciais: this.iniciais(), nome: this.props.nome || "Aluno Decola", plano: this.plan() === "voo-guiado" ? "Voo Guiado" : "Decolando" }), 2),
+      this.bloco(
+        "mets",
+        h(GradeDeMetricas, {
+          C,
+          metricas: [
+            { titulo: "Questões", valor: String(total), detalhe: `${acertos} ${acertos === 1 ? "acerto" : "acertos"} e ${total - acertos} ${total - acertos === 1 ? "erro" : "erros"}`, icone: "alvo", cor: azul, fundo: "rgba(90,169,230,.16)", abrir: () => this.nav("questoes") },
+            { titulo: "Precisão geral", valor: total ? Math.round((acertos / total) * 100) + "%" : "–", detalhe: "em todas as matérias", icone: "certo", cor: C.green, fundo: C.greenSoft },
+            { titulo: "Memorização", valor: revisoes ? Math.round((lembrados / revisoes) * 100) + "%" : "–", detalhe: revisoes ? `${lembrados} de ${revisoes} flashcards` : "revise seus flashcards", icone: "cartas", cor: roxo, fundo: "rgba(167,131,234,.17)", abrir: () => this.nav("flashcards-select") },
+            { titulo: "Média em simulados", valor: media === null ? "–" : media + "%", detalhe: notas.length === 1 ? "1 simulado feito" : notas.length + " simulados feitos", icone: "prova", cor: azul, fundo: "rgba(90,169,230,.16)", abrir: () => this.nav("simulados") },
+            { titulo: "Sequência", valor: seq + (seq === 1 ? " dia" : " dias"), detalhe: estudouHoje ? "mantida hoje" : seq > 0 ? "falta estudar hoje" : "comece hoje", icone: "fogo", cor: C.orange, fundo: C.orangeSoft },
+            { titulo: "Ranking", valor: posicao ? posicao + "º" : "–", detalhe: posicao ? `entre ${P.ranking.length} ${P.ranking.length === 1 ? "aluno" : "alunos"}` : "pontue para entrar", icone: "trofeu", cor: ouro, fundo: "rgba(255,201,77,.16)", abrir: () => this.nav("ranking") }
+          ]
+        })
       ),
-      h(
-        "div",
-        { key: "mets", style: { margin: "14px 18px 0", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 } },
-        metrics.map((m, i) =>
-          card({ key: "met" + i, padding: 14 }, [
-            h("div", { key: "t", style: { fontSize: 10.5, fontWeight: 700, color: C.faint, letterSpacing: ".04em", textTransform: "uppercase" } }, m.t),
-            h("div", { key: "v", style: { fontSize: 20, fontWeight: 900, margin: "4px 0 2px" } }, m.v),
-            h("div", { key: "s", style: { fontSize: 10.5, fontWeight: 700, color: C.green, marginBottom: 8 } }, m.s),
-            this.sparkline(m.vals, m.c)
-          ])
-        )
-      ),
-      (() => {
-        const p = this.perf();
-        const ks = Object.keys(p);
-        if (!ks.length) return null;
-        return h(
-          "div",
-          { key: "real", style: { margin: "14px 18px 0" } },
-          card({ border: "1.5px solid " + C.orange }, [
-            h("div", { key: "t", style: { fontSize: 14.5, fontWeight: 800, marginBottom: 4 } }, "Raio-X real · seus dados"),
-            h("div", { key: "d", style: { fontSize: 10.5, color: C.sub, fontWeight: 600, marginBottom: 12 } }, "Calculado pelo algoritmo com as questões que VOCÊ respondeu neste dispositivo."),
-            ...ks.map((k, i) => {
-              const t = p[k],
-                tot = t.ok + t.err,
-                pct = Math.round((t.ok / tot) * 100);
-              return h("div", { key: i, style: { display: "flex", alignItems: "center", gap: 10, marginBottom: i < ks.length - 1 ? 11 : 0 } }, [
-                h("span", { key: "n", style: { flex: 1, fontSize: 12, fontWeight: 700, color: C.sub } }, k),
-                h("span", { key: "v", style: { fontSize: 11, fontWeight: 800, color: pct >= 70 ? C.green : C.red } }, t.ok + "/" + tot + " · " + pct + "%"),
-                bar(pct, pct >= 70 ? C.green : C.red, 6)
-              ]);
-            })
-          ])
-        );
-      })(),
-      (() => {
-        const pr = this.priorities().slice(0, 4);
-        if (!pr.length) return null;
-        return h(
-          "div",
-          { key: "prio", style: { margin: "14px 18px 0" } },
-          card({ border: "1.5px solid " + C.orange }, [
-            h("div", { key: "t", style: { fontSize: 14.5, fontWeight: 800, marginBottom: 2 } }, "Rota de maior ganho · algoritmo"),
-            h(
-              "div",
-              { key: "d", style: { fontSize: 10.5, color: C.sub, fontWeight: 600, marginBottom: 12, lineHeight: 1.5 } },
-              "Ordena o estudo pelo maior aumento de nota no menor tempo: peso da disciplina × taxa de erro × facilidade de recuperação × confiança da amostra × tendência."
-            ),
-            ...pr.map((o, i) =>
-              h("div", { key: i, style: { display: "flex", gap: 10, alignItems: "center", padding: "8px 0", borderTop: i ? "1px solid " + C.line : "none" } }, [
-                h("div", { key: "n", style: { width: 22, height: 22, borderRadius: 8, background: i === 0 ? C.orange : C.chip, color: i === 0 ? "#fff" : C.sub, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 900, flexShrink: 0 } }, i + 1),
-                h("div", { key: "t", style: { flex: 1 } }, [
-                  h("div", { key: "a", style: { fontSize: 12.5, fontWeight: 800 } }, o.tema),
-                  h("div", { key: "b", style: { fontSize: 9.5, color: C.sub, fontWeight: 600, marginTop: 1 } }, o.mat + " · " + o.why)
-                ]),
-                h("div", { key: "g", style: { fontSize: 11, fontWeight: 900, color: i === 0 ? C.orange : C.sub, whiteSpace: "nowrap" } }, "+" + o.gain.toFixed(1) + " pts/h")
-              ])
-            )
-          ])
-        );
-      })(),
-      h(
-        "div",
-        { key: "subj", style: { margin: "14px 18px 0" } },
-        card({}, [
-          h("div", { key: "t", style: { fontSize: 14.5, fontWeight: 800, marginBottom: 14 } }, "Desempenho por matéria"),
-          ...d.subjects.map((s, i) =>
-            h("div", { key: i, style: { display: "flex", alignItems: "center", gap: 10, marginBottom: i < d.subjects.length - 1 ? 12 : 0 } }, [
-              h("span", { key: "n", style: { width: 86, fontSize: 12, fontWeight: 700, color: C.sub } }, s.n),
-              bar(s.v, s.c, 7),
-              h("span", { key: "v", style: { width: 38, textAlign: "right", fontSize: 12.5, fontWeight: 800, color: s.c } }, s.v + "%")
-            ])
-          ),
-          h(
-            "div",
-            { key: "leg", style: { display: "flex", gap: 12, marginTop: 14, paddingTop: 12, borderTop: "1px solid " + C.line } },
-            [
-              ["#3dd68c", "Domínio"],
-              ["#ffc94d", "Atenção"],
-              ["#ff6b5e", "Turbulência"]
-            ].map((l, i) => h("div", { key: i, style: { display: "flex", gap: 6, alignItems: "center", fontSize: 10.5, fontWeight: 700, color: C.sub } }, [h("div", { key: "d", style: { width: 8, height: 8, borderRadius: 99, background: l[0] } }), l[1]]))
-          )
-        ])
-      ),
-      h(
-        "div",
-        { key: "week", style: { margin: "14px 18px 4px" } },
-        card({}, [
-          h("div", { key: "h", style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 } }, [
-            h("div", { key: "t", style: { fontSize: 14.5, fontWeight: 800 } }, "Evolução semanal"),
-            h("div", { key: "s", style: { fontSize: 11, fontWeight: 700, color: C.sub, background: C.chip, padding: "5px 11px", borderRadius: 99 } }, "Precisão")
-          ]),
-          (() => {
-            const semana = this.evolucaoSemanal();
-            const comDados = semana.filter((s) => s.pct !== null);
-            if (comDados.length < 2) {
-              return h(
-                "div",
-                { key: "vazio", style: { padding: "22px 4px", textAlign: "center", fontSize: 12, color: C.sub, fontWeight: 600 } },
-                "Responda questões em pelo menos 2 dias diferentes pra ver sua evolução semanal aqui."
-              );
-            }
-            const pontos = semana
-              .map((s, i) => (s.pct === null ? null : { x: 10 + i * 50, y: 98 - (s.pct / 100) * 86, pct: s.pct }))
-              .filter((p): p is { x: number; y: number; pct: number } => p !== null);
-            return h("svg", { key: "g", width: "100%", height: 110, viewBox: "0 0 320 110" }, [
-              ...[0, 1, 2, 3].map((i) => h("line", { key: "l" + i, x1: 0, y1: 14 + i * 26, x2: 320, y2: 14 + i * 26, stroke: C.line, strokeWidth: 1 })),
-              h("polyline", { key: "p", points: pontos.map((p) => `${p.x},${p.y}`).join(" "), fill: "none", stroke: C.orange, strokeWidth: 2.5, strokeLinecap: "round", strokeLinejoin: "round" }),
-              ...pontos.map((p, i) => h("circle", { key: "c" + i, cx: p.x, cy: p.y, r: 3.5, fill: C.orange, stroke: C.dark ? "#0c3557" : "#fff", strokeWidth: 2 }))
-            ]);
-          })(),
-          h(
-            "div",
-            { key: "d", style: { display: "flex", justifyContent: "space-between", padding: "0 4px", fontSize: 10, fontWeight: 700, color: C.faint } },
-            this.evolucaoSemanal().map((s, i) => h("span", { key: i }, s.label))
-          )
-        ])
-      )
+      this.bloco("week", h(PrecisaoDaSemana, { C, dias: this.evolucaoSemanal() })),
+      this.bloco("subj", h(DesempenhoPorMateria, { C, materias, treinar })),
+      materias.some((m) => m.precisao !== null && m.precisao < 100) ? this.bloco("prio", h(RotaDeMaiorGanho, { C, materias, treinar })) : null,
+      materias.some((m) => m.assuntos.some((a) => a.precisao < 70)) ? this.bloco("crit", h(AssuntosCriticos, { C, materias })) : null,
+      this.bloco("sims", h(SimuladosDoPainel, { C, media, historico: this.data().simHist, abrir: () => this.nav("simulados") }))
     ]);
   }
 
@@ -2661,7 +2585,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
       this.head("Centro de Missões", { back: "mapa" }),
       h(
         "div",
-        { key: "sub", style: { margin: "2px 18px 0", fontSize: 11.5, color: C.sub, fontWeight: 600, lineHeight: 1.5 } },
+        { key: "sub", style: { margin: "2px 18px 0", fontSize: 12, color: C.sub, fontWeight: 600, lineHeight: 1.5 } },
         "É o mesmo cronograma, visto por dia. Concluir aqui vale lá, e vice-versa."
       ),
       h("div", { key: "tabs", style: { display: "flex", gap: 8, padding: "10px 18px 4px" } }, [
@@ -2674,7 +2598,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
             h("div", { key: "g" + gi, style: { margin: "12px 18px 0" } }, [
               h(
                 "div",
-                { key: "r", style: { fontSize: 11, fontWeight: 800, color: C.faint, letterSpacing: ".06em", textTransform: "uppercase", marginBottom: 7 } },
+                { key: "r", style: { fontSize: 12, fontWeight: 800, color: C.faint, marginBottom: 7 } },
                 g.rotulo
               ),
               card({ padding: 15 }, g.itens.map((x: any, i: number) => this.linhaSequencia(x, i, g.itens.length)))
@@ -2716,13 +2640,13 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
             key: "n",
             onClick: (e: any) => { e.stopPropagation(); if (x.toggle) x.toggle(); },
             title: x.toggle ? (x.done ? "Desmarcar" : "Marcar como concluído") : undefined,
-            style: { width: 24, height: 24, borderRadius: 99, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", cursor: x.toggle ? "pointer" : "default", fontSize: 10.5, fontWeight: 900, background: x.done ? C.green : C.chip, color: x.done ? "#fff" : C.sub }
+            style: { width: 24, height: 24, borderRadius: 99, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", cursor: x.toggle ? "pointer" : "default", fontSize: 12, fontWeight: 900, background: x.done ? C.green : C.chip, color: x.done ? "#fff" : C.sub }
           },
           x.done ? I("check", 12, "#fff", 3) : i + 1
         ),
         h("div", { key: "t", onClick: () => x.act && x.act(), style: { flex: 1, cursor: x.act ? "pointer" : "default", minWidth: 0 } }, [
           h("div", { key: "a", style: { fontSize: 12, fontWeight: 800, textDecoration: x.done ? "line-through" : "none" } }, x.t),
-          h("div", { key: "b", style: { fontSize: 10, color: C.sub, fontWeight: 600 } }, x.d)
+          h("div", { key: "b", style: { fontSize: 12, color: C.sub, fontWeight: 600 } }, x.d)
         ]),
         x.ia
           ? h("span", { key: "g", style: { fontSize: 8, fontWeight: 900, color: C.orange, background: C.orangeSoft, padding: "2px 7px", borderRadius: 99 } }, "COPILOTO")
@@ -2893,6 +2817,10 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
   comemoracao() {
     const f = this.state.festa;
     if (!f) return null;
+    if (f.tipo === "brasao") {
+      const brasao = this.brasoes().find((b) => b.id === f.id);
+      return brasao ? React.createElement(FestaDoBrasao, { key: "festa", brasao, fechar: () => this.setState({ festa: null }) }) : null;
+    }
     const dias = this.diasDoVoo();
     const prova = this.provaNoCalendario();
     const fechar = () => this.setState({ festa: null });
@@ -3086,10 +3014,10 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
           "div",
           { key: "vazio", style: { margin: "14px 18px 0" } },
           card({ textAlign: "center", padding: 26 }, [
-            h("div", { key: "t", style: { fontSize: 13.5, fontWeight: 800 } }, "Nada encontrado"),
+            h("div", { key: "t", style: { fontSize: 15, fontWeight: 800 } }, "Nada encontrado"),
             h(
               "div",
-              { key: "d", style: { fontSize: 11.5, color: C.sub, fontWeight: 600, marginTop: 6 } },
+              { key: "d", style: { fontSize: 13, color: C.sub, fontWeight: 600, lineHeight: 1.45, marginTop: 6 } },
               `Nenhum conteúdo, matéria ou simulado com "${this.state.buscaEstudos.trim()}". Tente outra palavra — o nome da matéria costuma funcionar bem.`
             )
           ])
@@ -3100,7 +3028,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
     return [
       h(
         "div",
-        { key: "res-lbl", style: { margin: "16px 20px 8px", fontSize: 12, fontWeight: 800, color: C.faint, letterSpacing: ".07em", textTransform: "uppercase" } },
+        { key: "res-lbl", style: { margin: "16px 20px 8px", fontSize: 16, fontWeight: 800, color: C.txt } },
         `${resultados.length} ${resultados.length === 1 ? "resultado" : "resultados"}`
       ),
       h(
@@ -3128,10 +3056,10 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
                 ICONE_TIPO[item.tipo as keyof typeof ICONE_TIPO] ?? "📌"
               ),
               h("div", { key: "t", style: { flex: 1, minWidth: 0 } }, [
-                h("div", { key: "a", style: { fontSize: 12.5, fontWeight: 800, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, item.titulo),
+                h("div", { key: "a", style: { fontSize: 14, fontWeight: 800, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, item.titulo),
                 h(
                   "div",
-                  { key: "b", style: { fontSize: 10.5, color: C.sub, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginTop: 2 } },
+                  { key: "b", style: { fontSize: 12, color: C.sub, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginTop: 2 } },
                   // Rótulo do tipo primeiro: é o que diz ao aluno se aquilo é
                   // uma aula, um baralho ou o banco de questões da matéria.
                   // No baralho de assunto o título já é o assunto, então a
@@ -3149,17 +3077,90 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
     ];
   }
 
+  // Todas as aulas de uma matéria, na ordem do cronograma; as que só existem
+  // na biblioteca entram depois.
+  aulasDaMateria(materia: string) {
+    const vistas = new Set<string>();
+    const lista: { chave: string; id: string | null; titulo: string; url: string; detalhe: string }[] = [];
+    const assuntos = new Map(this.props.dados.conteudos.map((c) => [c.id, c]));
+    const juntar = (id: string | null, titulo: string, url: string | null) => {
+      const chave = url ? this.chaveDeAula(id, url) || url : null;
+      if (!chave || !url || vistas.has(chave)) return;
+      vistas.add(chave);
+      const c = id ? assuntos.get(id) : undefined;
+      lista.push({ chave, id, titulo, url, detalhe: [c?.assunto, c?.duracao_minutos ? c.duracao_minutos + " min" : null].filter(Boolean).join(", ") || "Videoaula" });
+    };
+    this.props.dados.conteudosTrilha.filter((i) => i.tipo === "aula" && mesmaMateria(i.materia, materia)).forEach((i) => juntar(i.ref_id, i.titulo, i.url));
+    this.props.dados.conteudos.filter((c) => c.tipo === "aula" && mesmaMateria(c.materia, materia)).forEach((c) => juntar(c.id, c.titulo, c.url));
+    return lista;
+  }
+  /** Questões diferentes que o aluno já respondeu. */
+  questoesRespondidas(): Set<string> {
+    return new Set(this.props.dados.respostas.map((r) => r.questao_id).filter((id): id is string => !!id));
+  }
+  disciplinas(): (ResumoDaDisciplina & { questoes: number; respondidas: number })[] {
+    const P = this.props.dados;
+    const nomes = new Map<string, string>();
+    [...P.pesos.map((p) => p.materia), ...P.questoes.map((q) => q.materia), ...P.conteudosTrilha.map((i) => i.materia), ...P.conteudos.map((c) => c.materia)].forEach((m) => {
+      const nome = materiaCanonica(m);
+      if (nome && !nomes.has(chaveMateria(nome))) nomes.set(chaveMateria(nome), nome);
+    });
+    const respondidas = this.questoesRespondidas();
+    const peso = (m: string) => Number(P.pesos.find((p) => mesmaMateria(p.materia, m))?.peso ?? 0);
+    return Array.from(nomes.values())
+      .map((materia) => {
+        const aulas = this.aulasDaMateria(materia);
+        const qs = P.questoes.filter((q) => mesmaMateria(q.materia, materia));
+        const feitas = qs.filter((q) => respondidas.has(q.id)).length;
+        return aulas.length
+          ? { materia, feito: aulas.filter((a) => this.estaConcluido(a.chave)).length, total: aulas.length, unidade: "aulas" as const, questoes: qs.length, respondidas: feitas }
+          : { materia, feito: feitas, total: qs.length, unidade: "questões" as const, questoes: qs.length, respondidas: feitas };
+      })
+      // Matéria sem nada cadastrado (ou o idioma que o aluno não faz) não aparece.
+      .filter((d) => d.total > 0)
+      .sort((a, b) => peso(b.materia) - peso(a.materia) || a.materia.localeCompare(b.materia, "pt-BR"));
+  }
+  scrDisciplina() {
+    const { C, h } = this.ui();
+    const S = this.state;
+    const resumo = this.disciplinas().find((d) => mesmaMateria(d.materia, S.discMateria));
+    if (!resumo) return this.scrEstudos();
+    const aulas = this.aulasDaMateria(resumo.materia);
+    const cartas = this.props.dados.flashcards.filter((c) => mesmaMateria(c.materia, resumo.materia));
+    const itens = [
+      resumo.questoes ? { titulo: resumo.questoes + " questões", icone: "alvo", abrir: () => this.praticar(resumo.materia) } : null,
+      cartas.length ? { titulo: cartas.length + " flashcards", icone: "cartas", abrir: () => this.iniciarFlashcards(this.embaralhar(cartas), false) } : null,
+      { titulo: "Revisão rápida", icone: "revisao", abrir: () => { this.nav("questoes"); this.montarRevisao(resumo.materia, resumo.materia); } }
+    ].filter((x): x is { titulo: string; icone: string; abrir: () => void } => x !== null);
+    return this.screenWrap([
+      this.head(resumo.materia, { back: "estudos" }),
+      this.bloco("capa", h(CapaDaDisciplina, { C, resumo }), 2),
+      this.bloco("at", h(Atalhos, { C, itens })),
+      aulas.length
+        ? this.bloco(
+            "aulas",
+            h(ListaDeAulas, {
+              C,
+              mostrarTodas: S.discTodas,
+              verTodas: () => this.setState({ discTodas: true }),
+              aulas: aulas.map((a) => ({ chave: a.chave, titulo: a.titulo, detalhe: a.detalhe, feita: this.estaConcluido(a.chave), abrir: () => this.abrirAula(a.id, a.titulo, a.url, "disciplina", aulas) }))
+            })
+          )
+        : null
+    ]);
+  }
+
   scrEstudos() {
-    const { C, h, I, card, iconBox } = this.ui();
-    const d = this.data();
+    const { C, h, I } = this.ui();
+    const P = this.props.dados;
     // `null` = ainda não digitou o suficiente; lista vazia = digitou e não
     // achou nada. São coisas diferentes na tela.
     const resultados = buscarNosEstudos(this.acervoDaBusca(), this.state.buscaEstudos);
     const continuar = this.continuarAssistindo();
-    const ultimaAula = !continuar ? this.props.dados.conteudos.filter((c) => c.tipo === "aula")[0] : null;
+    const ultimaAula = !continuar ? P.conteudos.filter((c) => c.tipo === "aula")[0] : null;
     return this.screenWrap([
       this.head("Estudos", { back: "mapa" }),
-      h("div", { key: "search", style: { margin: "6px 18px 0", display: "flex", gap: 10, alignItems: "center", background: C.card, border: "1px solid " + C.line, borderRadius: 14, padding: "12px 14px" } }, [
+      h("div", { key: "search", style: { margin: "2px 18px 0", display: "flex", gap: 10, alignItems: "center", background: C.card, border: "1px solid " + C.line, borderRadius: 14, padding: "12px 14px" } }, [
         I("search", 17, C.faint),
         h("input", {
           key: "i",
@@ -3167,7 +3168,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
           onChange: (e: any) => this.setState({ buscaEstudos: e.target.value }),
           placeholder: "Buscar aula, matéria, assunto...",
           "aria-label": "Buscar conteúdo",
-          style: { flex: 1, background: "transparent", border: "none", outline: "none", fontSize: 13, color: C.txt, fontWeight: 600, fontFamily: "inherit" }
+          style: { flex: 1, background: "transparent", border: "none", outline: "none", fontSize: 16, color: C.txt, fontWeight: 600, fontFamily: "inherit" }
         }),
         this.state.buscaEstudos
           ? h(
@@ -3188,197 +3189,62 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
       // elas.
       ...(resultados ? this.resultadosDaBusca(resultados) : []),
       ...(resultados ? [] : [
-      continuar
-        ? h(
-            "div",
-            { key: "cont", style: { margin: "14px 18px 0" } },
-            card({}, [
-              h("div", { key: "l", style: { fontSize: 11, fontWeight: 700, color: C.faint, letterSpacing: ".06em", textTransform: "uppercase", marginBottom: 8 } }, "Continuar assistindo"),
-              h("div", { key: "r", style: { display: "flex", gap: 12, alignItems: "center" } }, [
-                iconBox("video", C.greenSoft, C.green, 46, 20),
-                h("div", { key: "t", style: { flex: 1, minWidth: 0 } }, [
-                  h("div", { key: "a", style: { fontSize: 14, fontWeight: 800, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, continuar.aula.titulo),
-                  h("div", { key: "b", style: { fontSize: 11, color: C.sub, fontWeight: 600, marginTop: 4 } }, continuar.aula.materia || "Videoaula"),
-                  continuar.progresso.duracao_segundos
-                    ? h("div", { key: "bar", style: { marginTop: 8, height: 4, borderRadius: 99, background: C.chip, overflow: "hidden" } }, h("div", { style: { height: "100%", width: Math.min(100, Math.round((continuar.progresso.posicao_segundos / continuar.progresso.duracao_segundos) * 100)) + "%", background: C.green } }))
-                    : null
-                ]),
-                h(
-                  "div",
-                  {
-                    key: "p",
-                    onClick: () => this.abrirAula(continuar.aula.id, continuar.aula.titulo, continuar.aula.url, "estudos"),
-                    style: { width: 40, height: 40, borderRadius: 99, background: C.orange, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", flexShrink: 0 }
-                  },
-                  h("div", { style: { width: 0, height: 0, borderTop: "7px solid transparent", borderBottom: "7px solid transparent", borderLeft: "11px solid #fff", marginLeft: 3 } })
-                )
-              ])
-            ])
-          )
-        : ultimaAula
-        ? h(
-            "div",
-            { key: "cont", style: { margin: "14px 18px 0" } },
-            card({}, [
-              h("div", { key: "l", style: { fontSize: 11, fontWeight: 700, color: C.faint, letterSpacing: ".06em", textTransform: "uppercase", marginBottom: 8 } }, "Aula recente"),
-              h("div", { key: "r", style: { display: "flex", gap: 12, alignItems: "center" } }, [
-                iconBox("video", C.greenSoft, C.green, 46, 20),
-                h("div", { key: "t", style: { flex: 1 } }, [
-                  h("div", { key: "a", style: { fontSize: 14, fontWeight: 800 } }, ultimaAula.titulo),
-                  h("div", { key: "b", style: { fontSize: 11, color: C.sub, fontWeight: 600, marginTop: 4 } }, ultimaAula.assunto || ultimaAula.materia)
-                ]),
-                h(
-                  "div",
-                  {
-                    key: "p",
-                    onClick: () => this.abrirAula(ultimaAula.id, ultimaAula.titulo, ultimaAula.url || "", "estudos"),
-                    style: { width: 40, height: 40, borderRadius: 99, background: C.orange, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }
-                  },
-                  h("div", { style: { width: 0, height: 0, borderTop: "7px solid transparent", borderBottom: "7px solid transparent", borderLeft: "11px solid #fff", marginLeft: 3 } })
-                )
-              ])
-            ])
-          )
+      this.bloco(
+        "cont",
+        continuar
+          ? h(CartaoDeAula, {
+              C,
+              rotulo: "Continuar assistindo",
+              titulo: continuar.aula.titulo,
+              materia: continuar.aula.materia,
+              pct: continuar.progresso.duracao_segundos ? Math.round((continuar.progresso.posicao_segundos / continuar.progresso.duracao_segundos) * 100) : null,
+              detalhe: continuar.progresso.duracao_segundos ? `Faltam ${Math.max(1, Math.ceil((continuar.progresso.duracao_segundos - continuar.progresso.posicao_segundos) / 60))} min` : continuar.aula.materia || "Videoaula",
+              abrir: () => this.abrirAula(continuar.aula.id, continuar.aula.titulo, continuar.aula.url, "estudos")
+            })
+          : ultimaAula
+          ? h(CartaoDeAula, { C, rotulo: "Aula recente", titulo: ultimaAula.titulo, materia: ultimaAula.materia, pct: null, detalhe: ultimaAula.assunto || ultimaAula.materia, abrir: () => this.abrirAula(ultimaAula.id, ultimaAula.titulo, ultimaAula.url || "", "estudos") })
+          : null
+      ),
+      this.bloco(
+        "atalhos",
+        h(Atalhos, {
+          C,
+          itens: [
+            { titulo: "Questões", icone: "alvo", abrir: () => this.nav("questoes") },
+            { titulo: "Simulados", icone: "prova", abrir: () => this.nav("simulados") },
+            { titulo: "Flashcards", icone: "cartas", abrir: () => this.nav("flashcards-select") },
+            // O selo é o número de créditos de correção disponíveis.
+            { titulo: "Redação", icone: "pena", selo: P.creditosRedacaoDisponiveis > 0 ? String(P.creditosRedacaoDisponiveis) : undefined, abrir: () => this.nav("redacao") }
+          ]
+        })
+      ),
+      P.estudosBotoes.length
+        ? this.bloco("extra", h(MaisRecursos, { C, itens: P.estudosBotoes.map((b, i) => ({ id: b.id, titulo: b.titulo, icone: I(b.icone, 21, i % 2 ? C.orange : C.txt), abrir: () => this.abrirBotaoEstudos(b) })) }))
         : null,
-      h(
-        "div",
-        { key: "bq", style: { margin: "14px 18px 0" } },
-        card({}, [
-          h("div", { key: "h", style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 } }, [
-            h("div", { key: "t", style: { fontSize: 14.5, fontWeight: 800 } }, "Banco de Questões"),
-            h("div", { key: "v", onClick: () => this.nav("questoes"), style: { fontSize: 11.5, fontWeight: 800, color: C.orange, cursor: "pointer" } }, "Ver tudo →")
-          ]),
-          h("div", { key: "s", style: { fontSize: 11, color: C.sub, fontWeight: 600, marginBottom: 4 } }, "Todas as questões cadastradas, organizadas por disciplina"),
-          ...(function (self) {
-            // Contagem calculada aqui, a cada render, a partir do acervo
-            // real — não há número guardado em lugar nenhum. O que fazia a
-            // tela mostrar "Biologia — 28" com 82 cadastradas era o corte de
-            // 60 linhas na consulta (ver aluno/page.tsx), não a contagem.
-            //
-            // Agrupa pelo nome canônico para que "Português" e "Linguagens"
-            // (ou "Literatura") não virem duas linhas com o acervo partido
-            // entre elas.
-            const qs = self.data().questions;
-            const mats: Record<string, number> = {};
-            qs.forEach((q) => {
-              const nome = materiaCanonica(q.materia);
-              if (!nome) return;
-              mats[nome] = (mats[nome] || 0) + 1;
-            });
-            return Object.keys(mats)
-              .sort((a, b) => a.localeCompare(b, "pt-BR"))
-              .map((m, i) =>
-              h(
-                "div",
-                {
-                  key: "m" + i,
-                  onClick: () => self.nav("questoes", { practice: true, qIdx: 0, qPicked: null, qDone: false, qMateria: m }),
-                  style: { display: "flex", gap: 11, alignItems: "center", padding: "10px 0", borderBottom: "1px solid " + C.line, cursor: "pointer" }
-                },
-                [
-                  iconBox("target", C.orangeSoft, C.orange, 38, 17),
-                  h("div", { key: "t", style: { flex: 1 } }, [
-                    h("div", { key: "a", style: { fontSize: 12.5, fontWeight: 800 } }, m),
-                    h("div", { key: "b", style: { fontSize: 10.5, color: C.sub, fontWeight: 600 } }, mats[m] + (mats[m] > 1 ? " questões cadastradas" : " questão cadastrada"))
-                  ]),
-                  I("chevR", 16, C.faint)
-                ]
-              )
-            );
-          })(this),
-          h("div", { key: "links", style: { display: "flex", gap: 10, marginTop: 12 } }, [
-            h(
-              "div",
-              { key: "sim", onClick: () => this.nav("simulados"), style: { flex: 1, display: "flex", gap: 8, alignItems: "center", justifyContent: "center", padding: "11px", borderRadius: 12, background: C.chip, cursor: "pointer", fontSize: 11.5, fontWeight: 800, color: C.txt } },
-              [I("file", 15, C.orange), "Simulados"]
-            )
-          ])
-        ])
-      ),
-      // Enviar redação, direto em Estudos. Antes só existia em Configurações
-      // — dois toques a mais, num lugar onde ninguém procura material de
-      // estudo. O destino é a MESMA tela de sempre (`scrRedacao`): o envio,
-      // a correção, o histórico e a contagem de créditos não mudaram.
-      h(
-        "div",
-        { key: "redacao-atalho", style: { margin: "14px 18px 0" } },
-        card(
-          { padding: 16 },
-          [
-            h("div", { key: "r", style: { display: "flex", gap: 12, alignItems: "center" } }, [
-              iconBox("note", C.peach, C.dark ? C.peachTxt : "#9a5218", 44, 20),
-              h("div", { key: "t", style: { flex: 1, minWidth: 0 } }, [
-                h("div", { key: "a", style: { fontSize: 13.5, fontWeight: 800 } }, "Enviar redação"),
-                h(
-                  "div",
-                  { key: "b", style: { fontSize: 11, color: C.sub, fontWeight: 600, marginTop: 2 } },
-                  "Correção particular com feedback detalhado"
-                )
-              ]),
-              this.props.dados.creditosRedacaoDisponiveis > 0
-                ? h(
-                    "span",
-                    { key: "c", style: { fontSize: 10.5, fontWeight: 800, color: C.orange, background: C.orangeSoft, padding: "3px 9px", borderRadius: 99, whiteSpace: "nowrap" } },
-                    this.props.dados.creditosRedacaoDisponiveis +
-                      " crédito" +
-                      (this.props.dados.creditosRedacaoDisponiveis === 1 ? "" : "s")
-                  )
-                : I("chevR", 15, C.faint)
-            ])
-          ],
-          () => this.nav("redacao")
-        )
-      ),
-      h(
-        "div",
-        { key: "grid", style: { margin: "14px 18px 4px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 } },
-        d.estudos.map((e, i) =>
-          card(
-            { key: "est" + i, padding: 16 },
-            [
-              iconBox(e.ic, i % 2 ? C.peach : C.blueSoft, i % 2 ? (C.dark ? C.peachTxt : "#9a5218") : C.dark ? "#8fc3e8" : "#01395E", 44, 20),
-              h("div", { key: "t", style: { fontSize: 13.5, fontWeight: 800, marginTop: 12 } }, e.t),
-              h("div", { key: "d", style: { fontSize: 11, color: C.sub, fontWeight: 600, marginTop: 2 } }, e.d)
-            ],
-            () =>
+      this.bloco("disc", h(Disciplinas, { C, itens: this.disciplinas(), abrir: (m) => this.nav("disciplina", { discMateria: m, discTodas: false }) })),
+      this.bloco(
+        "bib",
+        h(Biblioteca, {
+          C,
+          itens: this.data().estudos.map((e) => ({
+            titulo: e.t,
+            detalhe: e.d,
+            icone: ({ Videoaulas: "video", PDFs: "prova", "Links úteis": "elo", Flashcards: "cartas", Anotações: "lapis" } as Record<string, string>)[e.t] ?? "livro",
+            abrir: () =>
               e.t === "Flashcards"
                 ? this.nav("flashcards-select")
                 : e.t === "Anotações"
                 ? this.nav("anotacoes")
-                : this.nav("conteudo", {
-                    contTitle: e.t,
-                    contTipo: e.t === "Videoaulas" ? "aula" : e.t === "PDFs" ? "pdf" : "link",
-                    contBack: "estudos"
-                  })
-          )
-        )
-      ),
-      this.props.dados.estudosBotoes.length
-        ? h("div", { key: "extra-lbl", style: { margin: "18px 20px 8px", fontSize: 12, fontWeight: 800, color: C.faint, letterSpacing: ".07em", textTransform: "uppercase" } }, "Mais recursos")
-        : null,
-      this.props.dados.estudosBotoes.length
-        ? h(
-            "div",
-            { key: "extra-grid", style: { margin: "0 18px 4px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 } },
-            this.props.dados.estudosBotoes.map((b, i) =>
-              card(
-                { key: b.id, padding: 16 },
-                [
-                  iconBox(b.icone, i % 2 ? C.peach : C.blueSoft, i % 2 ? (C.dark ? C.peachTxt : "#9a5218") : C.dark ? "#8fc3e8" : "#01395E", 44, 20),
-                  h("div", { key: "t", style: { fontSize: 13.5, fontWeight: 800, marginTop: 12 } }, b.titulo)
-                ],
-                () => this.abrirBotaoEstudos(b)
-              )
-            )
-          )
-        : null
+                : this.nav("conteudo", { contTitle: e.t, contTipo: e.t === "Videoaulas" ? "aula" : e.t === "PDFs" ? "pdf" : "link", contBack: "estudos" })
+          }))
+        })
+      )
       ])
     ]);
   }
 
-
   scrQuestoes(): any {
-    const { C, h, I, card, bar, btn, ghost, iconBox } = this.ui();
+    const { C, h, I, card, bar, btn, ghost } = this.ui();
     const d = this.data();
     const S = this.state;
     if (S.reviewMode) return this.scrReview();
@@ -3448,7 +3314,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
             card({ padding: 14 }, [
               h("div", { key: "l", style: { display: "flex", gap: 7, alignItems: "center", marginBottom: 8 } }, [
                 I("pencil", 13, C.sub),
-                h("span", { key: "t", style: { fontSize: 11, fontWeight: 800, color: C.sub, letterSpacing: ".04em", textTransform: "uppercase" } }, "Minhas anotações · salva automaticamente")
+                h("span", { key: "t", style: { fontSize: 12, fontWeight: 800, color: C.sub, lineHeight: 1.35 } }, "Minhas anotações · salva automaticamente")
               ]),
               h("textarea", {
                 key: "ta",
@@ -3495,14 +3361,14 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
                 [
                   I("compass", 16, C.orange),
                   h("div", { key: "t", style: { flex: 1, minWidth: 0 } }, [
-                    h("div", { key: "a", style: { fontSize: 11.5, fontWeight: 800, color: C.dark ? "#ffc9a3" : "#8a4415" } }, "Erro registrado no seu Raio-X"),
+                    h("div", { key: "a", style: { fontSize: 12, fontWeight: 800, color: C.dark ? "#ffc9a3" : "#8a4415" } }, "Erro registrado no seu Raio-X"),
                     q.tema
-                      ? h("div", { key: "b", style: { fontSize: 10.5, fontWeight: 600, color: C.sub, marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, q.tema)
+                      ? h("div", { key: "b", style: { fontSize: 12, fontWeight: 600, color: C.sub, marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, q.tema)
                       : null
                   ]),
                   h(
                     "span",
-                    { key: "ver", onClick: () => this.nav("copiloto"), style: { fontSize: 10.5, fontWeight: 800, color: C.orange, cursor: "pointer", whiteSpace: "nowrap" } },
+                    { key: "ver", onClick: () => this.nav("copiloto"), style: { fontSize: 12, fontWeight: 800, color: C.orange, cursor: "pointer", whiteSpace: "nowrap" } },
                     "Ver análise"
                   )
                 ]
@@ -3538,52 +3404,44 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
         { noTab: true }
       );
     }
-    const cats = [
-      { ic: "layers", t: "Por disciplina", d: "Em Estudos → Banco de Questões", act: () => this.nav("estudos") },
-      { ic: "x", t: "Questões erradas", d: "Refazer erros", act: () => this.startReview() },
-      { ic: "note", t: "Cadernos", d: "Suas anotações", act: () => this.nav("anotacoes") }
-    ];
     const respostas = this.props.dados.respostas;
-    const totalResp = respostas.length;
-    const acertos = respostas.filter((r) => r.correta).length;
-    const pctResp = totalResp > 0 ? Math.round((acertos / totalResp) * 100) : 0;
+    const materias = this.desempenho();
+    const respondidas = this.questoesRespondidas();
+    // Continua na matéria da última resposta, a partir da primeira questão que
+    // o aluno ainda não fez.
+    const ultima = respostas.reduce<(typeof respostas)[number] | null>((a, r) => (r.questoes?.materia && (!a || r.created_at > a.created_at) ? r : a), null);
+    const materiaAtual = ultima?.questoes ? materiaCanonica(ultima.questoes.materia) : null;
+    const daVez = d.questions.filter((q) => !materiaAtual || mesmaMateria(q.materia, materiaAtual));
+    const primeiraNova = Math.max(0, daVez.findIndex((q) => !respondidas.has(q.id)));
     return this.screenWrap([
-      this.head("Banco de Questões", { back: "mapa" }),
-      h(
-        "div",
-        { key: "donut", style: { margin: "6px 18px 0" } },
-        card({ display: "flex", gap: 16, alignItems: "center" }, [
-          h("svg", { key: "s", width: 86, height: 86, viewBox: "0 0 86 86" }, [
-            h("circle", { key: "t", cx: 43, cy: 43, r: 36, fill: "none", stroke: C.chip, strokeWidth: 10 }),
-            h("circle", { key: "v", cx: 43, cy: 43, r: 36, fill: "none", stroke: C.green, strokeWidth: 10, strokeDasharray: 2 * Math.PI * 36, strokeDashoffset: 2 * Math.PI * 36 * (1 - pctResp / 100), strokeLinecap: "round", transform: "rotate(-90 43 43)" }),
-            h("text", { key: "x", x: 43, y: 47, textAnchor: "middle", fontSize: 17, fontWeight: 900, fill: C.txt, fontFamily: "inherit" }, pctResp + "%")
-          ]),
-          h("div", { key: "t", style: { flex: 1 } }, [
-            h("div", { key: "a", style: { fontSize: 14.5, fontWeight: 800 } }, totalResp + (totalResp === 1 ? " questão respondida" : " questões respondidas")),
-            h("div", { key: "b", style: { fontSize: 12, color: C.sub, fontWeight: 600, marginTop: 3, lineHeight: 1.5 } }, acertos + " acertos · " + (totalResp - acertos) + " erros"),
-            h("div", { key: "c", onClick: () => this.nav("painel"), style: { fontSize: 11.5, fontWeight: 800, color: C.orange, marginTop: 6, cursor: "pointer" } }, "Ver relatório completo →")
-          ])
-        ])
+      this.head("Questões", { back: "estudos" }),
+      this.bloco("resumo", h(ResumoDeQuestoes, { C, respondidas: respostas.length, acertos: respostas.filter((r) => r.correta).length, abrir: () => this.nav("painel") }), 2),
+      daVez.length ? this.bloco("cont", h(ContinuarQuestoes, { C, materia: materiaAtual, novas: daVez.filter((q) => !respondidas.has(q.id)).length, continuar: () => this.praticar(materiaAtual, primeiraNova) })) : null,
+      this.bloco(
+        "at",
+        h(Atalhos, {
+          C,
+          itens: [
+            { titulo: "Novo simulado", icone: "prova", abrir: () => this.nav("simulados") },
+            { titulo: "Questões erradas", icone: "revisao", abrir: () => this.startReview() },
+            { titulo: "Cadernos", icone: "lapis", abrir: () => this.nav("anotacoes") }
+          ]
+        })
       ),
-      h(
-        "div",
-        { key: "cats", style: { margin: "14px 18px 0", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 } },
-        cats.map((c2, i) =>
-          card(
-            { key: "cat" + i, padding: 15 },
-            [
-              iconBox(c2.ic, i % 2 ? C.peach : C.blueSoft, i % 2 ? (C.dark ? C.peachTxt : "#9a5218") : C.dark ? "#8fc3e8" : "#01395E", 42, 19),
-              h("div", { key: "t", style: { fontSize: 13, fontWeight: 800, marginTop: 10 } }, c2.t),
-              h("div", { key: "d", style: { fontSize: 10.5, color: C.sub, fontWeight: 600, marginTop: 2 } }, c2.d)
-            ],
-            c2.act
-          )
-        )
+      this.bloco(
+        "disc",
+        h(QuestoesPorDisciplina, {
+          C,
+          abrir: (m) => this.praticar(m),
+          itens: this.disciplinas()
+            .filter((x) => x.questoes > 0)
+            .map((x) => ({ materia: x.materia, total: x.questoes, respondidas: x.respondidas, precisao: materias.find((m) => mesmaMateria(m.materia, x.materia))?.precisao ?? null }))
+        })
       ),
-      h("div", { key: "cta", style: { margin: "16px 18px 0" } }, btn("PRATICAR AGORA →", () => this.setState({ practice: true, qIdx: 0, qPicked: null, qDone: false, qMateria: null }))),
-      h("div", { key: "note", style: { margin: "12px 18px 0", padding: "12px 14px", borderRadius: 14, background: C.chip, fontSize: 11.5, color: C.sub, fontWeight: 600, lineHeight: 1.55, display: "flex", gap: 9 } }, [
-        I("bot", 16, C.orange),
-        "Cada questão é ligada a um conteúdo da matriz oficial. Ao errar, o Copiloto registra o assunto, atualiza seu Raio-X e monta uma rota de revisão personalizada."
+      d.questions.length ? this.bloco("todas", ghost("Praticar todas as matérias", () => this.praticar(null)), 14) : null,
+      h("div", { key: "note", style: { margin: "12px 18px 0", padding: "12px 14px", borderRadius: 16, background: C.chip, fontSize: 13, color: C.sub, fontWeight: 600, lineHeight: 1.5, display: "flex", gap: 9 } }, [
+        I("bot", 18, C.orange),
+        h("span", { key: "t" }, "Ao errar, o Copiloto registra o assunto, atualiza seu Raio-X e monta uma rota de revisão para você.")
       ])
     ]);
   }
@@ -3680,7 +3538,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
             h("div", { key: "t", style: { fontSize: 22, fontWeight: 900, marginTop: 20 } }, "Revisão concluída!"),
             h("div", { key: "d", style: { fontSize: 13.5, color: C.sub, fontWeight: 600, marginTop: 8, lineHeight: 1.5 } }, "Você acertou " + S.revScore + " de " + pool.length + " questões."),
             h("div", { key: "pct", style: { fontSize: 44, fontWeight: 900, color: pct >= 70 ? C.green : C.orange, margin: "18px 0 4px" } }, pct + "%"),
-            h("div", { key: "note", style: { marginTop: 18, padding: "12px 14px", borderRadius: 14, background: C.chip, fontSize: 11.5, color: C.sub, fontWeight: 600, lineHeight: 1.55 } }, "O Copiloto seguirá recomendando esse assunto até sua precisão melhorar.")
+            h("div", { key: "note", style: { marginTop: 18, padding: "12px 14px", borderRadius: 14, background: C.chip, fontSize: 12, color: C.sub, fontWeight: 600, lineHeight: 1.55 } }, "O Copiloto seguirá recomendando esse assunto até sua precisão melhorar.")
           ]),
           h("div", { key: "f", style: { padding: "0 24px 30px", display: "flex", gap: 10 } }, [
             ghost("Voltar às questões", () => this.setState({ reviewMode: false, revFinished: false, practice: false }), { flex: 1 }),
@@ -3701,7 +3559,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
         h("div", { key: "p", style: { margin: "0 18px", display: "flex" } }, bar(((S.revIdx + (done ? 1 : 0)) / pool.length) * 100, C.green)),
         h("div", { key: "tag", style: { margin: "14px 18px 0", display: "flex", gap: 8, alignItems: "center" } }, [
           I("refresh", 15, C.orange),
-          h("span", { key: "t", style: { fontSize: 11.5, fontWeight: 800, color: C.orange } }, "Revisão dirigida · " + q.tema)
+          h("span", { key: "t", style: { fontSize: 12, fontWeight: 800, color: C.orange } }, "Revisão dirigida · " + q.tema)
         ]),
         this.questaoCard(q),
         h(
@@ -3780,12 +3638,12 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
             "div",
             { key: "next", style: { margin: "6px 18px 0" } },
             card({ background: C.headGrad, border: "none", color: "#fff" }, [
-              h("div", { key: "l", style: { fontSize: 10.5, fontWeight: 700, color: "rgba(255,255,255,.6)", letterSpacing: ".06em", textTransform: "uppercase", marginBottom: 6 } }, "Simulado em destaque"),
+              h("div", { key: "l", style: { fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,.6)", marginBottom: 6 } }, "Simulado em destaque"),
               h("div", { key: "t", style: { fontSize: 17, fontWeight: 900 } }, destaque.t),
               h("div", { key: "d", style: { fontSize: 12, color: "rgba(255,255,255,.7)", fontWeight: 600, marginTop: 4 } }, destaque.q + " questões · " + destaque.time + " · pesos oficiais"),
               destaque.q > 0
                 ? btn("INICIAR SIMULADO", () => this.iniciarSimulado(destaque.id), { marginTop: 14, background: "#F36C21" })
-                : h("div", { key: "sc", style: { marginTop: 12, fontSize: 11.5, fontWeight: 700, color: "rgba(255,255,255,.75)" } }, "Ainda sem questões cadastradas.")
+                : h("div", { key: "sc", style: { marginTop: 12, fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,.75)" } }, "Ainda sem questões cadastradas.")
             ])
           )
         : h("div", { key: "vazio", style: { margin: "6px 18px 0" } }, card({ textAlign: "center", padding: 26 }, "Nenhum simulado disponível no momento.")),
@@ -3796,9 +3654,9 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
           [media != null ? media + "%" : "—", "média (ponderada)"],
           [String(tentativas.length), "realizados"],
           [melhor != null ? melhor + "%" : "—", "melhor nota"]
-        ].map((s, i) => card({ key: "st" + i, padding: "14px 10px", textAlign: "center" }, [h("div", { key: "v", style: { fontSize: 17, fontWeight: 900, color: i === 0 ? C.green : C.txt } }, s[0]), h("div", { key: "t", style: { fontSize: 10, color: C.sub, fontWeight: 700, marginTop: 3 } }, s[1])]))
+        ].map((s, i) => card({ key: "st" + i, padding: "14px 10px", textAlign: "center" }, [h("div", { key: "v", style: { fontSize: 17, fontWeight: 900, color: i === 0 ? C.green : C.txt } }, s[0]), h("div", { key: "t", style: { fontSize: 12, color: C.sub, fontWeight: 700, marginTop: 3 } }, s[1])]))
       ),
-      h("div", { key: "lbl", style: { margin: "18px 20px 8px", fontSize: 12, fontWeight: 800, color: C.faint, letterSpacing: ".07em", textTransform: "uppercase" } }, "Disponíveis"),
+      h("div", { key: "lbl", style: { margin: "18px 18px 10px", fontSize: 16, fontWeight: 800, color: C.txt } }, "Disponíveis"),
       h(
         "div",
         { key: "sims", style: { margin: "0 18px", display: "flex", flexDirection: "column", gap: 10 } },
@@ -3806,13 +3664,13 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
           ? d.sims.map((s, i) =>
               card({ key: s.id, padding: 14, display: "flex", gap: 12, alignItems: "center" }, [
                 iconBox("file", C.blueSoft, C.dark ? "#8fc3e8" : "#01395E", 44, 19),
-                h("div", { key: "t", style: { flex: 1 } }, [h("div", { key: "a", style: { fontSize: 13.5, fontWeight: 800 } }, s.t), h("div", { key: "b", style: { fontSize: 11, color: C.sub, fontWeight: 600, marginTop: 2 } }, s.q + " questões · " + s.time + " · " + s.lvl)]),
-                s.q > 0 ? h("div", { key: "go", onClick: () => this.iniciarSimulado(s.id), style: { fontSize: 11, fontWeight: 900, color: "#fff", background: C.orange, padding: "8px 13px", borderRadius: 10, cursor: "pointer" } }, "INICIAR") : null
+                h("div", { key: "t", style: { flex: 1 } }, [h("div", { key: "a", style: { fontSize: 13.5, fontWeight: 800 } }, s.t), h("div", { key: "b", style: { fontSize: 12, color: C.sub, fontWeight: 600, marginTop: 2 } }, s.q + " questões · " + s.time + " · " + s.lvl)]),
+                s.q > 0 ? h("div", { key: "go", onClick: () => this.iniciarSimulado(s.id), style: { fontSize: 12, fontWeight: 900, color: "#fff", background: C.orange, padding: "8px 13px", borderRadius: 10, cursor: "pointer" } }, "INICIAR") : null
               ])
             )
           : [h("div", { key: "vazio2", style: { fontSize: 12.5, color: C.sub, fontWeight: 600, textAlign: "center", padding: 10 } }, "Nenhum simulado cadastrado.")]
       ),
-      h("div", { key: "lbl2", style: { margin: "18px 20px 8px", fontSize: 12, fontWeight: 800, color: C.faint, letterSpacing: ".07em", textTransform: "uppercase" } }, "Histórico"),
+      h("div", { key: "lbl2", style: { margin: "18px 18px 10px", fontSize: 16, fontWeight: 800, color: C.txt } }, "Histórico"),
       h(
         "div",
         { key: "hist", style: { margin: "0 18px 4px", display: "flex", flexDirection: "column", gap: 10 } },
@@ -3826,7 +3684,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
                     { key: "v", style: { width: 46, height: 46, borderRadius: 14, background: s2.v >= 70 ? C.greenSoft : C.orangeSoft, color: s2.v >= 70 ? C.green : C.orange, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 900 } },
                     s2.v + "%"
                   ),
-                  h("div", { key: "t", style: { flex: 1 } }, [h("div", { key: "a", style: { fontSize: 13, fontWeight: 800 } }, s2.t), h("div", { key: "b", style: { fontSize: 11, color: C.sub, fontWeight: 600, marginTop: 2 } }, s2.d + " · concluído")]),
+                  h("div", { key: "t", style: { flex: 1 } }, [h("div", { key: "a", style: { fontSize: 13, fontWeight: 800 } }, s2.t), h("div", { key: "b", style: { fontSize: 12, color: C.sub, fontWeight: 600, marginTop: 2 } }, s2.d + " · concluído")]),
                   I("chevR", 17, C.faint)
                 ],
                 () => this.abrirGabaritoHistorico(s2.id)
@@ -3899,7 +3757,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
       h("div", { key: "top", style: { display: "flex", alignItems: "center", gap: 12, padding: "18px 18px 12px" } }, [
         h("div", { key: "x", onClick: () => this.setState({ simView: null }), style: { width: 36, height: 36, borderRadius: 12, background: C.chip, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" } }, I("x", 17, C.txt)),
         h("div", { key: "t", style: { flex: 1 } }, [
-          h("div", { key: "a", style: { fontSize: 10.5, fontWeight: 700, color: C.faint, letterSpacing: ".05em", textTransform: "uppercase" } }, "Simulado de Voo"),
+          h("div", { key: "a", style: { fontSize: 12, fontWeight: 700, color: C.faint, lineHeight: 1.35 } }, "Simulado de Voo"),
           h("div", { key: "b", style: { fontSize: 14, fontWeight: 900 } }, "Questão " + (S.simIdx + 1) + " de " + qs.length)
         ]),
         h("div", { key: "c", style: { display: "flex", alignItems: "center", gap: 7, background: left < 300 ? C.redSoft : C.chip, padding: "8px 13px", borderRadius: 12 } }, [
@@ -4000,16 +3858,16 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
             : h("div", { key: "pct", style: { fontSize: 52, fontWeight: 900, color: pct >= 70 ? C.green : C.orange, marginTop: 14 } }, pct + "%"),
           h("div", { key: "sub", style: { fontSize: 12.5, color: C.sub, fontWeight: 700 } },
             temPonderada ? "Nota final pela pontuação das disciplinas" : "Nota ponderada pelos pesos das disciplinas"),
-          h("div", { key: "obj", style: { marginTop: 10, fontSize: 11, fontWeight: 800, color: C.sub, background: C.chip, padding: "7px 13px", borderRadius: 99 } },
+          h("div", { key: "obj", style: { marginTop: 10, fontSize: 12, fontWeight: 800, color: C.sub, background: C.chip, padding: "7px 13px", borderRadius: 99 } },
             Math.round(r.nota) + "% de acertos" + (temPonderada ? " · " + r.acertos + "/" + r.total + " questões" : " simples")),
           // Quanto o aluno somou em cada disciplina — sem isso a nota final é
           // um número solto e ele não sabe onde perdeu ponto.
           temPonderada && r.pontosPorMateria && r.pontosPorMateria.length > 0
             ? h("div", { key: "pm", style: { marginTop: 14, width: "100%" } },
                 card({ padding: 14 }, [
-                  h("div", { key: "t", style: { fontSize: 10, fontWeight: 900, color: C.faint, letterSpacing: ".07em", textTransform: "uppercase", marginBottom: 8 } }, "Pontos por disciplina"),
+                  h("div", { key: "t", style: { fontSize: 12, fontWeight: 900, color: C.faint, marginBottom: 8 } }, "Pontos por disciplina"),
                   ...r.pontosPorMateria.map((m, i) =>
-                    h("div", { key: "l" + i, style: { display: "flex", alignItems: "center", gap: 8, padding: "3px 0", fontSize: 11.5, fontWeight: 700 } }, [
+                    h("div", { key: "l" + i, style: { display: "flex", alignItems: "center", gap: 8, padding: "3px 0", fontSize: 12, fontWeight: 700 } }, [
                       h("span", { key: "n", style: { flex: 1, textAlign: "left", color: C.txt } }, m.materia),
                       h("span", { key: "v", style: { color: C.sub } }, m.pontosObtidos.toFixed(0) + " / " + m.valorDaMateria.toFixed(0))
                     ])
@@ -4023,7 +3881,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
               [String(r.acertos), "corretas", C.green],
               [String(r.total - r.acertos), "erradas", C.red],
               ["00:" + mm + ":" + ss, "tempo total", C.txt]
-            ].map((s, i) => card({ key: "st" + i, padding: "14px 8px", textAlign: "center" }, [h("div", { key: "v", style: { fontSize: 17, fontWeight: 900, color: s[2] as string } }, s[0]), h("div", { key: "t", style: { fontSize: 10, color: C.sub, fontWeight: 700, marginTop: 3 } }, s[1])]))
+            ].map((s, i) => card({ key: "st" + i, padding: "14px 8px", textAlign: "center" }, [h("div", { key: "v", style: { fontSize: 17, fontWeight: 900, color: s[2] as string } }, s[0]), h("div", { key: "t", style: { fontSize: 12, color: C.sub, fontWeight: 700, marginTop: 3 } }, s[1])]))
           )
         ]),
         h("div", { key: "f", style: { padding: "20px 24px 10px", display: "flex", flexDirection: "column", gap: 10 } }, [
@@ -4101,7 +3959,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
                 "div",
                 { key: r.id, style: { alignSelf: "flex-start", maxWidth: "92%", padding: "12px 14px", borderRadius: "16px 16px 16px 4px", background: C.card, border: "1.5px solid " + (r.prioridade >= 3 ? C.red : r.prioridade >= 2 ? C.orange : C.line) } },
                 [
-                  h("div", { key: "t", style: { fontSize: 10.5, fontWeight: 800, color: C.faint, textTransform: "uppercase", letterSpacing: ".04em" } }, r.materia + (r.assunto ? " · " + r.assunto : "")),
+                  h("div", { key: "t", style: { fontSize: 12, fontWeight: 800, color: C.faint, lineHeight: 1.35 } }, r.materia + (r.assunto ? " · " + r.assunto : "")),
                   h("div", { key: "h", style: { fontSize: 13.5, fontWeight: 900, marginTop: 3 } }, r.titulo),
                   r.motivo ? h("div", { key: "m", style: { fontSize: 12, color: C.sub, fontWeight: 600, marginTop: 4, lineHeight: 1.45 } }, r.motivo) : null,
                   h("div", { key: "acts", style: { display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" } }, [
@@ -4113,7 +3971,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
               )
             )
       ]),
-      h("div", { key: "note", style: { margin: "16px 18px 4px", padding: "11px 13px", borderRadius: 13, background: C.chip, display: "flex", gap: 9, alignItems: "center", fontSize: 10.5, color: C.sub, fontWeight: 600, lineHeight: 1.5 } }, [
+      h("div", { key: "note", style: { margin: "16px 18px 4px", padding: "11px 13px", borderRadius: 13, background: C.chip, display: "flex", gap: 9, alignItems: "center", fontSize: 12, color: C.sub, fontWeight: 600, lineHeight: 1.5 } }, [
         I("bot", 15, C.orange),
         "O Copiloto analisa suas respostas de verdade (questões, flashcards, simulados) e cria estas recomendações automaticamente."
       ])
@@ -4172,7 +4030,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
               },
               p.n[0]
             ),
-            h("div", { key: "n", style: { fontSize: 11.5, fontWeight: 800, textAlign: "center" } }, p.n),
+            h("div", { key: "n", style: { fontSize: 12, fontWeight: 800, textAlign: "center" } }, p.n),
             h(
               "div",
               {
@@ -4190,7 +4048,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
                   gap: 2
                 }
               },
-              [h("div", { key: "p", style: { fontSize: 22, fontWeight: 900, color: first ? "#fff" : C.faint } }, p.p), h("div", { key: "x", style: { fontSize: 10.5, fontWeight: 800, color: first ? "rgba(255,255,255,.85)" : C.sub } }, p.xp + " XP")]
+              [h("div", { key: "p", style: { fontSize: 22, fontWeight: 900, color: first ? "#fff" : C.faint } }, p.p), h("div", { key: "x", style: { fontSize: 12, fontWeight: 800, color: first ? "rgba(255,255,255,.85)" : C.sub } }, p.xp + " XP")]
             )
           ]);
         })
@@ -4211,54 +4069,43 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
   }
 
   scrConquistas() {
-    const { C, h, I, card, chip } = this.ui();
-    const d = this.data();
-    const t = this.state.achTab;
-    const got = d.badges.filter((b) => b.got).length;
+    const { C, h } = this.ui();
+    const P = this.props.dados;
+    const aba = this.state.achTab === "desafios" ? "desafios" : "brasoes";
+    const brasoes = this.brasoes();
+    const ganhos = brasoes.filter((b) => b.conquistado);
+    const festejar = (id: string) => this.setState({ festa: { tipo: "brasao", id } });
+    const semana = semanaDe(hojeISO());
+    const nesta = (l: { created_at: string }[]) => l.filter((x) => semana.has(dataISO(new Date(x.created_at)))).length;
+    const total = P.respostas.length;
+    const acertos = P.respostas.filter((r) => r.correta).length;
+    const abrir = (d: Desafio) => this.nav(d.destino);
     return this.screenWrap([
       this.head("Conquistas", { back: "mapa" }),
-      h(
-        "div",
-        { key: "sum", style: { margin: "6px 18px 0" } },
-        card({ background: C.headGrad, border: "none", color: "#fff", display: "flex", gap: 14, alignItems: "center" }, [
-          h("div", { key: "i", style: { width: 56, height: 56, borderRadius: 20, background: "rgba(255,255,255,.14)", display: "flex", alignItems: "center", justifyContent: "center" } }, I("award", 28, "#F8935A")),
-          h("div", { key: "t", style: { flex: 1 } }, [h("div", { key: "a", style: { fontSize: 22, fontWeight: 900 } }, got + " / " + d.badges.length), h("div", { key: "b", style: { fontSize: 12, color: "rgba(255,255,255,.7)", fontWeight: 600 } }, "brasões desbloqueados")]),
-          I("star4", 26, "rgba(255,255,255,.4)")
-        ])
-      ),
-      h("div", { key: "tabs", style: { display: "flex", gap: 8, padding: "14px 18px 4px" } }, [
-        chip("Brasões", t === "brasoes", () => this.setState({ achTab: "brasoes" })),
-        chip("Certificados", t === "cert", () => this.setState({ achTab: "cert" })),
-        chip("Marcos", t === "marcos", () => this.setState({ achTab: "marcos" }))
-      ]),
-      h(
-        "div",
-        { key: "grid", style: { margin: "12px 18px 4px", display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 } },
-        d.badges.map((b, i) =>
-          card({ key: "bad" + i, padding: "16px 8px", textAlign: "center", opacity: b.lock ? 0.55 : 1 }, [
-            h(
-              "div",
-              {
-                key: "i",
-                style: {
-                  width: 52,
-                  height: 52,
-                  margin: "0 auto",
-                  borderRadius: 99,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  background: b.got ? "linear-gradient(150deg,#F36C21,#d95a12)" : b.lock ? C.chip : C.blueSoft,
-                  boxShadow: b.got ? "0 6px 16px rgba(243,108,33,.35)" : "none"
-                }
-              },
-              I(b.lock ? "lock" : b.ic, 24, b.got ? "#fff" : b.lock ? C.faint : C.dark ? "#8fc3e8" : "#01395E")
+      this.bloco("tabs", h(Pilulas<string>, { C, valor: aba, opcoes: [["brasoes", "Brasões"], ["desafios", "Desafios"]], escolher: (v: string) => this.setState({ achTab: v }) }), 2),
+      ...(aba === "brasoes"
+        ? [
+            this.bloco("dest", h(BrasaoEmDestaque, { C, brasao: ganhos[ganhos.length - 1] ?? null, conquistados: ganhos.length, total: brasoes.length, rever: () => festejar(ganhos[ganhos.length - 1].id) })),
+            this.bloco("grid", h(GradeDeBrasoes, { C, brasoes, tocar: (b) => (b.conquistado ? festejar(b.id) : this.avisar(brasoes.find((x) => x.id === b.id)!.como, true)) }))
+          ]
+        : [
+            this.bloco(
+              "semana",
+              h(ListaDeDesafios, {
+                C,
+                titulo: "Desta semana",
+                nota: "Renovam no domingo, à meia-noite",
+                abrir,
+                desafios: desafiosDaSemana({
+                  diasEstudados: Array.from(this.diasEstudados()).filter((x) => semana.has(x)).length,
+                  questoes: nesta(P.respostas),
+                  flashcards: nesta(P.revisoes),
+                  simulados: nesta(P.tentativas)
+                })
+              })
             ),
-            h("div", { key: "t", style: { fontSize: 10.5, fontWeight: 800, marginTop: 9, lineHeight: 1.3 } }, b.t),
-            h("div", { key: "s", style: { fontSize: 9.5, fontWeight: 700, marginTop: 3, color: b.got ? C.green : C.faint } }, b.got ? "Conquistado" : b.prog ? b.prog : "Bloqueado")
+            this.bloco("longo", h(ListaDeDesafios, { C, titulo: "Longo prazo", abrir, desafios: desafiosDeLongoPrazo({ simulados: P.tentativas.length, precisao: total ? Math.round((acertos / total) * 100) : null, questoes: total, posicao: this.minhaPosicao() }) }), 20)
           ])
-        )
-      )
     ]);
   }
 
@@ -4323,7 +4170,8 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
     const d = this.data();
     const handle = "@" + (this.props.email || "aluno").split("@")[0];
     const xp = this.xpTotal();
-    const posicao = this.props.dados.ranking.findIndex((r) => r.aluno_id === this.props.alunoId) + 1;
+    const posicao = this.minhaPosicao() ?? 0;
+    const ganhos = this.brasoes().filter((b) => b.conquistado);
     const totalRespostas = this.props.dados.respostas.length;
     const acertosResp = this.props.dados.respostas.filter((r) => r.correta).length;
     const precisaoGeral = totalRespostas > 0 ? Math.round((acertosResp / totalRespostas) * 100) : 0;
@@ -4338,19 +4186,19 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
         card({ background: C.headGrad, border: "none", color: "#fff", position: "relative", overflow: "hidden" }, [
           h("div", { key: "wm", style: { position: "absolute", right: -20, bottom: -24, opacity: 0.1 } }, I("plane", 130, "#fff")),
           h("div", { key: "top", style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 } }, [
-            h("div", { key: "l", style: { fontSize: 9.5, fontWeight: 800, letterSpacing: ".14em", color: "rgba(255,255,255,.55)", textTransform: "uppercase" } }, "Decola Med · Piloto em treinamento"),
+            h("div", { key: "l", style: { fontSize: 12, fontWeight: 800, color: "rgba(255,255,255,.7)" } }, "Decola Med · Piloto em treinamento"),
             I("star4", 18, "#F8935A")
           ]),
           h("div", { key: "r", style: { display: "flex", gap: 14, alignItems: "center" } }, [
             h("div", { key: "av", style: { width: 62, height: 62, borderRadius: 20, background: "#F8935A", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, fontWeight: 900, color: "#01395E" } }, this.iniciais()),
             h("div", { key: "t", style: { flex: 1 } }, [
               h("div", { key: "a", style: { fontSize: 17, fontWeight: 900 } }, this.props.nome || "Aluno Decola"),
-              h("div", { key: "b", style: { fontSize: 11.5, color: "rgba(255,255,255,.65)", fontWeight: 700 } }, handle),
-              h("div", { key: "c", style: { display: "flex", gap: 6, marginTop: 6 } }, [h("span", { key: "p", style: { fontSize: 10, fontWeight: 800, background: "rgba(255,255,255,.16)", padding: "3px 9px", borderRadius: 99 } }, xp + " XP")])
+              h("div", { key: "b", style: { fontSize: 12, color: "rgba(255,255,255,.65)", fontWeight: 700 } }, handle),
+              h("div", { key: "c", style: { display: "flex", gap: 6, marginTop: 6 } }, [h("span", { key: "p", style: { fontSize: 12, fontWeight: 800, background: "rgba(255,255,255,.16)", padding: "3px 9px", borderRadius: 99 } }, xp + " XP")])
             ])
           ]),
           h("div", { key: "xp", style: { marginTop: 16 } }, [
-            h("div", { key: "l", style: { display: "flex", justifyContent: "space-between", fontSize: 10.5, fontWeight: 700, color: "rgba(255,255,255,.7)", marginBottom: 6 } }, [
+            h("div", { key: "l", style: { display: "flex", justifyContent: "space-between", fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,.7)", marginBottom: 6 } }, [
               h("span", { key: "a" }, precisaoGeral + "% de precisão geral"),
               h("span", { key: "b" }, totalRespostas + " questões respondidas")
             ]),
@@ -4364,8 +4212,8 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
         [
           [String(xp), "XP total"],
           [this.sequenciaDias() + " dias", "sequência"],
-          [posicao > 0 ? "#" + posicao : "—", "ranking"]
-        ].map((s, i) => card({ key: "st" + i, padding: "14px 8px", textAlign: "center" }, [h("div", { key: "v", style: { fontSize: 15, fontWeight: 900, color: i === 1 ? C.orange : C.txt } }, s[0]), h("div", { key: "t", style: { fontSize: 9.5, color: C.sub, fontWeight: 700, marginTop: 3 } }, s[1])]))
+          [posicao > 0 ? posicao + "º" : "—", "ranking"]
+        ].map((s, i) => card({ key: "st" + i, padding: "14px 8px", textAlign: "center" }, [h("div", { key: "v", style: { fontSize: 15, fontWeight: 900, color: i === 1 ? C.orange : C.txt } }, s[0]), h("div", { key: "t", style: { fontSize: 12, color: C.sub, fontWeight: 700, marginTop: 3 } }, s[1])]))
       ),
       h(
         "div",
@@ -4373,20 +4221,14 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
         card({}, [
           h("div", { key: "h", style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 } }, [
             h("div", { key: "t", style: { fontSize: 14, fontWeight: 800 } }, "Brasões conquistados"),
-            h("div", { key: "v", onClick: () => this.nav("conquistas"), style: { fontSize: 11.5, fontWeight: 800, color: C.orange, cursor: "pointer" } }, "Ver todos →")
+            h("div", { key: "v", onClick: () => this.nav("conquistas"), style: { fontSize: 12, fontWeight: 800, color: C.orange, cursor: "pointer" } }, "Ver todos →")
           ]),
           h(
             "div",
-            { key: "g", style: { display: "flex", gap: 10 } },
-            d.badges
-              .filter((b) => b.got)
-              .map((b, i) =>
-                h(
-                  "div",
-                  { key: i, style: { width: 46, height: 46, borderRadius: 99, background: "linear-gradient(150deg,#F36C21,#d95a12)", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 5px 12px rgba(243,108,33,.3)" } },
-                  I(b.ic, 20, "#fff")
-                )
-              )
+            { key: "g", style: { display: "flex", flexWrap: "wrap", gap: 8 } },
+            ganhos.length
+              ? ganhos.map((b) => h("img", { key: b.id, src: b.imagem, alt: b.titulo, title: b.titulo, style: { width: 66, height: 60, objectFit: "contain" } }))
+              : h("span", { style: { fontSize: 13, fontWeight: 600, color: C.sub, lineHeight: 1.45 } }, "Responda 10 questões e ganhe o primeiro.")
           )
         ])
       ),
@@ -4434,7 +4276,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
               [
                 I(r.icone, 18, r.perigo ? C.red : C.sub),
                 h("span", { key: "t", style: { flex: 1, fontSize: 13, fontWeight: 700, color: r.perigo ? C.red : C.txt } }, r.titulo),
-                r.selo ? h("span", { key: "b", style: { fontSize: 10.5, fontWeight: 800, color: C.orange, background: C.orangeSoft, padding: "3px 9px", borderRadius: 99 } }, r.selo) : I("chevR", 15, C.faint)
+                r.selo ? h("span", { key: "b", style: { fontSize: 12, fontWeight: 800, color: C.orange, background: C.orangeSoft, padding: "3px 9px", borderRadius: 99 } }, r.selo) : I("chevR", 15, C.faint)
               ]
             )
           )
@@ -4454,7 +4296,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
       );
     return this.screenWrap([
       this.head("Configurações", { back: "perfil" }),
-      h("div", { key: "lbl", style: { margin: "8px 20px 8px", fontSize: 12, fontWeight: 800, color: C.faint, letterSpacing: ".07em", textTransform: "uppercase" } }, "Aparência"),
+      h("div", { key: "lbl", style: { margin: "8px 18px 10px", fontSize: 16, fontWeight: 800, color: C.txt } }, "Aparência"),
       h(
         "div",
         { key: "ap", style: { margin: "0 18px" } },
@@ -4471,7 +4313,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
           ])
         ])
       ),
-      h("div", { key: "lbl2", style: { margin: "18px 20px 8px", fontSize: 12, fontWeight: 800, color: C.faint, letterSpacing: ".07em", textTransform: "uppercase" } }, "Conta"),
+      h("div", { key: "lbl2", style: { margin: "18px 18px 10px", fontSize: 16, fontWeight: 800, color: C.txt } }, "Conta"),
       h(
         "div",
         { key: "ac", style: { margin: "0 18px" } },
@@ -4518,7 +4360,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
       ),
       // Zona de risco: a ação é destrutiva e irreversível, então fica
       // separada do resto, com confirmação em dois passos.
-      h("div", { key: "lblrz", style: { margin: "18px 20px 8px", fontSize: 12, fontWeight: 800, color: C.faint, letterSpacing: ".07em", textTransform: "uppercase" } }, "Recomeçar do zero"),
+      h("div", { key: "lblrz", style: { margin: "18px 18px 10px", fontSize: 16, fontWeight: 800, color: C.txt } }, "Recomeçar do zero"),
       h(
         "div",
         { key: "reset", style: { margin: "0 18px" } },
@@ -4529,7 +4371,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
           ]),
           h(
             "div",
-            { key: "d", style: { fontSize: 11.5, color: C.sub, fontWeight: 600, marginTop: 6, lineHeight: 1.55 } },
+            { key: "d", style: { fontSize: 12, color: C.sub, fontWeight: 600, marginTop: 6, lineHeight: 1.55 } },
             // O que o reset faz é diferente nos dois planos, e prometer a
             // mesma coisa aos dois seria mentir para um deles: o Decolando
             // não tem briefing nem Copiloto para reconstruir — ele volta ao
@@ -4542,7 +4384,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
             ? h("div", { key: "c", style: { marginTop: 12, display: "flex", flexDirection: "column", gap: 8 } }, [
                 h(
                   "div",
-                  { key: "w", style: { fontSize: 11.5, fontWeight: 800, color: C.orange, lineHeight: 1.5 } },
+                  { key: "w", style: { fontSize: 12, fontWeight: 800, color: C.orange, lineHeight: 1.5 } },
                   "Tem certeza? Isso não pode ser desfeito."
                 ),
                 h("div", { key: "b", style: { display: "flex", gap: 8 } }, [
@@ -4577,7 +4419,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
               )
         ])
       ),
-      h("div", { key: "lbl3", style: { margin: "18px 20px 8px", fontSize: 12, fontWeight: 800, color: C.faint, letterSpacing: ".07em", textTransform: "uppercase" } }, "Como usar a plataforma"),
+      h("div", { key: "lbl3", style: { margin: "18px 18px 10px", fontSize: 16, fontWeight: 800, color: C.txt } }, "Como usar a plataforma"),
       h(
         "div",
         { key: "help", style: { margin: "0 18px" } },
@@ -4608,7 +4450,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
           )
         )
       ),
-      h("div", { key: "ver", style: { textAlign: "center", fontSize: 10.5, color: C.faint, fontWeight: 700, marginTop: 22 } }, "Decola Med · Voo 001")
+      h("div", { key: "ver", style: { textAlign: "center", fontSize: 12, color: C.faint, fontWeight: 700, marginTop: 22 } }, "Decola Med · Voo 001")
     ]);
   }
 
@@ -4646,7 +4488,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
         // esta tela que o aluno recalibra o voo, e trocar de Inglês para
         // Espanhol tem de ser possível sem passar pelo onboarding de novo.
         h("div", { key: "lbi", style: { fontSize: 12.5, fontWeight: 700, color: C.sub, margin: "14px 0 4px" } }, "Qual idioma você fará na prova?"),
-        h("div", { key: "lbi2", style: { fontSize: 10.5, fontWeight: 600, color: C.faint, marginBottom: 9 } }, "Você recebe questões, flashcards e missões apenas do idioma escolhido."),
+        h("div", { key: "lbi2", style: { fontSize: 12, fontWeight: 600, color: C.faint, marginBottom: 9 } }, "Você recebe questões, flashcards e missões apenas do idioma escolhido."),
         h(
           "div",
           { key: "idi", style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 9, marginBottom: 4 } },
@@ -4677,7 +4519,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
         ),
 
         h("div", { key: "lb", style: { fontSize: 12.5, fontWeight: 700, color: C.sub, margin: "10px 0 8px" } }, "Como você se sente em cada matéria?"),
-        h("div", { key: "lb2", style: { fontSize: 10.5, fontWeight: 600, color: C.faint, marginBottom: 10 } }, "Toque para alternar: Domínio (facilidade) → Atenção → Turbulência (dificuldade). O algoritmo usa isso para priorizar seu cronograma."),
+        h("div", { key: "lb2", style: { fontSize: 12, fontWeight: 600, color: C.faint, marginBottom: 10 } }, "Toque para alternar: Domínio (facilidade) → Atenção → Turbulência (dificuldade). O algoritmo usa isso para priorizar seu cronograma."),
         h(
           "div",
           { key: "ch", style: { display: "flex", flexDirection: "column", gap: 8 } },
@@ -4698,7 +4540,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
                 },
                 style: { display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", borderRadius: 13, background: C.card, border: "1px solid " + C.line, cursor: "pointer" }
               },
-              [h("span", { key: "n", style: { flex: 1, fontSize: 13, fontWeight: 700, color: C.txt } }, m), h("span", { key: "v", style: { fontSize: 11, fontWeight: 800, color: cfg[0], background: cfg[1], padding: "5px 12px", borderRadius: 99 } }, lvl)]
+              [h("span", { key: "n", style: { flex: 1, fontSize: 13, fontWeight: 700, color: C.txt } }, m), h("span", { key: "v", style: { fontSize: 12, fontWeight: 800, color: cfg[0], background: cfg[1], padding: "5px 12px", borderRadius: 99 } }, lvl)]
             );
           })
         )
@@ -4803,13 +4645,13 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
           {
             key: "n",
             onClick: () => this.toggleMissao(m.id),
-            style: { width: 24, height: 24, borderRadius: 99, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", fontSize: 10.5, fontWeight: 900, background: dn ? C.green : C.chip, color: dn ? "#fff" : C.sub }
+            style: { width: 24, height: 24, borderRadius: 99, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", fontSize: 12, fontWeight: 900, background: dn ? C.green : C.chip, color: dn ? "#fff" : C.sub }
           },
           dn ? I("check", 12, "#fff", 3) : i + 1
         ),
         h("div", { key: "t", onClick: () => this.navMissao(m), style: { flex: 1, cursor: "pointer" } }, [
           h("div", { key: "a", style: { fontSize: 12, fontWeight: 800, textDecoration: dn ? "line-through" : "none" } }, m.titulo),
-          h("div", { key: "b", style: { fontSize: 10, color: C.sub, fontWeight: 600 } }, (m.materia ? m.materia + " · " : "") + m.duracao_minutos + " min")
+          h("div", { key: "b", style: { fontSize: 12, color: C.sub, fontWeight: 600 } }, (m.materia ? m.materia + " · " : "") + m.duracao_minutos + " min")
         ]),
         m.origem === "copiloto" ? h("span", { key: "g", style: { fontSize: 8, fontWeight: 900, color: C.orange, background: C.orangeSoft, padding: "2px 7px", borderRadius: 99 } }, "COPILOTO") : I("chevR", 14, C.faint)
       ]
@@ -4928,7 +4770,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
                 iconBox("bolt", C.orangeSoft, C.orange, 40, 19),
                 h("div", { key: "t", style: { flex: 1 } }, [
                   h("div", { key: "a", style: { fontSize: 13, fontWeight: 900 } }, "Maior ganho agora: " + pr[0].tema),
-                  h("div", { key: "b", style: { fontSize: 10.5, color: C.sub, fontWeight: 600, marginTop: 2 } }, pr[0].why)
+                  h("div", { key: "b", style: { fontSize: 12, color: C.sub, fontWeight: 600, marginTop: 2 } }, pr[0].why)
                 ])
               ])
             ])
@@ -4949,7 +4791,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
               I("bot", 15, C.orange),
               h(
                 "span",
-                { key: "t", style: { fontSize: 11.5, color: C.sub, fontWeight: 600, lineHeight: 1.5 } },
+                { key: "t", style: { fontSize: 12, color: C.sub, fontWeight: 600, lineHeight: 1.5 } },
                 "Sua rota foi montada para o tempo que você tem até a prova, respeitando os dias da semana e as horas por dia que você informou. Como a janela é menor que o conteúdo completo, alguns dias reúnem mais de um tema — nada foi removido."
               )
             ]
@@ -4960,10 +4802,10 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
             "div",
             { key: "info", style: { margin: "6px 18px 0" } },
             card({ padding: 14 }, [
-              h("span", { key: "p", style: { fontSize: 9.5, fontWeight: 900, color: "#fff", background: C.orange, padding: "4px 10px", borderRadius: 99, letterSpacing: ".05em" } }, "VOO GUIADO · PRO"),
+              h("span", { key: "p", style: { fontSize: 12, fontWeight: 900, color: "#fff", background: C.orange, padding: "4px 10px", borderRadius: 99, letterSpacing: ".05em" } }, "VOO GUIADO · PRO"),
               h(
                 "div",
-                { key: "t", style: { fontSize: 10.5, fontWeight: 600, color: C.faint, marginTop: 8, lineHeight: 1.55 } },
+                { key: "t", style: { fontSize: 12, fontWeight: 600, color: C.faint, marginTop: 8, lineHeight: 1.55 } },
                 // Item 22: a mensagem descreve a rota que o aluno realmente
                 // tem — quantos dias, quando termina — em vez de falar de um
                 // "cronograma" genérico que não corresponde ao que está na
@@ -4978,7 +4820,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
           )
         : null,
       porDia.size
-        ? h("div", { key: "lblFora", style: { margin: "20px 20px 8px", fontSize: 11.5, fontWeight: 800, color: C.faint, letterSpacing: ".07em", textTransform: "uppercase" } },
+        ? h("div", { key: "lblFora", style: { margin: "20px 18px 10px", fontSize: 16, fontWeight: 800, color: C.txt } },
             "Agendado para depois do cronograma")
         : null,
       ...Array.from(porDia.entries()).map(([data, ms]) =>
@@ -5008,7 +4850,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
             iconBox("bolt", C.orangeSoft, C.orange, 40, 19),
             h("div", { key: "t", style: { flex: 1 } }, [
               h("div", { key: "a", style: { fontSize: 13.5, fontWeight: 900 } }, "Conheça o Voo Guiado (PRO)"),
-              h("div", { key: "b", style: { fontSize: 11, color: C.sub, fontWeight: 600, marginTop: 2 } }, "O Copiloto adapta seu cronograma ao seu desempenho real. Seu plano atual não muda até você contratar.")
+              h("div", { key: "b", style: { fontSize: 12, color: C.sub, fontWeight: 600, marginTop: 2 } }, "O Copiloto adapta seu cronograma ao seu desempenho real. Seu plano atual não muda até você contratar.")
             ])
           ]),
           // /planos foi descontinuada (hoje só existe link de inscrição por
@@ -5081,7 +4923,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
             })
           : h("div", { style: { padding: 26, textAlign: "center", fontSize: 12.5, color: C.sub, fontWeight: 600 } }, "Nenhum conteúdo para exibir.")
       ),
-      h("div", { key: "foot", style: { padding: "10px 16px 26px", textAlign: "center", fontSize: 10.5, fontWeight: 700, color: C.faint, background: C.navBg, borderTop: "1px solid " + C.line } }, "Navegador interno · Decola Med")
+      h("div", { key: "foot", style: { padding: "10px 16px 26px", textAlign: "center", fontSize: 12, fontWeight: 700, color: C.faint, background: C.navBg, borderTop: "1px solid " + C.line } }, "Navegador interno · Decola Med")
     ]);
   }
 
@@ -5104,6 +4946,11 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
         : null;
     const atual = S.playerLista.findIndex((a: any) => a.url === url);
     const proxima = atual >= 0 && atual < S.playerLista.length - 1 ? S.playerLista[atual + 1] : null;
+    const anterior = atual > 0 ? S.playerLista[atual - 1] : null;
+    const daDisciplina = S.playerBack === "disciplina" && !!S.discMateria;
+    const feitas = S.playerLista.filter((a: any) => this.estaConcluido(this.chaveDeAula(a.id, a.url))).length;
+    // Uma disciplina pode ter 100 aulas: mostra as vizinhas da atual.
+    const de = Math.max(0, Math.min(atual - 2, S.playerLista.length - 10));
     return h("div", { className: styles.playerShell }, [
       // Barra de navegação ACIMA do vídeo — nada fica sobreposto à imagem.
       h(
@@ -5149,18 +4996,18 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
           )
         : null,
       h("div", { key: "info", className: styles.playerInfo, style: { flex: 1, overflow: "auto", background: C.bg, padding: "18px 18px 96px" } }, [
-        h("div", { key: "t", style: { fontSize: 17, fontWeight: 900, color: C.txt, lineHeight: 1.3 } }, S.playerTitulo),
+        h("div", { key: "t", style: { fontSize: 22, fontWeight: 900, color: C.txt, lineHeight: 1.2, overflowWrap: "anywhere" } }, S.playerTitulo),
         h(
           "div",
           { key: "meta", style: { marginTop: 6, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" } },
           [
             concluida
-              ? h("span", { key: "ok", style: { fontSize: 10, fontWeight: 900, color: C.green, background: C.greenSoft, padding: "3px 9px", borderRadius: 99, letterSpacing: ".04em" } }, "CONCLUÍDA")
+              ? h("span", { key: "ok", style: { fontSize: 12, fontWeight: 800, color: C.green, background: C.greenSoft, padding: "4px 10px", borderRadius: 99 } }, "Concluída")
               : pctAssistido != null && pctAssistido > 0
-              ? h("span", { key: "p", style: { fontSize: 10, fontWeight: 900, color: C.orange, background: C.orangeSoft, padding: "3px 9px", borderRadius: 99, letterSpacing: ".04em" } }, pctAssistido + "% ASSISTIDO")
+              ? h("span", { key: "p", style: { fontSize: 12, fontWeight: 800, color: C.orange, background: C.orangeSoft, padding: "4px 10px", borderRadius: 99 } }, pctAssistido + "% assistido")
               : null,
             atual >= 0 && S.playerLista.length > 1
-              ? h("span", { key: "n", style: { fontSize: 10.5, fontWeight: 700, color: C.faint } }, "Aula " + (atual + 1) + " de " + S.playerLista.length)
+              ? h("span", { key: "n", style: { fontSize: 13, fontWeight: 700, color: C.sub } }, "Aula " + (atual + 1) + " de " + S.playerLista.length)
               : null
           ]
         ),
@@ -5179,11 +5026,12 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
                   justifyContent: "center",
                   gap: 9,
                   cursor: "pointer",
-                  padding: "14px 16px",
-                  borderRadius: 14,
+                  minHeight: 50,
+                  padding: "12px 16px",
+                  borderRadius: 16,
                   background: concluida ? C.greenSoft : C.orange,
                   border: concluida ? "1.5px solid " + C.green : "none",
-                  boxShadow: concluida ? "none" : "0 6px 18px rgba(243,108,33,.32)"
+                  boxShadow: concluida ? "none" : "0 4px 0 #b84a0e"
                 }
               },
               [
@@ -5192,37 +5040,41 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
                   { key: "c", style: { width: 22, height: 22, borderRadius: 99, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: concluida ? C.green : "rgba(255,255,255,.25)" } },
                   I("check", 12, "#fff", 3)
                 ),
-                h("span", { key: "s", style: { fontSize: 13, fontWeight: 900, color: concluida ? C.green : "#fff", letterSpacing: ".02em" } }, concluida ? "AULA CONCLUÍDA" : "MARCAR COMO CONCLUÍDA")
+                h("span", { key: "s", style: { fontSize: 15, fontWeight: 800, color: concluida ? C.green : "#fff" } }, concluida ? "Aula concluída" : "Marcar como concluída")
               ]
             )
           : null,
-        proxima
+        anterior || proxima
           ? h(
               "div",
-              {
-                key: "prox",
-                onClick: () => this.trocarAula(proxima),
-                style: { marginTop: 10, display: "flex", alignItems: "center", gap: 10, cursor: "pointer", padding: "12px 14px", borderRadius: 14, background: C.chip }
-              },
-              [
-                h("div", { key: "i", style: { display: "flex" } }, I("chevR", 16, C.orange)),
-                h("div", { key: "t", style: { flex: 1, minWidth: 0 } }, [
-                  h("div", { key: "a", style: { fontSize: 9.5, fontWeight: 800, color: C.faint, letterSpacing: ".07em", textTransform: "uppercase" } }, "Próxima aula"),
-                  h("div", { key: "b", style: { fontSize: 12.5, fontWeight: 800, color: C.txt, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, proxima.titulo)
-                ])
-              ]
+              { key: "vizinhas", style: { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10, marginTop: 16 } },
+              ([["Anterior", anterior], ["Próxima", proxima]] as const).map(([rotulo, aula]) =>
+                aula
+                  ? h("button", { key: rotulo, type: "button", onClick: () => this.trocarAula(aula), style: { font: "inherit", textAlign: "left", cursor: "pointer", background: C.card, color: C.txt, border: "1px solid " + C.line, borderRadius: 18, padding: "11px 13px", minWidth: 0 } }, [
+                      h("span", { key: "a", style: { display: "block", fontSize: 12, fontWeight: 700, color: rotulo === "Próxima" ? C.orange : C.sub } }, rotulo),
+                      h("span", { key: "b", style: { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", fontSize: 13, fontWeight: 800, lineHeight: 1.25 } }, aula.titulo)
+                    ])
+                  : h("span", { key: rotulo })
+              )
             )
+          : null,
+        S.playerLista.length > 1
+          ? h("div", { key: "modulo", style: { marginTop: 14, padding: 15, borderRadius: 20, background: C.card, border: "1px solid " + C.line, color: C.txt } }, [
+              h("div", { key: "t", style: { display: "flex", justifyContent: "space-between", gap: 10, fontSize: 14, fontWeight: 900, marginBottom: 11 } }, [h("span", { key: "a" }, daDisciplina ? "Seu progresso em " + S.discMateria : "Progresso das aulas"), h("span", { key: "b", style: { whiteSpace: "nowrap" } }, feitas + " de " + S.playerLista.length)]),
+              h("div", { key: "b", style: { display: "flex" } }, h(Barra, { C, pct: (feitas / S.playerLista.length) * 100, altura: 12 }))
+            ])
           : null,
         // Lista de aulas irmãs — o que dá continuidade de curso: dá pra
         // pular entre as aulas do dia sem voltar pro cronograma.
         S.playerLista.length > 1
-          ? h("div", { key: "lbl", style: { margin: "22px 0 10px", fontSize: 11, fontWeight: 800, color: C.faint, letterSpacing: ".07em", textTransform: "uppercase" } }, "Aulas desta missão")
+          ? h("div", { key: "lbl", style: { margin: "22px 0 10px", fontSize: 16, fontWeight: 800, color: C.txt } }, daDisciplina ? "Mais aulas de " + S.discMateria : S.playerBack === "estudos" ? "Mais aulas" : "Aulas desta missão")
           : null,
         S.playerLista.length > 1
           ? h(
               "div",
               { key: "lista", style: { display: "flex", flexDirection: "column", gap: 8 } },
-              S.playerLista.map((item: any, i: number) => {
+              S.playerLista.slice(de, de + 10).map((item: any, z: number) => {
+                const i = de + z;
                 const ativo = i === atual;
                 const feita = this.estaConcluido(this.chaveDeAula(item.id, item.url));
                 return h(
@@ -5244,7 +5096,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
                   [
                     h(
                       "div",
-                      { key: "n", style: { width: 26, height: 26, borderRadius: 99, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 900, background: feita ? C.green : ativo ? C.orange : C.chip, color: feita || ativo ? "#fff" : C.sub } },
+                      { key: "n", style: { width: 26, height: 26, borderRadius: 99, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 900, background: feita ? C.green : ativo ? C.orange : C.chip, color: feita || ativo ? "#fff" : C.sub } },
                       feita ? I("check", 12, "#fff", 3) : i + 1
                     ),
                     h(
@@ -5252,7 +5104,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
                       { key: "t", style: { flex: 1, minWidth: 0, fontSize: 12.5, fontWeight: ativo ? 900 : 700, color: C.txt, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } },
                       item.titulo
                     ),
-                    ativo ? h("span", { key: "p", style: { fontSize: 9, fontWeight: 900, color: C.orange, letterSpacing: ".05em" } }, "AGORA") : null
+                    ativo ? h("span", { key: "p", style: { fontSize: 12, fontWeight: 900, color: C.orange, letterSpacing: ".05em" } }, "AGORA") : null
                   ]
                 );
               })
@@ -5282,7 +5134,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
         card({ padding: 14 }, [
           h("div", { key: "l", style: { display: "flex", gap: 7, alignItems: "center", marginBottom: 8 } }, [
             I("pencil", 13, C.sub),
-            h("span", { key: "t", style: { flex: 1, fontSize: 11, fontWeight: 800, color: C.sub, letterSpacing: ".04em", textTransform: "uppercase" } }, "Caderno livre"),
+            h("span", { key: "t", style: { flex: 1, fontSize: 12, fontWeight: 800, color: C.sub, lineHeight: 1.35 } }, "Caderno livre"),
             this.rotuloSalvamento()
           ]),
           h("textarea", {
@@ -5307,7 +5159,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
           })
         ])
       ),
-      h("div", { key: "lbl", style: { margin: "18px 20px 8px", fontSize: 12, fontWeight: 800, color: C.faint, letterSpacing: ".07em", textTransform: "uppercase" } }, "Anotações por questão"),
+      h("div", { key: "lbl", style: { margin: "18px 18px 10px", fontSize: 16, fontWeight: 800, color: C.txt } }, "Anotações por questão"),
       saved.length
         ? h(
             "div",
@@ -5315,7 +5167,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
             saved.map((n, i) =>
               card({ key: n.code, padding: 13 }, [
                 h("div", { key: "h", style: { display: "flex", gap: 8, alignItems: "center", marginBottom: 7 } }, [
-                  h("span", { key: "c", style: { fontFamily: "monospace", fontSize: 10, fontWeight: 900, color: C.txt, background: C.chip, padding: "3px 9px", borderRadius: 99 } }, n.code),
+                  h("span", { key: "c", style: { fontFamily: "monospace", fontSize: 12, fontWeight: 900, color: C.txt, background: C.chip, padding: "3px 9px", borderRadius: 99 } }, n.code),
                   h("div", { key: "sp", style: { flex: 1 } }),
                   h(
                     "div",
@@ -5348,7 +5200,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
           )
         : h(
             "div",
-            { key: "empty", style: { margin: "0 18px", padding: "14px 15px", borderRadius: 13, background: C.chip, fontSize: 11.5, color: C.sub, fontWeight: 600, lineHeight: 1.6 } },
+            { key: "empty", style: { margin: "0 18px", padding: "14px 15px", borderRadius: 13, background: C.chip, fontSize: 12, color: C.sub, fontWeight: 600, lineHeight: 1.6 } },
             'Você ainda não anotou em nenhuma questão. Ao praticar, use o campo "Minhas anotações" — tudo aparece aqui automaticamente.'
           )
     ]);
@@ -5377,7 +5229,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
                   iconBox(m.ic, C.blueSoft, C.dark ? "#8fc3e8" : "#01395E", 44, 19),
                   h("div", { key: "t", style: { flex: 1, minWidth: 0 } }, [
                     h("div", { key: "a", style: { fontSize: 13, fontWeight: 800 } }, m.t),
-                    h("div", { key: "b", style: { fontSize: 11, color: C.sub, fontWeight: 600, marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, m.d)
+                    h("div", { key: "b", style: { fontSize: 12, color: C.sub, fontWeight: 600, marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, m.d)
                   ]),
                   I("chevR", 17, C.faint)
                 ],
@@ -5399,7 +5251,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
             { key: "empty", style: { margin: "18px 18px 0" } },
             card({ textAlign: "center", padding: 26 }, "Nada cadastrado aqui ainda. Assim que o administrador adicionar, aparece automaticamente.")
           ),
-      h("div", { key: "n", style: { margin: "14px 18px 0", padding: "12px 14px", borderRadius: 14, background: C.chip, fontSize: 11.5, color: C.sub, fontWeight: 600, lineHeight: 1.55, display: "flex", gap: 9 } }, [
+      h("div", { key: "n", style: { margin: "14px 18px 0", padding: "12px 14px", borderRadius: 14, background: C.chip, fontSize: 12, color: C.sub, fontWeight: 600, lineHeight: 1.55, display: "flex", gap: 9 } }, [
         I("bot", 16, C.orange),
         "Conteúdos externos e videoaulas abrem no navegador interno, sem sair do app."
       ])
@@ -5431,18 +5283,18 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
                 return card({ key: q.questaoId ?? "g" + i, padding: 14 }, [
                   h("div", { key: "h", style: { display: "flex", gap: 8, alignItems: "center", marginBottom: 8 } }, [
                     h("div", { key: "n", style: { width: 26, height: 26, borderRadius: 9, background: q.correta ? C.greenSoft : C.redSoft, color: q.correta ? C.green : C.red, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 900 } }, i + 1),
-                    h("span", { key: "m", style: { fontSize: 10.5, fontWeight: 800, color: C.sub } }, q.materia + (q.assunto ? " · " + q.assunto : "")),
-                    h("span", { key: "s", style: { marginLeft: "auto", fontSize: 10, fontWeight: 900, color: q.correta ? C.green : C.red } }, q.correta ? "ACERTOU" : q.escolhida == null ? "EM BRANCO" : "ERROU")
+                    h("span", { key: "m", style: { fontSize: 12, fontWeight: 800, color: C.sub } }, q.materia + (q.assunto ? " · " + q.assunto : "")),
+                    h("span", { key: "s", style: { marginLeft: "auto", fontSize: 12, fontWeight: 900, color: q.correta ? C.green : C.red } }, q.correta ? "ACERTOU" : q.escolhida == null ? "EM BRANCO" : "ERROU")
                   ]),
                   h("div", { key: "q", style: { fontSize: 12.5, fontWeight: 700, lineHeight: 1.5, marginBottom: 8 } }, q.enunciado),
-                  h("div", { key: "a", style: { fontSize: 11.5, fontWeight: 700, color: C.green } }, "Correta: " + String.fromCharCode(65 + idxCorreta) + ") " + (q.alternativas[idxCorreta]?.texto ?? "")),
+                  h("div", { key: "a", style: { fontSize: 12, fontWeight: 700, color: C.green } }, "Correta: " + String.fromCharCode(65 + idxCorreta) + ") " + (q.alternativas[idxCorreta]?.texto ?? "")),
                   q.escolhida != null && !q.correta
-                    ? h("div", { key: "my", style: { fontSize: 11.5, fontWeight: 700, color: C.red, marginTop: 2 } }, "Sua resposta: " + String.fromCharCode(65 + idxEscolhida) + ") " + (q.alternativas[idxEscolhida]?.texto ?? ""))
+                    ? h("div", { key: "my", style: { fontSize: 12, fontWeight: 700, color: C.red, marginTop: 2 } }, "Sua resposta: " + String.fromCharCode(65 + idxEscolhida) + ") " + (q.alternativas[idxEscolhida]?.texto ?? ""))
                     : null,
                   q.explicacao
                     ? h(
                         "div",
-                        { key: "c", style: { marginTop: 8, padding: "9px 11px", borderRadius: 10, background: C.chip, fontSize: 11, color: C.sub, fontWeight: 600, lineHeight: 1.5 } },
+                        { key: "c", style: { marginTop: 8, padding: "9px 11px", borderRadius: 10, background: C.chip, fontSize: 12, color: C.sub, fontWeight: 600, lineHeight: 1.5 } },
                         "Comentário: " + q.explicacao
                       )
                     : null
@@ -5506,7 +5358,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
     ];
     return this.screenWrap([
       this.head("Flashcards", { back: "estudos" }),
-      h("div", { key: "lbl", style: { margin: "10px 18px 6px", fontSize: 12, fontWeight: 800, color: C.faint, letterSpacing: ".07em", textTransform: "uppercase" } }, "Como você quer estudar?"),
+      h("div", { key: "lbl", style: { margin: "10px 18px 10px", fontSize: 16, fontWeight: 800, color: C.txt } }, "Como você quer estudar?"),
       h(
         "div",
         { key: "opts", style: { margin: "0 18px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 } },
@@ -5517,7 +5369,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
             [
               iconBox(o.ic, C.blueSoft, C.dark ? "#8fc3e8" : "#01395E", 40, 18),
               h("div", { key: "t", style: { fontSize: 13, fontWeight: 800, marginTop: 10 } }, o.t),
-              h("div", { key: "d", style: { fontSize: 10.5, color: C.sub, fontWeight: 600, marginTop: 2 } }, o.d)
+              h("div", { key: "d", style: { fontSize: 12, color: C.sub, fontWeight: 600, marginTop: 2 } }, o.d)
             ],
             () => {
               if (o.k === "todos") this.iniciarFlashcards(todos, false);
@@ -5575,8 +5427,8 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
         "div",
         { key: "meta", style: { margin: "14px 18px 0", display: "flex", alignItems: "baseline", gap: 6, minWidth: 0 } },
         [
-          h("span", { key: "m", style: { fontSize: 11.5, fontWeight: 800, color: C.green, letterSpacing: ".02em", textTransform: "uppercase", flexShrink: 0 } }, c2.materia),
-          c2.assunto ? h("span", { key: "dot", style: { fontSize: 11.5, color: C.faint, flexShrink: 0 } }, "·") : null,
+          h("span", { key: "m", style: { fontSize: 12, fontWeight: 800, color: C.green, letterSpacing: ".02em", textTransform: "uppercase", flexShrink: 0 } }, c2.materia),
+          c2.assunto ? h("span", { key: "dot", style: { fontSize: 12, color: C.faint, flexShrink: 0 } }, "·") : null,
           c2.assunto ? h("span", { key: "a", style: { fontSize: 12.5, fontWeight: 700, color: C.txt, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, c2.assunto) : null
         ]
       ),
@@ -5605,9 +5457,9 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
           }
         },
         [
-          h("div", { key: "l", style: { fontSize: 10, fontWeight: 800, letterSpacing: ".12em", textTransform: "uppercase", color: S.fcFlip ? "rgba(255,255,255,.6)" : C.faint } }, S.fcFlip ? "Resposta" : "Pergunta"),
+          h("div", { key: "l", style: { fontSize: 12, fontWeight: 800, letterSpacing: ".12em", textTransform: "uppercase", color: S.fcFlip ? "rgba(255,255,255,.6)" : C.faint } }, S.fcFlip ? "Resposta" : "Pergunta"),
           h("div", { key: "t", style: { fontSize: S.fcFlip ? 15 : 18, fontWeight: 800, lineHeight: 1.5 } }, S.fcFlip ? c2.verso : c2.frente),
-          h("div", { key: "h", style: { fontSize: 10.5, fontWeight: 700, color: S.fcFlip ? "rgba(255,255,255,.55)" : C.faint } }, "Toque para virar")
+          h("div", { key: "h", style: { fontSize: 12, fontWeight: 700, color: S.fcFlip ? "rgba(255,255,255,.55)" : C.faint } }, "Toque para virar")
         ]
       ),
       S.fcFlip
@@ -5647,7 +5499,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
     const { C, h, I } = this.ui();
     return h(
       "div",
-      { key: "erri", onClick: () => this.abrirWhatsappErro(), style: { display: "flex", gap: 6, alignItems: "center", justifyContent: "center", padding: "9px 0", cursor: "pointer", color: C.faint, fontSize: 11, fontWeight: 800 } },
+      { key: "erri", onClick: () => this.abrirWhatsappErro(), style: { display: "flex", gap: 6, alignItems: "center", justifyContent: "center", padding: "9px 0", cursor: "pointer", color: C.faint, fontSize: 12, fontWeight: 800 } },
       [I("alert", 13, C.faint), label || "Comunicar erro nesta questão"]
     );
   }
@@ -5670,26 +5522,26 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
         card({ background: C.headGrad, border: "none", color: "#fff", display: "flex", gap: 14, alignItems: "center" }, [
           iconBox("note", "rgba(255,255,255,.16)", "#fff", 64, 28),
           h("div", { key: "t", style: { flex: 1 } }, [
-            h("div", { key: "a", style: { fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,.6)", letterSpacing: ".06em", textTransform: "uppercase" } }, "Seus créditos de redação"),
+            h("div", { key: "a", style: { fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,.6)", lineHeight: 1.35 } }, "Seus créditos de redação"),
             h("div", { key: "b", style: { fontSize: 24, fontWeight: 900 } }, disp + " disponíve" + (disp === 1 ? "l" : "is")),
-            h("div", { key: "c", style: { fontSize: 11, color: "rgba(255,255,255,.7)", fontWeight: 600 } }, cons + " já consumido" + (cons === 1 ? "" : "s") + " de " + tot + " incluído" + (tot === 1 ? "" : "s") + " no seu plano")
+            h("div", { key: "c", style: { fontSize: 12, color: "rgba(255,255,255,.7)", fontWeight: 600 } }, cons + " já consumido" + (cons === 1 ? "" : "s") + " de " + tot + " incluído" + (tot === 1 ? "" : "s") + " no seu plano")
           ])
         ])
       ),
-      h("div", { key: "lbl", style: { margin: "18px 20px 8px", fontSize: 12, fontWeight: 800, color: C.faint, letterSpacing: ".07em", textTransform: "uppercase" } }, "Como funciona"),
+      h("div", { key: "lbl", style: { margin: "18px 18px 10px", fontSize: 16, fontWeight: 800, color: C.txt } }, "Como funciona"),
       h(
         "div",
         { key: "steps", style: { margin: "0 18px", display: "flex", flexDirection: "column", gap: 9 } },
         steps.map((s, i) =>
           card({ key: "step" + i, padding: 13, display: "flex", gap: 12, alignItems: "center" }, [
             iconBox(s[0], C.orangeSoft, C.orange, 40, 17),
-            h("div", { key: "t", style: { flex: 1 } }, [h("div", { key: "a", style: { fontSize: 12.5, fontWeight: 800 } }, s[1]), h("div", { key: "b", style: { fontSize: 11, color: C.sub, fontWeight: 600, marginTop: 2, lineHeight: 1.5 } }, s[2])])
+            h("div", { key: "t", style: { flex: 1 } }, [h("div", { key: "a", style: { fontSize: 12.5, fontWeight: 800 } }, s[1]), h("div", { key: "b", style: { fontSize: 12, color: C.sub, fontWeight: 600, marginTop: 2, lineHeight: 1.5 } }, s[2])])
           ])
         )
       ),
       h(
         "div",
-        { key: "note", style: { margin: "12px 18px 0", padding: "11px 13px", borderRadius: 13, background: C.chip, fontSize: 11, color: C.sub, fontWeight: 600, lineHeight: 1.6 } },
+        { key: "note", style: { margin: "12px 18px 0", padding: "11px 13px", borderRadius: 13, background: C.chip, fontSize: 12, color: C.sub, fontWeight: 600, lineHeight: 1.6 } },
         "A redação NÃO é enviada pela plataforma — todo o envio e acompanhamento acontecem pelo WhatsApp da professora. Aqui você acompanha apenas os seus créditos."
       ),
       h(
@@ -5722,7 +5574,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
     const last = S.tutStep === slides.length - 1;
     return h("div", { style: { position: "absolute", inset: 0, display: "flex", flexDirection: "column", background: C.bg, color: C.txt } }, [
       h("div", { key: "top", style: { display: "flex", alignItems: "center", padding: "20px 20px 0" } }, [
-        h("img", { key: "l", src: "/assets/logo.png", style: { height: 24 } }),
+        h("img", { key: "l", src: this.colors().dark ? "/assets/voo/logo.webp" : "/assets/voo/logo-azul.webp", alt: "Decola Med", style: { height: 24 } }),
         h("div", { key: "sp", style: { flex: 1 } }),
         h("div", { key: "skip", onClick: () => this.nav("mapa"), style: { fontSize: 12, fontWeight: 800, color: C.faint, cursor: "pointer" } }, "Pular")
       ]),
@@ -5751,7 +5603,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
         sl.cta && S.mostrarInstrucoesPWA && !S.pwaInstalada
           ? h(
               "div",
-              { key: "instr", style: { marginTop: 14, padding: "12px 14px", borderRadius: 13, background: C.chip, fontSize: 11.5, color: C.sub, fontWeight: 600, lineHeight: 1.65, textAlign: "left" } },
+              { key: "instr", style: { marginTop: 14, padding: "12px 14px", borderRadius: 13, background: C.chip, fontSize: 12, color: C.sub, fontWeight: 600, lineHeight: 1.65, textAlign: "left" } },
               'Seu navegador não oferece instalação automática aqui. No iPhone/iPad: toque no ícone de compartilhar do Safari e escolha "Adicionar à Tela de Início". No Android/Chrome: abra o menu (⋮) e toque em "Instalar aplicativo" ou "Adicionar à tela inicial".'
             )
           : null
@@ -5821,6 +5673,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
       browser: () => this.scrBrowser(),
       player: () => this.scrPlayer(),
       conteudo: () => this.scrConteudo(),
+      disciplina: () => this.scrDisciplina(),
       senha: () => this.scrSenha(),
       flashcards: () => this.scrFlashcards(),
       "flashcards-select": () => this.scrFlashcardsSelecao(),

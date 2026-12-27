@@ -137,7 +137,7 @@ export default async function AlunoHomePage({
       .eq("aluno_id", profile.id)
       .order("created_at", { ascending: false }),
     supabase.from("ranking_geral").select("*"),
-    supabase.from("respostas_aluno").select("correta, created_at, questoes(materia, assunto)").eq("aluno_id", profile.id),
+    supabase.from("respostas_aluno").select("questao_id, correta, created_at, questoes(materia, assunto)").eq("aluno_id", profile.id),
     supabase.from("flashcard_revisoes").select("lembrou, created_at").eq("aluno_id", profile.id),
     supabase.from("materias_peso").select("*"),
     // Missões individuais (Copiloto ou cadastradas à mão pelo admin em
