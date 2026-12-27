@@ -61,6 +61,7 @@ export function SimuladoRunner({
   const [respostas, setRespostas] = useState<Record<string, string>>({});
   const [segundosRestantes, setSegundosRestantes] = useState(tempoMinutos * 60);
   const [enviando, setEnviando] = useState(false);
+  const [falhou, setFalhou] = useState(false);
   const [resultado, setResultado] = useState<ResultadoSimulado | null>(null);
   const [verGabarito, setVerGabarito] = useState(false);
   // Item 16.2: com a variável ligada, o simulado só começa depois de o aluno
@@ -87,14 +88,19 @@ export function SimuladoRunner({
   async function enviar() {
     if (enviando || resultado) return;
     setEnviando(true);
-    const res = await submeterSimulado(simuladoId, respostas, idioma);
-    setResultado(res);
+    setFalhou(false);
+    try {
+      setResultado(await submeterSimulado(simuladoId, respostas, idioma));
+    } catch (e) {
+      console.error("Falha ao enviar:", e);
+      setFalhou(true);
+    }
     setEnviando(false);
   }
 
   // Cronômetro regressivo — envia automaticamente quando chega a zero.
   useEffect(() => {
-    if (resultado) return;
+    if (resultado || (variavelIdioma && !idioma)) return;
     if (segundosRestantes <= 0) {
       enviar();
       return;
@@ -102,7 +108,7 @@ export function SimuladoRunner({
     const t = setTimeout(() => setSegundosRestantes((s) => s - 1), 1000);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [segundosRestantes, resultado]);
+  }, [segundosRestantes, resultado, idioma]);
 
   const tempoFormatado = useMemo(() => {
     const m = Math.floor(segundosRestantes / 60);
@@ -135,13 +141,13 @@ export function SimuladoRunner({
           <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
             <button
               onClick={() => setVerGabarito((v) => !v)}
-              className="rounded-full bg-orange px-6 py-3 font-display font-bold text-white hover:bg-orange-dark"
+              className="rounded-2xl bg-orange shadow-[0_4px_0_#b84a0e] px-6 py-3 font-display font-bold text-white hover:bg-orange-dark"
             >
               {verGabarito ? "Esconder gabarito comentado" : "Ver gabarito comentado"}
             </button>
             <Link
               href="/aluno/atividades"
-              className="rounded-full border border-app-line bg-app-chip px-6 py-3 font-display font-semibold text-app-txt"
+              className="rounded-2xl border border-app-line bg-app-chip px-6 py-3 font-display font-semibold text-app-txt"
             >
               Voltar às atividades
             </Link>
@@ -271,6 +277,12 @@ export function SimuladoRunner({
         </span>
       </div>
 
+      {falhou && (
+        <p role="alert" className="mt-4 rounded-2xl bg-app-red-soft px-4 py-3 text-sm font-semibold text-app-red">
+          Não foi possível enviar agora. Suas respostas continuam aqui: confira a internet e toque em enviar de novo.
+        </p>
+      )}
+
       {/* Grade de navegação entre questões (+ redação no fim, se houver) */}
       <div className="mt-4 flex flex-wrap gap-2">
         {questoesDaProva.map((q, i) => (
@@ -340,7 +352,7 @@ export function SimuladoRunner({
           <div className="mt-6 flex items-center justify-between">
             <button
               onClick={() => setIndice((i) => Math.max(0, i - 1))}
-              className="rounded-full border border-app-line px-5 py-2.5 font-semibold text-app-sub"
+              className="rounded-2xl border border-app-line px-5 py-2.5 font-semibold text-app-sub"
             >
               ← Anterior
             </button>
@@ -350,13 +362,14 @@ export function SimuladoRunner({
                   enviar();
               }}
               disabled={enviando}
-              className="rounded-full bg-orange px-6 py-2.5 font-display font-bold text-white hover:bg-orange-dark disabled:opacity-60"
+              className="rounded-2xl bg-orange shadow-[0_4px_0_#b84a0e] px-6 py-2.5 font-display font-bold text-white hover:bg-orange-dark disabled:opacity-60"
             >
               {enviando ? "Enviando..." : "Enviar simulado"}
             </button>
           </div>
         </div>
       ) : (
+      <div className="mt-4">
       <CartaoQuestao
         questao={questao}
         posicao={indice + 1}
@@ -373,7 +386,7 @@ export function SimuladoRunner({
           <button
             onClick={() => setIndice((i) => Math.max(0, i - 1))}
             disabled={indice === 0}
-            className="rounded-full border border-app-line px-5 py-2.5 font-semibold text-app-sub disabled:opacity-30"
+            className="rounded-2xl border border-app-line px-5 py-2.5 font-semibold text-app-sub disabled:opacity-30"
           >
             ← Anterior
           </button>
@@ -381,7 +394,7 @@ export function SimuladoRunner({
           {indice < totalItens - 1 ? (
             <button
               onClick={() => setIndice((i) => i + 1)}
-              className="rounded-full bg-orange px-6 py-2.5 font-display font-bold text-white hover:bg-orange-dark"
+              className="rounded-2xl bg-orange shadow-[0_4px_0_#b84a0e] px-6 py-2.5 font-display font-bold text-white hover:bg-orange-dark"
             >
               {indice === questoesDaProva.length - 1 && redacao ? "Ir para a redação →" : "Próxima questão →"}
             </button>
@@ -392,13 +405,14 @@ export function SimuladoRunner({
                   enviar();
               }}
               disabled={enviando}
-              className="rounded-full bg-orange px-6 py-2.5 font-display font-bold text-white hover:bg-orange-dark disabled:opacity-60"
+              className="rounded-2xl bg-orange shadow-[0_4px_0_#b84a0e] px-6 py-2.5 font-display font-bold text-white hover:bg-orange-dark disabled:opacity-60"
             >
               {enviando ? "Enviando..." : "Enviar simulado"}
             </button>
           )}
         </div>
       </CartaoQuestao>
+      </div>
       )}
     </div>
   );

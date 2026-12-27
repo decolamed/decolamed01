@@ -1,5 +1,6 @@
 "use client";
 
+import { RecadoDoCopiloto } from "@/components/aluno/recado-do-copiloto";
 import { useState, useTransition } from "react";
 import { registrarResposta, revisaoCriadaApos } from "@/app/(aluno)/aluno/questoes/actions";
 import { CartaoQuestao } from "./cartao-questao";
@@ -12,11 +13,12 @@ export function QuestoesPractice({ questoes }: { questoes: Questao[] }) {
   const [resultado, setResultado] = useState<{ correta: boolean; respostaCorreta: string; explicacao: string | null } | null>(null);
   const [revisaoCriada, setRevisaoCriada] = useState(false);
   const [acertos, setAcertos] = useState(0);
+  const [falhou, setFalhou] = useState(false);
   const [pending, startTransition] = useTransition();
 
   const questao = questoes[indice];
 
-  if (!questao) {
+  if (questoes.length === 0) {
     return (
       <div className="rounded-2xl border border-app-line bg-app-card p-8 text-center">
         <p className="text-app-sub">Nenhuma questão disponível com esse filtro no momento.</p>
@@ -38,8 +40,9 @@ export function QuestoesPractice({ questoes }: { questoes: Questao[] }) {
     if (resultado || !escolha || pending) return;
     const desde = new Date().toISOString();
     startTransition(async () => {
-      const resposta = await registrarResposta(questao.id, escolha);
-      if (!resposta.ok) return;
+      const resposta = await registrarResposta(questao.id, escolha).catch(() => null);
+      setFalhou(!resposta?.ok);
+      if (!resposta?.ok) return;
       setResultado(resposta);
       if (resposta.correta) {
         setAcertos((a) => a + 1);
@@ -68,9 +71,7 @@ export function QuestoesPractice({ questoes }: { questoes: Questao[] }) {
 
   if (terminou) {
     return (
-      <div className="rounded-2xl border border-app-line bg-app-card p-8 text-center">
-        <span className="text-4xl">🏁</span>
-        <h2 className="mt-3 font-display text-xl font-bold text-app-txt">Rodada concluída!</h2>
+      <RecadoDoCopiloto pose="orgulhoso" titulo="Rodada concluída!">
         <p className="mt-2 text-app-sub">
           Você acertou {acertos} de {questoes.length} questões.
         </p>
@@ -81,11 +82,11 @@ export function QuestoesPractice({ questoes }: { questoes: Questao[] }) {
             setEscolha(null);
             setResultado(null);
           }}
-          className="mt-5 rounded-full bg-orange px-6 py-3 font-display font-bold text-white hover:bg-orange-dark"
+          className="mt-5 rounded-2xl bg-orange shadow-[0_4px_0_#b84a0e] px-6 py-3 font-display font-bold text-white hover:bg-orange-dark"
         >
           Praticar de novo
         </button>
-      </div>
+      </RecadoDoCopiloto>
     );
   }
 
@@ -104,6 +105,7 @@ export function QuestoesPractice({ questoes }: { questoes: Questao[] }) {
       desabilitado={pending || !!resultado}
       onConfirmar={confirmar}
       confirmando={pending}
+      aviso={falhou ? "Sua resposta não foi enviada. Confira a internet e confirme de novo." : null}
     >
       {resultado && (
         <ResultadoDaResposta
@@ -114,7 +116,7 @@ export function QuestoesPractice({ questoes }: { questoes: Questao[] }) {
         >
           <button
             onClick={proxima}
-            className="w-full rounded-full bg-orange px-6 py-3 font-display font-bold text-white hover:bg-orange-dark"
+            className="w-full rounded-2xl bg-orange shadow-[0_4px_0_#b84a0e] px-6 py-3 font-display font-bold text-white hover:bg-orange-dark"
           >
             {indice + 1 >= questoes.length ? "Concluir rodada" : "Próxima questão →"}
           </button>

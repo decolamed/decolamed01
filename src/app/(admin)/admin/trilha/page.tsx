@@ -1,3 +1,4 @@
+import { lerTudo } from "@/lib/supabase/ler-tudo";
 import { requireAdmin } from "@/lib/auth/permissions";
 import { createAdminClient } from "@/lib/supabase/server";
 import { TrilhaManager } from "./trilha-manager";
@@ -25,8 +26,8 @@ export default async function AdminTrilhaPage() {
     supabase.from("simulados").select("*").eq("ativo", true).order("titulo"),
     supabase.from("atividades").select("id, titulo, materia, descricao").eq("ativo", true).order("titulo"),
     supabase.from("materias_peso").select("materia").order("materia"),
-    supabase.from("questoes").select("materia").eq("ativo", true),
-    supabase.from("flashcards").select("materia").eq("ativo", true)
+    lerTudo(() => supabase.from("questoes").select("materia").eq("ativo", true).order("id")),
+    lerTudo(() => supabase.from("flashcards").select("materia").eq("ativo", true).order("id"))
   ]);
 
   const todosConteudos = (conteudos as ConteudoBiblioteca[]) ?? [];

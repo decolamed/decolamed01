@@ -1,3 +1,4 @@
+import { lerTudo } from "@/lib/supabase/ler-tudo";
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { UploadIcone } from "./upload-icone";
@@ -291,7 +292,7 @@ export default async function AdminConfiguracoesPage({
   // admin precisa para entender por que um simulado não aparece na rota.
   const [{ data: simuladosData }, { data: vinculosSimulado }] = await Promise.all([
     supabase.from("simulados").select("id, titulo, ativo, redacao").order("titulo"),
-    supabase.from("simulado_questoes").select("simulado_id")
+    lerTudo(() => supabase.from("simulado_questoes").select("simulado_id").order("id"))
   ]);
   const questoesPorSimulado = new Map<string, number>();
   ((vinculosSimulado as { simulado_id: string }[]) ?? []).forEach((v) => {

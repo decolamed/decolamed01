@@ -21,6 +21,8 @@ import { salvarProgressoVideo, alternarConclusaoItem } from "./progresso-actions
 import { OnboardingCarousel } from "@/components/onboarding/onboarding-carousel";
 import { dataISO, hojeISO, somarDias, dataBR, nomeDoDiaDaSemana, dataDoDiaTrilha, diaDaSemana, diffDias } from "@/lib/site/data";
 import { chaveAula, chaveDeAula, chaveItemTrilha, chaveDeItemTrilha, duracaoRealDoItem, youtubeVideoId } from "@/lib/trilha/progresso";
+import { filtrarPorIdioma, normalizarIdioma, questoesNaProva, rotuloIdioma, simuladoPedeIdioma, type IdiomaProva } from "@/lib/site/idioma-aluno";
+import { COOKIE_DO_TEMA, type TemaAluno } from "@/lib/site/tema-aluno";
 import { chaveSessaoExtra, chaveSessaoMissao, chaveSessaoTrilha } from "@/lib/trilha/sessao-questoes";
 import { disponivelParaAluno } from "@/lib/site/avaliacoes";
 import { escreverSentimentos } from "@/lib/site/sentimentos";
@@ -169,6 +171,9 @@ interface DecolaAppProps {
   // do Copiloto abre a aula certa em vez de uma lista.
   abrirAulaId?: string | null;
   /** `/aluno?tela=painel`: destino dos endereços antigos de Desempenho e Raio-X. */
+  temaInicial?: TemaAluno | null;
+  /** Tela pedida pelo endereço (`/aluno?tela=ranking`). */
+  abrirTela?: string | null;
   abrirPainel?: boolean;
   /** `/aluno?tela=conquistas`: destino do endereço antigo de Conquistas. */
   abrirConquistas?: boolean;
@@ -208,7 +213,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
   timerNota: ReturnType<typeof setTimeout> | null = null;
   timerFesta: ReturnType<typeof setTimeout> | null = null;
   state: any = {
-    theme: null,
+    theme: (this as any).props.temaInicial ?? null,
     // Em que tela o app abre.
     //
     // O briefing só existe para o plano ADAPTATIVO. Para o Decolando ele não
@@ -234,6 +239,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
     simAns: {},
     simGrid: false,
     simSec: 0,
+    simIdioma: null as IdiomaProva | null,
     practice: false,
     qIdx: 0,
     qPicked: null,
@@ -392,13 +398,18 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
         this.avisar("Esta aula não está mais disponível.");
       }
     }
+    if (this.props.abrirTela) this.nav(this.props.abrirTela);
     if (this.props.abrirPainel) this.nav("painel");
     if (this.props.abrirConquistas) this.nav("conquistas");
     this._r = () => this.setState({ w: window.innerWidth });
     window.addEventListener("resize", this._r);
     this._r();
     this._t = setInterval(() => {
-      if (this.state.simView === "run") this.setState((s: any) => ({ simSec: s.simSec + 1 }));
+      // Enquanto o aluno escolhe a língua, o relógio da prova não corre.
+      if (this.state.simView !== "run" || this.simAtual().pedeIdioma) return;
+      const limite = (this.simAtual().sim?.tempo_minutos ?? 30) * 60;
+      if (this.state.simSec + 1 === limite) this.avisar("O tempo da prova acabou. Envie suas respostas para ver o resultado.");
+      this.setState((s: any) => ({ simSec: s.simSec + 1 }));
     }, 1000);
     this._b = setInterval(() => {
       const el = document.getElementById("dm-ban");
@@ -504,6 +515,12 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
     return "Boa noite";
   }
 
+  // A escolha vale para a próxima visita e para as telas de prova, que são
+  // páginas à parte e leem o mesmo cookie (ver lib/site/tema-aluno.ts).
+  trocarTema(theme: TemaAluno) {
+    this.setState({ theme });
+    if (!this.props.demoMode) document.cookie = `${COOKIE_DO_TEMA}=${theme}; path=/; max-age=31536000; samesite=lax`;
+  }
   theme() {
     return this.state.theme ?? "dark";
   }
@@ -802,7 +819,12 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
           return { n: p.materia, v, c };
         })
       : [];
-    const contagemPorSimulado = P.simuladoQuestoesCount;
+    // O que o aluno responde de fato: das duas línguas, ele faz uma.
+    const contagemPorSimulado: Record<string, number> = { ...P.simuladoQuestoesCount };
+    for (const s of P.simulados) {
+      const qs = P.simuladoQuestoes[s.id];
+      if (qs?.length) contagemPorSimulado[s.id] = questoesNaProva((s as { variavel_idioma?: boolean }).variavel_idioma, qs, normalizarIdioma(P.briefing?.idioma_prova));
+    }
     const nivelPorTotal = (n: number) => (n >= 60 ? "Difícil" : n >= 20 ? "Médio" : "Fácil");
     return {
       ...this.hangarEstudosEstaticos(),
@@ -872,9 +894,26 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
   // Questões reais do simulado em andamento (sem resposta_correta — ver
   // comentário em page.tsx). A correção de verdade só acontece no servidor,
   // em submeterSimulado(), quando o aluno envia o simulado inteiro.
-  simQs() {
+  /** O simulado aberto, com o que a prova precisa saber dele. */
+  simAtual() {
     const simId: string | null = this.state.simId;
-    const itens: DecolaAppDados["simuladoQuestoes"][string] = (simId ? this.props.dados.simuladoQuestoes[simId] : undefined) || [];
+    const sim = this.props.dados.simulados.find((s) => s.id === simId) as
+      | (Simulado & { variavel_idioma?: boolean | null; redacao?: { tema: string; textos_motivadores?: string | null; instrucoes?: string | null } | null })
+      | undefined;
+    const todas: DecolaAppDados["simuladoQuestoes"][string] = (simId ? this.props.dados.simuladoQuestoes[simId] : undefined) || [];
+    const idioma: IdiomaProva | null = this.state.simIdioma;
+    return {
+      sim,
+      idioma,
+      pedeIdioma: simuladoPedeIdioma(sim?.variavel_idioma, todas, idioma),
+      // O mesmo corte que o servidor faz em submeterSimulado(): a tela e a
+      // nota sempre falam das mesmas questões.
+      itens: sim?.variavel_idioma ? filtrarPorIdioma(todas, idioma) : todas,
+      redacao: sim?.redacao?.tema ? sim.redacao : null
+    };
+  }
+  simQs() {
+    const { itens } = this.simAtual();
     return itens.map((q, i: number) => ({
       id: q.id,
       code: codigoDaQuestao(q.id),
@@ -1445,11 +1484,10 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
       const pool = this.props.dados.flashcards;
       if (item.materia) this.iniciarFlashcards(this.embaralhar(pool.filter((c) => mesmaMateria(c.materia, item.materia))), false);
       else this.nav("flashcards-select");
-    } else if (item.tipo === "simulado" && (!item.ref_id || !this.props.dados.simuladoQuestoes[item.ref_id]?.length)) {
-      // Sem referência, ou sem questões carregadas: a prova abriria quebrada.
+    } else if (item.tipo === "simulado" && !item.ref_id) {
       this.nav("simulados");
     } else if (item.tipo === "simulado") {
-      this.setState({ simId: item.ref_id, simView: "run", simIdx: 0, simAns: {}, simGrid: false, simSec: 0, screen: "simulados" });
+      this.iniciarSimulado(item.ref_id as string);
     } else if (item.tipo === "atividade") {
       // Atividades são rota real do Next, não tela da SPA.
       this.irParaRota(item.ref_id ? `/aluno/atividades/${item.ref_id}` : "/aluno/atividades");
@@ -2961,8 +2999,8 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
       if (pool.length === 0) return this.avisar(`Ainda não há flashcards de ${assunto ?? item.materia}.`);
       return this.iniciarFlashcards(this.embaralhar(pool), false);
     }
-    if (item.tipo === "simulado") {
-      return this.setState({ simId: item.ref_id, simView: "run", simIdx: 0, simAns: {}, simGrid: false, simSec: 0, screen: "simulados" });
+    if (item.tipo === "simulado" && item.ref_id) {
+      return this.iniciarSimulado(item.ref_id);
     }
     if (item.chave?.startsWith("botao:")) {
       const botao = this.props.dados.estudosBotoes.find((b) => b.id === item.ref_id);
@@ -3580,7 +3618,55 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
   }
 
   iniciarSimulado(simuladoId: string) {
-    this.setState({ simView: "run", simId: simuladoId, simIdx: 0, simAns: {}, simSec: 0, simGrid: false, simResult: null });
+    if (!this.props.dados.simuladoQuestoes[simuladoId]?.length) {
+      this.nav("simulados");
+      return this.avisar("Este simulado ainda não tem questões. Assim que tiver, ele abre normalmente.");
+    }
+    this.setState({
+      simView: "run", simId: simuladoId, simIdx: 0, simAns: {}, simSec: 0, simGrid: false, simResult: null, screen: "simulados",
+      // Quem já disse a língua no briefing não responde de novo.
+      simIdioma: normalizarIdioma(this.props.dados.briefing?.idioma_prova)
+    });
+  }
+  sairDoSimulado() {
+    if (Object.keys(this.state.simAns).length && !window.confirm("Sair do simulado? As respostas marcadas até aqui serão perdidas.")) return;
+    this.setState({ simView: null });
+  }
+  scrSimIdioma() {
+    const { C, h, I, card } = this.ui();
+    const { sim } = this.simAtual();
+    return h("div", { style: { position: "absolute", inset: 0, display: "flex", flexDirection: "column", background: C.bg, color: C.txt } }, [
+      h("div", { key: "top", style: { display: "flex", alignItems: "center", gap: 12, padding: "18px 18px 12px" } }, [
+        h("button", { key: "x", type: "button", "aria-label": "Sair do simulado", onClick: () => this.sairDoSimulado(), style: { width: 40, height: 40, borderRadius: 13, border: "none", background: C.chip, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" } }, I("x", 17, C.txt)),
+        h("div", { key: "t", style: { flex: 1, minWidth: 0, fontSize: 15, fontWeight: 800 } }, sim?.titulo ?? "Simulado de Voo")
+      ]),
+      h("div", { key: "c", style: { flex: 1, overflowY: "auto", display: "flex", flexDirection: "column", justifyContent: "center", padding: "0 18px 60px" } }, [
+        h("div", { key: "m", style: { display: "flex", justifyContent: "center" } }, this.mascoteBadge("compass", 116)),
+        h("h1", { key: "h", style: { margin: "18px 0 0", fontSize: 22, fontWeight: 900, textAlign: "center", lineHeight: 1.25 } }, "Qual língua você vai fazer?"),
+        h("p", { key: "p", style: { margin: "10px 0 0", fontSize: 14, fontWeight: 600, color: C.sub, textAlign: "center", lineHeight: 1.5 } }, "Você responde só às questões da língua escolhida, e só elas contam na nota. O tempo começa depois da escolha."),
+        h("div", { key: "o", style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 24 } },
+          (["ingles", "espanhol"] as const).map((op) =>
+            h("button", { key: op, type: "button", onClick: () => this.setState({ simIdioma: op, simIdx: 0, simAns: {}, simSec: 0 }), style: { font: "inherit", fontSize: 16, fontWeight: 800, color: C.txt, background: C.card, border: "1.5px solid " + C.line, borderBottomWidth: 4, borderRadius: 18, padding: "22px 10px", cursor: "pointer" } }, rotuloIdioma(op))
+          ))
+      ])
+    ]);
+  }
+  /** Só a proposta: o aluno escreve à mão e envia pela tela de Redação. */
+  simRedacao(r: { tema: string; textos_motivadores?: string | null; instrucoes?: string | null }) {
+    const { C, h, card } = this.ui();
+    const bloco = (k: string, t: string, corpo: string) => [
+      h("div", { key: k + "t", style: { marginTop: 16, fontSize: 12.5, fontWeight: 800, color: C.sub } }, t),
+      h("div", { key: k + "c", style: { marginTop: 5, fontSize: 14, fontWeight: 500, lineHeight: 1.6, whiteSpace: "pre-line" } }, corpo)
+    ];
+    return h("div", { key: "red", style: { margin: "14px 18px 0", display: "flex", flexDirection: "column", gap: 12 } }, [
+      card({ key: "p" }, [
+        h("div", { key: "l", style: { fontSize: 12.5, fontWeight: 800, color: C.orange } }, "Proposta de redação"),
+        h("div", { key: "t", style: { marginTop: 6, fontSize: 16, fontWeight: 800, lineHeight: 1.4 } }, r.tema),
+        ...(r.textos_motivadores ? bloco("m", "Textos motivadores", r.textos_motivadores) : []),
+        ...(r.instrucoes ? bloco("i", "Instruções", r.instrucoes) : [])
+      ]),
+      card({ key: "c", background: C.card2 }, h("div", { style: { fontSize: 13, fontWeight: 600, lineHeight: 1.55, color: C.sub } }, "Escreva à mão, no caderno, dentro do tempo do simulado. Depois é só enviar para a correção pela tela Redação."))
+    ]);
   }
   async abrirGabaritoHistorico(tentativaId: string) {
     this.setState({ simView: "gabarito", gabFrom: "hist", gabaritoCarregando: true, gabaritoHistorico: null });
@@ -3702,6 +3788,8 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
     const S = this.state;
     if (!S.simId || S.simEnviando) return;
     const qs = this.simQs();
+    const feitas = Object.keys(S.simAns).length;
+    if (!window.confirm(feitas < qs.length ? `Enviar o simulado? Você respondeu ${feitas} de ${qs.length} questões.` : "Enviar o simulado e ver o resultado?")) return;
     const respostas: Record<string, string> = {};
     qs.forEach((qq: ReturnType<DecolaApp["simQs"]>[number], i: number) => {
       const picked = S.simAns[i];
@@ -3713,11 +3801,12 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
     }
     this.setState({ simEnviando: true });
     try {
-      const resultado = await submeterSimulado(S.simId, respostas);
-      this.setState({ simEnviando: false, simResult: resultado, simView: "result" });
+      const resultado = await submeterSimulado(S.simId, respostas, this.simAtual().idioma);
+      this.setState({ simEnviando: false, simResult: resultado, simView: "result", aviso: null });
     } catch (e) {
       console.error("Falha ao enviar simulado:", e);
       this.setState({ simEnviando: false });
+      this.avisar("Não consegui enviar agora. Suas respostas continuam aqui: confira a internet e envie de novo.");
     }
   }
   scrSimRun() {
@@ -3725,18 +3814,21 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
     const S = this.state;
     const qs = this.simQs();
     const q = qs[S.simIdx];
-    const simulado = this.props.dados.simulados.find((s) => s.id === S.simId);
+    const { sim: simulado, idioma, pedeIdioma, redacao } = this.simAtual();
+    if (pedeIdioma) return this.scrSimIdioma();
+    const naRedacao = S.simIdx >= qs.length;
+    const ultimo = qs.length - 1 + (redacao ? 1 : 0);
     const total = (simulado?.tempo_minutos ?? 30) * 60,
       left = Math.max(0, total - S.simSec);
-    const mm = String(Math.floor(left / 60)).padStart(2, "0"),
+    const mm = String(Math.floor((left % 3600) / 60)).padStart(2, "0"),
       ss = String(left % 60).padStart(2, "0");
     const answered = Object.keys(S.simAns).length;
     return h("div", { style: { position: "absolute", inset: 0, display: "flex", flexDirection: "column", background: C.bg, color: C.txt } }, [
       h("div", { key: "top", style: { display: "flex", alignItems: "center", gap: 12, padding: "18px 18px 12px" } }, [
-        h("div", { key: "x", onClick: () => this.setState({ simView: null }), style: { width: 36, height: 36, borderRadius: 12, background: C.chip, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" } }, I("x", 17, C.txt)),
+        h("div", { key: "x", role: "button", "aria-label": "Sair do simulado", onClick: () => this.sairDoSimulado(), style: { width: 36, height: 36, borderRadius: 12, background: C.chip, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" } }, I("x", 17, C.txt)),
         h("div", { key: "t", style: { flex: 1 } }, [
-          h("div", { key: "a", style: { fontSize: 12, fontWeight: 700, color: C.faint, lineHeight: 1.35 } }, "Simulado de Voo"),
-          h("div", { key: "b", style: { fontSize: 14, fontWeight: 900 } }, "Questão " + (S.simIdx + 1) + " de " + qs.length)
+          h("div", { key: "a", style: { fontSize: 12, fontWeight: 700, color: C.faint, lineHeight: 1.35 } }, (simulado?.variavel_idioma && idioma ? "Simulado" : "Simulado de Voo") + (simulado?.variavel_idioma && idioma ? " · " + rotuloIdioma(idioma) : "")),
+          h("div", { key: "b", style: { fontSize: 14, fontWeight: 900 } }, naRedacao ? "Redação" : "Questão " + (S.simIdx + 1) + " de " + qs.length)
         ]),
         h("div", { key: "c", style: { display: "flex", alignItems: "center", gap: 7, background: left < 300 ? C.redSoft : C.chip, padding: "8px 13px", borderRadius: 12 } }, [
           I("clock", 15, left < 300 ? C.red : C.orange),
@@ -3745,9 +3837,10 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
       ]),
       h("div", { key: "pb", style: { margin: "0 18px", display: "flex" } }, this.ui().bar((answered / qs.length) * 100)),
       h("div", { key: "body", style: { flex: 1, overflowY: "auto", paddingBottom: 20 } }, [
-        this.questaoMeta(q),
-        this.questaoCard(q),
-        h(
+        naRedacao && redacao ? this.simRedacao(redacao) : null,
+        naRedacao ? null : this.questaoMeta(q),
+        naRedacao ? null : this.questaoCard(q),
+        naRedacao ? null : h(
           "div",
           { key: "alts", style: { margin: "12px 18px 0", display: "flex", flexDirection: "column", gap: 9 } },
           q.alts.map((a: string, i: number) => {
@@ -3762,7 +3855,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
             );
           })
         ),
-        h("div", { key: "erri", style: { margin: "4px 18px 0" } }, this.errInline()),
+        naRedacao ? null : h("div", { key: "erri", style: { margin: "4px 18px 0" } }, this.errInline()),
         S.simGrid
           ? h(
               "div",
@@ -3795,19 +3888,22 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
                       i + 1
                     )
                   )
-                )
+                ),
+                redacao
+                  ? h("div", { key: "r", onClick: () => this.setState({ simIdx: qs.length }), style: { marginTop: 8, height: 38, borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12.5, fontWeight: 800, cursor: "pointer", background: naRedacao ? C.orange : C.chip, color: naRedacao ? "#fff" : C.sub } }, "Redação")
+                  : null
               ])
             )
           : null
       ]),
       h("div", { key: "foot", style: { padding: "12px 18px 34px", borderTop: "1px solid " + C.line, display: "flex", gap: 10, background: C.navBg } }, [
         ghost(S.simGrid ? "Fechar mapa" : "Mapa de questões", () => this.setState({ simGrid: !S.simGrid }), { flex: 1, padding: "12px 10px", fontSize: 12.5 }),
-        S.simIdx < qs.length - 1
-          ? btn("PRÓXIMA →", () => this.setState({ simIdx: S.simIdx + 1 }), { flex: 1, padding: "12px 10px", fontSize: 12.5 })
+        S.simIdx < ultimo
+          ? btn(S.simIdx === qs.length - 1 ? "REDAÇÃO →" : "PRÓXIMA →", () => this.setState({ simIdx: S.simIdx + 1 }), { flex: 1, padding: "12px 10px", fontSize: 12.5 })
           : btn(
               S.simEnviando ? "ENVIANDO..." : "ENVIAR ✓",
               () => this.enviarSimulado(),
-              { flex: 1, padding: "12px 10px", fontSize: 12.5, background: C.green }
+              { flex: 1, padding: "12px 10px", fontSize: 12.5, background: "#14804d", boxShadow: "0 4px 0 #0c5a35" }
             )
       ])
     ]);
@@ -3822,7 +3918,8 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
     // ponderada na escala do simulado (ex.: 720 / 1000). O pedido é explícito:
     // nesse caso o percentual vira informação complementar, não o destaque.
     const temPonderada = r.notaPonderada != null && r.valorTotal != null;
-    const mm = String(Math.floor(S.simSec / 60)).padStart(2, "0"),
+    const hh = String(Math.floor(S.simSec / 3600)).padStart(2, "0"),
+      mm = String(Math.floor((S.simSec % 3600) / 60)).padStart(2, "0"),
       ss = String(S.simSec % 60).padStart(2, "0");
     return this.screenWrap(
       [
@@ -3858,7 +3955,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
             [
               [String(r.acertos), "corretas", C.green],
               [String(r.total - r.acertos), "erradas", C.red],
-              ["00:" + mm + ":" + ss, "tempo total", C.txt]
+              [hh + ":" + mm + ":" + ss, "tempo total", C.txt]
             ].map((s, i) => card({ key: "st" + i, padding: "14px 8px", textAlign: "center" }, [h("div", { key: "v", style: { fontSize: 17, fontWeight: 900, color: s[2] as string } }, s[0]), h("div", { key: "t", style: { fontSize: 12, color: C.sub, fontWeight: 700, marginTop: 3 } }, s[1])]))
           )
         ]),
@@ -4282,7 +4379,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
           h("div", { key: "th", style: { display: "flex", gap: 12, alignItems: "center", padding: "13px 0", borderBottom: "1px solid " + C.line } }, [
             I(dark ? "moon" : "sun", 18, C.sub),
             h("span", { key: "t", style: { flex: 1, fontSize: 13, fontWeight: 700 } }, "Tema escuro"),
-            toggle(dark, () => this.setState({ theme: dark ? "light" : "dark" }))
+            toggle(dark, () => this.trocarTema(dark ? "light" : "dark"))
           ]),
           h("div", { key: "nt", style: { display: "flex", gap: 12, alignItems: "center", padding: "13px 0" } }, [
             I("bell", 18, C.sub),

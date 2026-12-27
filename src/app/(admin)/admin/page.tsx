@@ -1,3 +1,4 @@
+import { lerTudo } from "@/lib/supabase/ler-tudo";
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/auth/permissions";
@@ -35,7 +36,7 @@ export default async function AdminDashboardPage() {
     supabase.from("matriculas").select("*", { count: "exact", head: true }).eq("status", "pendente"),
     supabase.from("planos").select("*", { count: "exact", head: true }).eq("ativo", true),
     supabase.from("profiles").select("*", { count: "exact", head: true }).eq("role", "parceiro"),
-    supabase.from("pagamentos").select("valor_centavos, status").in("status", ["confirmado", "recebido"]),
+    lerTudo(() => supabase.from("pagamentos").select("valor_centavos, status").in("status", ["confirmado", "recebido"]).order("id")),
     supabase
       .from("pagamentos")
       .select("id, comprador_nome, plano_nome, valor_centavos, data_pagamento")

@@ -1,3 +1,4 @@
+import { lerTudo } from "@/lib/supabase/ler-tudo";
 import { requireAdmin } from "@/lib/auth/permissions";
 import { createAdminClient } from "@/lib/supabase/server";
 import { getNomeVestibular } from "@/lib/site/marca";
@@ -15,8 +16,8 @@ export default async function AdminQuestoesPage() {
   const supabase = createAdminClient();
 
   const [{ data }, { data: emSimulados }, { data: emAtividades }, nomeVestibular] = await Promise.all([
-    supabase.from("questoes").select("*").order("created_at", { ascending: false }),
-    supabase.from("simulado_questoes").select("questao_id, simulados(titulo)"),
+    lerTudo(() => supabase.from("questoes").select("*").order("created_at", { ascending: false }).order("id")),
+    lerTudo(() => supabase.from("simulado_questoes").select("questao_id, simulados(titulo)").order("id")),
     supabase.from("atividade_questoes").select("questao_id, atividades(titulo)"),
     getNomeVestibular()
   ]);

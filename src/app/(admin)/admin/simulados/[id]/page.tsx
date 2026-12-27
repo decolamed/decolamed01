@@ -1,3 +1,4 @@
+import { lerTudo } from "@/lib/supabase/ler-tudo";
 import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth/permissions";
@@ -124,7 +125,7 @@ export default async function EscolherQuestoesSimuladoPage({
   if (!simulado) notFound();
   const s = simulado as Simulado;
 
-  const todasQuestoes = listaOuVazio(await supabase.from("questoes").select("*").eq("ativo", true).order("materia"), "questões do simulado");
+  const todasQuestoes = listaOuVazio(await lerTudo(() => supabase.from("questoes").select("*").eq("ativo", true).order("materia").order("id")), "questões do simulado");
   const questoes = (todasQuestoes as Questao[]) ?? [];
 
   const jaSelecionadas = listaOuVazio(await supabase.from("simulado_questoes").select("questao_id").eq("simulado_id", params.id), "questões do simulado");

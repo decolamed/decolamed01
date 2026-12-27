@@ -46,8 +46,15 @@ export async function procurarAulaNova(termoDigitado: string): Promise<AulaDaBus
       .single();
     if (erroDoRegistro || !registro) return falha(FORA_DO_AR);
 
+    // A IA não respondeu. A tentativa sai da conta das cinco do dia: o aluno não
+    // recebeu nada, e "volte amanhã" seria mentira.
+    const semIA = async (): Promise<AulaDaBusca> => {
+      await supabase.from("copiloto_producoes_ia").update({ motivo: `Busca sem resposta da IA: ${termo}` }).eq("id", registro.id);
+      return falha(FORA_DO_AR);
+    };
+
     const alvo = lerAssunto(await gerarTextoGemini(promptDoAssunto(termo), 0.1));
-    if (alvo === null) return falha(FORA_DO_AR);
+    if (alvo === null) return await semIA();
     if (alvo === "invalido") return falha("Não reconheci isso como um assunto de estudo. Confira a escrita e tente de novo.");
 
     const concluir = async (aula: ConteudoBiblioteca): Promise<AulaDaBusca> => {
@@ -96,7 +103,12 @@ export async function procurarAulaNova(termoDigitado: string): Promise<AulaDaBus
       });
       if (candidatos.length === 0) continue;
 
-      const escolhido = lerEscolha(await gerarTextoGemini(promptDaEscolha(candidatos, alvo), 0.1), candidatos);
+      const resposta = await gerarTextoGemini(promptDaEscolha(candidatos, alvo), 0.1);
+      // Sem resposta não é "nenhum vídeo serve": é falha. E sem a escolha da IA
+      // nada é cadastrado, porque a aula aparece para todos os alunos. Aqui a
+      // busca no YouTube já foi gasta, então a tentativa conta.
+      if (resposta === null) return falha(FORA_DO_AR);
+      const escolhido = lerEscolha(resposta, candidatos);
       if (!escolhido) continue;
 
       const repetida = doVideo(escolhido.videoId).find((c) => c.ativo);

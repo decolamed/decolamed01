@@ -2,6 +2,44 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Cores do app do aluno — os mesmos valores de colors() em decola-app.tsx. O
+   escuro é o padrão; o claro vale dentro de `data-tema-aluno="light"`. */
+:root {
+  --app-bg: 7 34 58;
+  --app-card: 12 53 87;
+  --app-card2: 18 63 102;
+  --app-line: rgba(191, 221, 242, 0.14);
+  --app-txt: 244 249 253;
+  --app-sub: rgba(191, 221, 242, 0.66);
+  --app-faint: rgba(191, 221, 242, 0.38);
+  --app-chip: rgba(191, 221, 242, 0.09);
+  --app-green: 61 214 140;
+  --app-green-soft: rgba(61, 214, 140, 0.15);
+  --app-green-deep: 127 232 181;
+  --app-red: 255 107 94;
+  --app-red-soft: rgba(255, 107, 94, 0.15);
+  --app-orange-soft: rgba(243, 108, 33, 0.16);
+  --app-orange-txt: 255 201 163;
+}
+
+[data-tema-aluno="light"] {
+  --app-bg: 242 247 251;
+  --app-card: 255 255 255;
+  --app-card2: 237 244 250;
+  --app-line: rgba(1, 57, 94, 0.14);
+  --app-txt: 1 57 94;
+  --app-sub: rgba(1, 57, 94, 0.72);
+  --app-faint: rgba(1, 57, 94, 0.55);
+  --app-chip: rgba(1, 57, 94, 0.06);
+  --app-green: 20 128 77;
+  --app-green-soft: rgba(31, 165, 101, 0.12);
+  --app-green-deep: 18 115 71;
+  --app-red: 196 58 46;
+  --app-red-soft: rgba(224, 79, 66, 0.1);
+  --app-orange-soft: rgba(243, 108, 33, 0.12);
+  --app-orange-txt: 138 68 21;
+}
+
 html {
   scroll-behavior: smooth;
 }

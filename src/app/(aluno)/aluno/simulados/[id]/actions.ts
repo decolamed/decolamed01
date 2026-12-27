@@ -4,7 +4,7 @@ import { requireAcessoAluno } from "@/lib/auth/permissions";
 import { calcularNotaPonderada } from "@/lib/site/nota";
 import { createClient } from "@/lib/supabase/server";
 import { rodarCopiloto } from "@/lib/copiloto/motor";
-import { materiaVisivelParaIdioma, normalizarIdioma } from "@/lib/site/idioma-aluno";
+import { idiomaDaTentativa as descobrirIdioma, materiaVisivelParaIdioma, normalizarIdioma } from "@/lib/site/idioma-aluno";
 
 export interface ItemGabarito {
   questaoId: string;
@@ -65,7 +65,7 @@ export async function submeterSimulado(
   const profile = await requireAcessoAluno();
   const supabase = createClient();
 
-  const [{ data: itens }, { data: configIdioma }, { data: briefing }] = await Promise.all([
+  const [{ data: itens, error: erroItens }, { data: configIdioma, error: erroConfig }, { data: briefing }] = await Promise.all([
     supabase
       .from("simulado_questoes")
       .select("questao_id, ordem, questoes(enunciado, alternativas, resposta_correta, explicacao, materia, assunto, imagens)")
@@ -91,6 +91,13 @@ export async function submeterSimulado(
   const lista = (itens ?? []).filter((item: any) =>
     materiaVisivelParaIdioma(item.questoes?.materia, idiomaDaTentativa)
   );
+  // Sem as questões, a correção gravaria um simulado de nota zero no histórico
+  // de quem respondeu a prova inteira. Melhor falhar: as respostas continuam na
+  // tela e o aluno envia de novo.
+  if (erroItens || erroConfig || lista.length === 0) {
+    console.error("Simulado: correção interrompida:", simuladoId, erroItens?.message ?? erroConfig?.message ?? "sem questões");
+    throw new Error("Não foi possível corrigir o seu simulado agora. Tente enviar de novo.");
+  }
   let acertos = 0;
 
   // Agrupa por matéria pra calcular precisão e depois pesar
@@ -276,20 +283,31 @@ export async function buscarGabaritoTentativa(tentativaId: string): Promise<Item
 
   const { data: tentativa } = await supabase
     .from("simulado_tentativas")
-    .select("simulado_id, respostas")
+    .select("simulado_id, respostas, total")
     .eq("id", tentativaId)
     .eq("aluno_id", profile.id)
     .maybeSingle();
   if (!tentativa) return null;
 
-  const { data: itens } = await supabase
-    .from("simulado_questoes")
-    .select("questao_id, ordem, questoes(enunciado, alternativas, resposta_correta, explicacao, materia, assunto, imagens)")
-    .eq("simulado_id", tentativa.simulado_id)
-    .order("ordem");
+  const [{ data: itens }, { data: briefing }] = await Promise.all([
+    supabase
+      .from("simulado_questoes")
+      .select("questao_id, ordem, questoes(enunciado, alternativas, resposta_correta, explicacao, materia, assunto, imagens)")
+      .eq("simulado_id", tentativa.simulado_id)
+      .order("ordem"),
+    supabase.from("aluno_briefing").select("idioma_prova").eq("aluno_id", profile.id).maybeSingle()
+  ]);
 
   const respostas = (tentativa.respostas as Record<string, string>) ?? {};
-  return (itens ?? []).map((item: any) => {
+  // As questões da língua que ele não fez não contaram na nota, então também
+  // não aparecem no gabarito como "não respondidas".
+  const idioma = descobrirIdioma(
+    (itens ?? []).map((i: any) => ({ id: i.questao_id, materia: i.questoes?.materia })),
+    respostas,
+    tentativa.total as number | null,
+    normalizarIdioma(briefing?.idioma_prova)
+  );
+  return (itens ?? []).filter((i: any) => materiaVisivelParaIdioma(i.questoes?.materia, idioma)).map((item: any) => {
     const escolhida = respostas[item.questao_id] ?? null;
     const correta = escolhida !== null && escolhida === item.questoes.resposta_correta;
     return {

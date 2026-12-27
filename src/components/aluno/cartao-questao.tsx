@@ -45,6 +45,7 @@ export function CartaoQuestao({
   desabilitado,
   onConfirmar,
   confirmando,
+  aviso,
   rotuloConfirmar = "Confirmar resposta",
   children
 }: {
@@ -76,6 +77,8 @@ export function CartaoQuestao({
   onConfirmar?: () => void;
   /** Envio em andamento — trava o botão e avisa o aluno. */
   confirmando?: boolean;
+  /** Falha ao enviar: a marcação continua e o aluno pode confirmar de novo. */
+  aviso?: string | null;
   rotuloConfirmar?: string;
   /** Bloco de resultado/ações abaixo das alternativas. */
   children?: React.ReactNode;
@@ -166,11 +169,17 @@ export function CartaoQuestao({
         })}
       </div>
 
+      {aviso && (
+        <p role="alert" className="mt-4 rounded-2xl bg-app-red-soft px-4 py-3 text-sm font-semibold text-app-red">
+          {aviso}
+        </p>
+      )}
+
       {mostrarConfirmar && (
         <button
           onClick={onConfirmar}
           disabled={!escolhida || confirmando}
-          className="mt-4 w-full rounded-full bg-orange px-6 py-3 font-display font-bold text-white transition hover:bg-orange-dark disabled:cursor-not-allowed disabled:bg-app-chip disabled:text-app-faint"
+          className="mt-4 w-full rounded-2xl bg-orange shadow-[0_4px_0_#b84a0e] px-6 py-3 font-display font-bold text-white transition hover:bg-orange-dark disabled:cursor-not-allowed disabled:bg-app-chip disabled:shadow-none disabled:text-app-faint"
         >
           {confirmando ? "Enviando..." : !escolhida ? "Escolha uma alternativa" : rotuloConfirmar}
         </button>

@@ -33,21 +33,21 @@ export function CheckinCard({ checkin }: { checkin: Checkin }) {
   }
 
   return (
-    <div className="rounded-2xl border-2 border-navy bg-navy/5 p-5 shadow-sm">
+    <div className="rounded-2xl border-[1.5px] border-orange bg-app-chip p-5 shadow-sm">
       {/* Ícone + pergunta */}
       <div className="flex items-start gap-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-navy text-xl">
           🤖
         </span>
         <div className="flex-1">
-          <p className="text-xs font-extrabold uppercase tracking-wide text-navy-dark/50">
+          <p className="text-[13px] font-bold text-app-sub">
             O Copiloto precisa da sua resposta
           </p>
-          <p className="mt-1 font-display text-base font-bold leading-snug text-navy-dark">
+          <p className="mt-1 font-display text-base font-bold leading-snug text-app-txt">
             {checkin.pergunta}
           </p>
           {checkin.contexto && (
-            <p className="mt-1.5 text-sm text-navy-dark/60">{checkin.contexto}</p>
+            <p className="mt-1.5 text-sm text-app-sub">{checkin.contexto}</p>
           )}
         </div>
       </div>
@@ -61,19 +61,19 @@ export function CheckinCard({ checkin }: { checkin: Checkin }) {
             disabled={pending}
             className={`flex flex-col items-start rounded-xl border-2 p-3 text-left transition ${
               opcao.valor === "sim"
-                ? "border-orange bg-orange/5 hover:bg-orange/10"
-                : "border-navy/15 bg-white hover:bg-navy/5"
+                ? "border-orange bg-app-orange-soft"
+                : "border-app-line bg-app-card hover:bg-app-chip"
             } disabled:opacity-60`}
           >
-            <span className={`font-display font-bold ${opcao.valor === "sim" ? "text-orange-dark" : "text-navy-dark"}`}>
+            <span className={`font-display font-bold ${opcao.valor === "sim" ? "text-app-orange-txt" : "text-app-txt"}`}>
               {pending ? "Aplicando..." : opcao.label}
             </span>
-            <span className="text-xs text-navy-dark/50">{opcao.descricao}</span>
+            <span className="text-xs text-app-sub">{opcao.descricao}</span>
           </button>
         ))}
       </div>
       {erro && (
-        <p className="mt-3 rounded-xl border border-red/30 bg-red-soft px-4 py-3 text-sm font-semibold text-red">
+        <p className="mt-3 rounded-xl bg-app-red-soft px-4 py-3 text-sm font-semibold text-app-red">
           Não foi possível registrar sua resposta. Verifique sua conexão e tente de novo.
         </p>
       )}

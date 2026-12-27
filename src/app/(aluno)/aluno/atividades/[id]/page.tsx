@@ -51,7 +51,7 @@ export default async function AlunoAtividadePage({ params }: { params: { id: str
     return (
       <PaginaAluno titulo={a.titulo} voltarPara="/aluno/atividades" rotuloVoltar="Voltar às atividades">
         <CartaoAluno className="py-10 text-center">
-          <p className="text-sm font-semibold text-navy-dark/50">
+          <p className="text-sm font-semibold text-app-sub">
             Essa atividade ainda não tem questões cadastradas.
           </p>
         </CartaoAluno>

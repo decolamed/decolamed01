@@ -1,3 +1,4 @@
+import { lerTudo } from "@/lib/supabase/ler-tudo";
 import { createAdminClient } from "@/lib/supabase/server";
 import { gerarTextoGemini } from "@/lib/gemini/client";
 import { produzirMaterialSobDemanda } from "@/lib/copiloto/producao-sob-demanda";
@@ -213,10 +214,11 @@ async function carregarDados(ctx: ContextoAluno): Promise<DadosAluno> {
     // aula que ele acabou de assistir — "evitando repetir atividades
     // desnecessariamente" só valia para as pendências, não para o conteúdo
     // novo.
-    supabase.from("aluno_progresso_itens")
+    lerTudo(() => supabase.from("aluno_progresso_itens")
       .select("chave")
       .eq("aluno_id", ctx.alunoId)
-      .eq("concluida", true),
+      .eq("concluida", true)
+      .order("chave")),
   ]);
 
   const pesosLista = (pesosR.data ?? []) as { materia: string; peso: number; qtd_questoes: number }[];
@@ -334,8 +336,8 @@ function reindexarSentimentos(bruto: unknown): Record<string, string> {
 async function carregarInventario(): Promise<Map<string, InventarioMateria>> {
   const supabase = createAdminClient();
   const [{ data: qs }, { data: fs }, { data: aulas }] = await Promise.all([
-    supabase.from("questoes").select("materia").eq("ativo", true),
-    supabase.from("flashcards").select("materia").eq("ativo", true),
+    lerTudo(() => supabase.from("questoes").select("materia").eq("ativo", true).order("id")),
+    lerTudo(() => supabase.from("flashcards").select("materia").eq("ativo", true).order("id")),
     // As aulas entram com id e título, não só contadas: é o id que amarra a
     // missão ao conteúdo real. Sem ele a missão "Aula de Física" abria com
     // "Esta aula não está mais disponível" — ver resolverConteudoMissao().

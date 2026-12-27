@@ -1,15 +1,10 @@
+import { chamarGemini } from "@/lib/gemini/chamada";
 import { createAdminClient } from "@/lib/supabase/server";
 
 const CHAVE_CONFIG = "gemini_api_key";
-// "-latest" é um alias que a própria Google mantém apontado pro modelo Flash
-// vigente — evita fixar um nome de modelo específico (ex.: "gemini-2.0-flash")
-// que em algum momento perde a cota gratuita/deixa de existir e quebra a
-// integração sem nenhuma mudança no nosso código.
-const MODELO = "gemini-flash-latest";
-
 // ATENÇÃO ao mexer nos limites de token abaixo.
 //
-// O alias acima hoje aponta para um modelo de *raciocínio*, que gasta tokens
+// O alias `gemini-flash-latest` hoje aponta para um modelo de *raciocínio*, que gasta tokens
 // pensando ANTES de escrever — e esses tokens saem do mesmo `maxOutputTokens`
 // da resposta. Verificado contra a API real: com 300 tokens, 287 foram para o
 // raciocínio e a frase voltou cortada no meio ("Cada hora de estudo te
@@ -24,53 +19,6 @@ const MODELO = "gemini-flash-latest";
 const TOKENS_TEXTO = 2000;
 const TOKENS_ESCOLHA = 1500;
 const TOKENS_FLASHCARDS = 8000;
-
-// Ponto único de chamada da API. Antes as três funções abaixo repetiam o mesmo
-// fetch, e por isso o mesmo defeito de orçamento existia em triplicata.
-// Devolve null em qualquer falha — inclusive quando a resposta veio truncada,
-// porque meia resposta é pior que nenhuma: um JSON pela metade quebra o parse
-// e uma frase cortada chegaria ao aluno assim mesmo.
-async function chamarGemini(
-  apiKey: string,
-  prompt: string,
-  temperatura: number,
-  maxOutputTokens: number,
-  rotulo: string
-): Promise<string | null> {
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${MODELO}:generateContent?key=${encodeURIComponent(apiKey)}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { temperature: temperatura, maxOutputTokens }
-      }),
-      cache: "no-store"
-    }
-  );
-
-  if (!res.ok) {
-    console.error(`[gemini] ${rotulo}: erro ${res.status}:`, await res.text());
-    return null;
-  }
-
-  const data = await res.json();
-  const candidato = data?.candidates?.[0];
-
-  if (candidato?.finishReason === "MAX_TOKENS") {
-    // Log explícito: sem isso, o sintoma no ar é "a IA parou de funcionar" sem
-    // nenhuma pista de causa, porque o HTTP foi 200.
-    console.error(
-      `[gemini] ${rotulo}: resposta truncada em ${maxOutputTokens} tokens ` +
-      `(raciocínio: ${data?.usageMetadata?.thoughtsTokenCount ?? "?"}). Descartada.`
-    );
-    return null;
-  }
-
-  const texto = candidato?.content?.parts?.[0]?.text;
-  return typeof texto === "string" ? texto.trim() : null;
-}
 
 // Prioriza variável de ambiente (mais seguro — nunca passa pelo banco) e só
 // cai pro valor salvo em /admin/configuracoes se a env var não existir.

@@ -1,3 +1,4 @@
+import { lerTudo } from "@/lib/supabase/ler-tudo";
 import type { TrilhaDia, TrilhaItem } from "@/types/database";
 import { textoConfig } from "@/lib/site/configuracoes";
 import { disponivelParaAluno } from "@/lib/site/avaliacoes";
@@ -196,14 +197,14 @@ async function contextoDoAluno(
   try {
     const [{ data: pesos }, { data: respostas }, { data: progresso }] = await Promise.all([
       supabase.from("materias_peso").select("materia, peso, qtd_questoes"),
-      supabase.from("respostas_aluno").select("correta, questoes(materia)").eq("aluno_id", alunoId),
+      lerTudo(() => supabase.from("respostas_aluno").select("correta, questoes(materia)").eq("aluno_id", alunoId).order("id")),
       // A coluna é `concluida`, não `concluido`. Com o nome errado o
       // PostgREST devolvia erro em vez de linhas, e o supabase-js não lança:
       // `progresso` chegava nulo e `ctx.concluidos` ficava sempre vazio. O
       // fator INEDITISMO da pontuação (10% da nota) nunca saía de 1 — a rota
       // não sabia o que o aluno já tinha concluído e podia devolver na
       // regeração o mesmo conteúdo que ele acabou de fazer.
-      supabase.from("aluno_progresso_itens").select("chave").eq("aluno_id", alunoId).eq("concluida", true)
+      lerTudo(() => supabase.from("aluno_progresso_itens").select("chave").eq("aluno_id", alunoId).eq("concluida", true).order("chave"))
     ]);
 
     const ctx = contextoVazio();
@@ -255,7 +256,7 @@ async function contextoDaRota(
   const [{ data: simulados, error }, { data: vinculos }, { data: marca }, { data: configs }, { data: fixadosData, error: erroFixados }, { data: tentativas }] =
     await Promise.all([
       supabase.from("simulados").select("id, titulo, ativo, redacao, tempo_minutos"),
-      supabase.from("simulado_questoes").select("simulado_id"),
+      lerTudo(() => supabase.from("simulado_questoes").select("simulado_id").order("id")),
       supabase.from("configuracoes").select("valor").eq("chave", "site.marca.vestibular").maybeSingle(),
       supabase.from("configuracoes").select("chave, valor").in("chave", [...CHAVES_DOS_SIMULADOS, CHAVE_DOS_EXTRAS]),
       supabase.from("aluno_simulados_rota").select("ordem, simulado_id").eq("aluno_id", alunoId),

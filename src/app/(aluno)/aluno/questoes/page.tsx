@@ -1,3 +1,4 @@
+import { lerTudo } from "@/lib/supabase/ler-tudo";
 import Link from "next/link";
 import { requireAcessoAluno } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
@@ -20,7 +21,7 @@ export default async function AlunoQuestoesPage({
 
   // RLS ("questoes_select_ativas") garante que só questões ativas aparecem
   // aqui, mesmo que alguém tente forjar o filtro.
-  const query = supabase.from("questoes").select("*").eq("ativo", true);
+  const query = lerTudo(() => supabase.from("questoes").select("*").eq("ativo", true).order("id"));
 
   // Sem `.limit()` antes do sorteio: com um teto, o embaralhamento só
   // acontecia dentro das N primeiras linhas devolvidas pelo banco, e as
@@ -38,17 +39,18 @@ export default async function AlunoQuestoesPage({
   // por índice). Antes esta linha era um `sort(() => Math.random() - 0.5)`:
   // rodada nova a cada visita, quase sempre recomeçando em questões já
   // respondidas. Ver lib/site/continuidade.ts.
-  const respondidasData = listaOuVazio(await supabase
+  const respondidasData = listaOuVazio(await lerTudo(() => supabase
     .from("respostas_aluno")
     .select("questao_id")
-    .eq("aluno_id", profile.id), "banco de questões — respondidas");
+    .eq("aluno_id", profile.id)
+    .order("id")), "banco de questões — respondidas");
   const respondidas = new Set(((respondidasData as { questao_id: string }[]) ?? []).map((r) => r.questao_id));
 
   const rodada = montarRodada(todas, respondidas, LIMITE_POR_RODADA);
   const questoes = rodada.itens;
   const avisoRetomada = mensagemDeRetomada(rodada, "questão", "questões");
 
-  const materiasData = listaOuVazio(await supabase.from("questoes").select("materia").eq("ativo", true), "banco de questões — materias");
+  const materiasData = listaOuVazio(await lerTudo(() => supabase.from("questoes").select("materia").eq("ativo", true).order("id")), "banco de questões — materias");
   const materias = materiasUnicas((materiasData ?? []).map((m: any) => m.materia)).sort((a, b) =>
     a.localeCompare(b, "pt-BR")
   );

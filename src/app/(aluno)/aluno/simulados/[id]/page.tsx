@@ -47,7 +47,7 @@ export default async function AlunoSimuladoPage({ params }: { params: { id: stri
     return (
       <PaginaAluno titulo={titulo} voltarPara="/aluno/atividades" rotuloVoltar="Voltar às atividades">
         <CartaoAluno className="py-10 text-center">
-          <p className="text-sm font-semibold text-navy-dark/50">
+          <p className="text-sm font-semibold text-app-sub">
             Este simulado ainda não tem questões cadastradas.
           </p>
         </CartaoAluno>

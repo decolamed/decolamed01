@@ -1,3 +1,4 @@
+import { lerTudo } from "@/lib/supabase/ler-tudo";
 import { createClient } from "@/lib/supabase/server";
 import { materiasUnicas } from "@/lib/site/materia-canonica";
 
@@ -44,8 +45,8 @@ export async function getMateriasDoConteudo(): Promise<string[]> {
   // o aviso de nomes divergentes em /admin/copiloto/pesos é quem cobra que
   // os dois conjuntos continuem batendo.
   const [{ data: questoes }, { data: flashcards }] = await Promise.all([
-    supabase.from("questoes").select("materia").eq("ativo", true),
-    supabase.from("flashcards").select("materia").eq("ativo", true)
+    lerTudo(() => supabase.from("questoes").select("materia").eq("ativo", true).order("id")),
+    lerTudo(() => supabase.from("flashcards").select("materia").eq("ativo", true).order("id"))
   ]);
 
   // materiasUnicas() colapsa sinônimos: se sobrar alguma linha antiga como

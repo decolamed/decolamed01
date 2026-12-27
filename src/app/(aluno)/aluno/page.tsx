@@ -1,3 +1,6 @@
+import { cookies } from "next/headers";
+import { COOKIE_DO_TEMA, lerTema } from "@/lib/site/tema-aluno";
+import { lerTudo } from "@/lib/supabase/ler-tudo";
 import { requireAcessoAluno } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { PLANO_DO_ALUNO } from "@/lib/supabase/vinculos";
@@ -58,6 +61,10 @@ const MENSAGEM_RELATO_ERRO = "Reportar erro";
 
 // A busca de Estudos pode consultar o YouTube e o Gemini (busca-actions.ts).
 export const maxDuration = 60;
+
+// Telas do app que podem ser abertas por endereço (`/aluno?tela=ranking`): os
+// endereços antigos dessas páginas continuam valendo e caem aqui.
+const TELAS_POR_ENDERECO = ["plano", "simulados", "ranking", "redacao"] as const;
 
 export default async function AlunoHomePage({
   searchParams
@@ -129,22 +136,22 @@ export default async function AlunoHomePage({
     supabase.from("configuracoes").select("valor").eq("chave", "site.contato.whatsapp").maybeSingle(),
     supabase.from("configuracoes").select("valor").eq("chave", "redacao.whatsapp").maybeSingle(),
     supabase.from("profiles").select(`${PLANO_DO_ALUNO}(nome, creditos_redacao)`).eq("id", profile.id).maybeSingle(),
-    supabase.from("questoes").select("*").eq("ativo", true).order("materia").order("created_at"),
-    supabase.from("flashcards").select("*").eq("ativo", true).order("ordem", { ascending: true, nullsFirst: false }),
+    lerTudo(() => supabase.from("questoes").select("*").eq("ativo", true).order("materia").order("created_at").order("id")),
+    lerTudo(() => supabase.from("flashcards").select("*").eq("ativo", true).order("ordem", { ascending: true, nullsFirst: false }).order("id")),
 
     supabase.from("simulados").select("*").eq("ativo", true),
     // Sem resposta_correta: essas linhas viram props de um Client Component
     // (o app do aluno inteiro), e tudo que vai pra props chega ao HTML/JS do
     // navegador — a correção só acontece no servidor, em submeterSimulado().
-    supabase.from("simulado_questoes").select("simulado_id, ordem, questoes(id, enunciado, alternativas, materia, assunto, imagens)").order("ordem"),
+    lerTudo(() => supabase.from("simulado_questoes").select("simulado_id, ordem, questoes(id, enunciado, alternativas, materia, assunto, imagens)").order("ordem").order("id")),
     supabase
       .from("simulado_tentativas")
       .select("*")
       .eq("aluno_id", profile.id)
       .order("created_at", { ascending: false }),
     supabase.from("ranking_geral").select("*"),
-    supabase.from("respostas_aluno").select("questao_id, correta, created_at, questoes(materia, assunto)").eq("aluno_id", profile.id),
-    supabase.from("flashcard_revisoes").select("lembrou, created_at").eq("aluno_id", profile.id),
+    lerTudo(() => supabase.from("respostas_aluno").select("questao_id, correta, created_at, questoes(materia, assunto)").eq("aluno_id", profile.id).order("id")),
+    lerTudo(() => supabase.from("flashcard_revisoes").select("lembrou, created_at").eq("aluno_id", profile.id).order("id")),
     supabase.from("materias_peso").select("*"),
     // Missões individuais (Copiloto ou cadastradas à mão pelo admin em
     // /admin/usuarios/[id]). Elas SOMAM ao cronograma (trilha_dias), não o
@@ -162,7 +169,7 @@ export default async function AlunoHomePage({
     // segunda consulta dependente de matricula.acesso_liberado_em (que só
     // sai deste mesmo Promise.all).
     supabase.from("trilha_dias").select("*"),
-    supabase.from("aluno_progresso_itens").select("*").eq("aluno_id", profile.id),
+    lerTudo(() => supabase.from("aluno_progresso_itens").select("*").eq("aluno_id", profile.id).order("chave")),
     supabase
       .from("copiloto_recomendacoes")
       .select("*")
@@ -339,6 +346,8 @@ export default async function AlunoHomePage({
       whatsappRedacao={montarLinkWhatsapp(numeroWhatsappRedacao, "Olá! Quero enviar minha redação ✍")}
       whatsappErro={montarLinkWhatsapp(numeroWhatsapp, MENSAGEM_RELATO_ERRO)}
       abrirAulaId={searchParams?.aula ?? null}
+      temaInicial={lerTema(cookies().get(COOKIE_DO_TEMA)?.value)}
+      abrirTela={TELAS_POR_ENDERECO.find((t) => t === searchParams?.tela) ?? null}
       abrirPainel={searchParams?.tela === "painel"}
       abrirConquistas={searchParams?.tela === "conquistas"}
       dados={{

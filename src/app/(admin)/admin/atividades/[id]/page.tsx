@@ -1,3 +1,4 @@
+import { lerTudo } from "@/lib/supabase/ler-tudo";
 import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth/permissions";
@@ -84,7 +85,7 @@ export default async function EditarAtividadePage({
   if (!atividade) notFound();
   const a = atividade as Atividade;
 
-  const todasQuestoes = listaOuVazio(await supabase.from("questoes").select("*").eq("ativo", true).order("materia"), "questões da atividade");
+  const todasQuestoes = listaOuVazio(await lerTudo(() => supabase.from("questoes").select("*").eq("ativo", true).order("materia").order("id")), "questões da atividade");
   // Quando a atividade tem disciplina definida, o seletor só oferece
   // questões dela — não adianta validar no salvar se a tela deixa o admin
   // marcar questão de outra matéria e só reclamar no fim.

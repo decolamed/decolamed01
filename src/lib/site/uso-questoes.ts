@@ -1,3 +1,4 @@
+import { lerTudo } from "@/lib/supabase/ler-tudo";
 import { createAdminClient } from "@/lib/supabase/server";
 import type { UsoQuestao } from "@/components/admin/seletor-questoes";
 
@@ -16,7 +17,7 @@ export async function carregarUsoDasQuestoes(): Promise<Record<string, UsoQuesta
 
   const [{ data: emAtividades }, { data: emSimulados }] = await Promise.all([
     supabase.from("atividade_questoes").select("questao_id, atividades(titulo)"),
-    supabase.from("simulado_questoes").select("questao_id, simulados(titulo)")
+    lerTudo(() => supabase.from("simulado_questoes").select("questao_id, simulados(titulo)").order("id"))
   ]);
 
   const uso: Record<string, UsoQuestao> = {};

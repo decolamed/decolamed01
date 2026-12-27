@@ -1,3 +1,4 @@
+import { lerTudo } from "@/lib/supabase/ler-tudo";
 import { requireAdmin } from "@/lib/auth/permissions";
 import { createAdminClient } from "@/lib/supabase/server";
 import { FlashcardsManager } from "./flashcards-manager";
@@ -18,11 +19,12 @@ export default async function AdminFlashcardsPage() {
 
   // `ordem` guarda a sequência pedagógica do lote importado; cartões avulsos
   // (criados na mão, sem ordem) caem no fim, do mais recente pro mais antigo.
-  const data = listaOuVazio(await supabase
+  const data = listaOuVazio(await lerTudo(() => supabase
     .from("flashcards")
     .select("*")
     .order("ordem", { ascending: true, nullsFirst: false })
-    .order("created_at", { ascending: false }), "flashcards");
+    .order("created_at", { ascending: false })
+    .order("id")), "flashcards");
   const cards = (data as Flashcard[]) ?? [];
   const materiasExistentes = materiasUnicas(cards.map((c) => c.materia)).sort((a, b) =>
     a.localeCompare(b, "pt-BR")

@@ -17,10 +17,10 @@ export function ImagensQuestao({ imagens }: { imagens: ImagemQuestao[] | null | 
           <img
             src={img.url}
             alt={img.legenda ?? "Imagem da questão"}
-            className="max-w-full rounded-xl border border-navy-dark/10"
+            className="max-w-full rounded-xl border border-app-line bg-white"
             loading="lazy"
           />
-          {img.legenda && <figcaption className="mt-1 text-xs text-navy-dark/50">{img.legenda}</figcaption>}
+          {img.legenda && <figcaption className="mt-1 text-xs text-app-sub">{img.legenda}</figcaption>}
         </figure>
       ))}
     </div>

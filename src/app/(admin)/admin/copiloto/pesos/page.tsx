@@ -1,3 +1,4 @@
+import { lerTudo } from "@/lib/supabase/ler-tudo";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth/permissions";
@@ -60,8 +61,8 @@ export default async function AdminPesosPage({
     await Promise.all([
       supabase.from("materias_peso").select("*").order("pontos_potenciais", { ascending: false }).order("materia"),
       getNomeVestibular(),
-      supabase.from("questoes").select("materia").eq("ativo", true),
-      supabase.from("flashcards").select("materia").eq("ativo", true)
+      lerTudo(() => supabase.from("questoes").select("materia").eq("ativo", true).order("id")),
+      lerTudo(() => supabase.from("flashcards").select("materia").eq("ativo", true).order("id"))
     ]);
 
   // Calcula relevância pra exibir na tabela

@@ -1,5 +1,6 @@
 "use client";
 
+import { RecadoDoCopiloto } from "@/components/aluno/recado-do-copiloto";
 import { useState, useTransition } from "react";
 import { registrarRevisao } from "@/app/(aluno)/aluno/flashcards/actions";
 import type { Flashcard } from "@/types/database";
@@ -8,21 +9,23 @@ export function FlashcardsStudy({ cards }: { cards: Flashcard[] }) {
   const [indice, setIndice] = useState(0);
   const [virado, setVirado] = useState(false);
   const [lembrados, setLembrados] = useState(0);
+  const [falhou, setFalhou] = useState(false);
   const [, startTransition] = useTransition();
 
   const card = cards[indice];
 
-  if (!card) {
+  if (cards.length === 0) {
     return (
-      <div className="rounded-2xl bg-white p-8 text-center shadow">
-        <p className="text-navy-dark/70">Nenhum flashcard disponível com esse filtro no momento.</p>
+      <div className="rounded-[20px] border border-app-line bg-app-card p-8 text-center">
+        <p className="text-app-sub">Nenhum flashcard disponível com esse filtro no momento.</p>
       </div>
     );
   }
 
   function marcar(lembrou: boolean) {
-    startTransition(() => {
-      registrarRevisao(card.id, lembrou);
+    startTransition(async () => {
+      const salvo = await registrarRevisao(card.id, lembrou).then((r) => Boolean(r?.ok), () => false);
+      setFalhou(!salvo);
     });
     if (lembrou) setLembrados((n) => n + 1);
     setVirado(false);
@@ -33,10 +36,8 @@ export function FlashcardsStudy({ cards }: { cards: Flashcard[] }) {
 
   if (terminou) {
     return (
-      <div className="rounded-2xl bg-white p-8 text-center shadow">
-        <span className="text-4xl">🏁</span>
-        <h2 className="mt-3 font-display text-xl font-bold text-navy-dark">Revisão concluída!</h2>
-        <p className="mt-2 text-navy-dark/70">
+      <RecadoDoCopiloto pose="orgulhoso" titulo="Revisão concluída!">
+        <p className="mt-2 text-app-sub">
           Você lembrou {lembrados} de {cards.length} flashcards.
         </p>
         <button
@@ -45,50 +46,55 @@ export function FlashcardsStudy({ cards }: { cards: Flashcard[] }) {
             setLembrados(0);
             setVirado(false);
           }}
-          className="mt-5 rounded-full bg-orange px-6 py-3 font-display font-bold text-white hover:bg-orange-dark"
+          className="mt-5 rounded-2xl bg-orange shadow-[0_4px_0_#b84a0e] px-6 py-3 font-display font-bold text-white hover:bg-orange-dark"
         >
           Revisar de novo
         </button>
-      </div>
+      </RecadoDoCopiloto>
     );
   }
 
   return (
     <div>
-      <div className="flex items-center justify-between text-sm text-navy-dark/60">
+      <div className="flex items-center justify-between text-sm font-semibold text-app-sub">
         <span>
           Cartão {indice + 1} de {cards.length}
         </span>
-        <span className="rounded-full bg-navy/5 px-3 py-1 font-semibold">{card.materia}</span>
+        <span className="rounded-full bg-app-chip px-3 py-1 font-semibold">{card.materia}</span>
       </div>
-      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-navy/10">
+      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-app-chip">
         <div className="h-full bg-orange transition-all" style={{ width: `${(indice / cards.length) * 100}%` }} />
       </div>
 
       <button
         onClick={() => setVirado((v) => !v)}
-        className="mt-6 flex min-h-[220px] w-full flex-col items-center justify-center rounded-2xl p-8 text-center shadow transition"
-        style={{ background: virado ? "#F2F7FB" : "linear-gradient(160deg,#0d4a79,#01395E)" }}
+        className="mt-6 flex min-h-[220px] w-full flex-col items-center justify-center rounded-[20px] border border-app-line bg-app-card p-8 text-center transition"
       >
-        <span className={`text-xs font-semibold uppercase tracking-widest ${virado ? "text-navy-dark/50" : "text-white/50"}`}>
-          {virado ? "Resposta" : "Pergunta — toque para virar"}
+        <span className="text-[13px] font-bold text-app-sub">
+          {virado ? "Resposta" : "Pergunta. Toque para virar"}
         </span>
-        <p className={`mt-3 font-display text-xl font-bold ${virado ? "text-navy-dark" : "text-white"}`}>
+        <p className="mt-3 font-display text-xl font-bold text-app-txt">
           {virado ? card.verso : card.frente}
         </p>
       </button>
+
+      {falhou && (
+        <p role="alert" className="mt-3 rounded-2xl bg-app-red-soft px-4 py-3 text-sm font-semibold text-app-red">
+          A última revisão não foi salva. Confira sua internet para não perder o progresso.
+        </p>
+      )}
 
       {virado && (
         <div className="mt-5 flex gap-3">
           <button
             onClick={() => marcar(false)}
-            className="flex-1 rounded-full border-2 border-red px-6 py-3 font-display font-bold text-red hover:bg-red-soft"
+            className="flex-1 rounded-2xl border-2 border-app-red px-6 py-3 font-display font-bold text-app-red"
           >
             Errei
           </button>
           <button
             onClick={() => marcar(true)}
-            className="flex-1 rounded-full bg-green px-6 py-3 font-display font-bold text-white hover:brightness-110"
+            className="flex-1 rounded-2xl bg-[#14804d] px-6 py-3 font-display font-bold text-white"
           >
             Acertei ✓
           </button>

@@ -1,3 +1,4 @@
+import { lerTudo } from "@/lib/supabase/ler-tudo";
 import { chaveMateria, mesmaMateria } from "@/lib/site/materia-canonica";
 import { chaveSessaoExtra } from "@/lib/trilha/sessao-questoes";
 import { planejarQuestoesExtras, type MateriaComQuestoes } from "@/lib/trilha/questoes-extras";
@@ -37,7 +38,7 @@ export async function aplicarQuestoesExtras(
 ): Promise<void> {
   try {
     const [{ data: questoes }, { data: sessoes }] = await Promise.all([
-      supabase.from("questoes").select("id, materia").eq("ativo", true),
+      lerTudo(() => supabase.from("questoes").select("id, materia").eq("ativo", true).order("id")),
       supabase.from("aluno_sessao_questoes").select("chave, materia, questao_ids").eq("aluno_id", alunoId)
     ]);
 

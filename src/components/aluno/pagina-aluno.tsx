@@ -1,18 +1,15 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { cookies } from "next/headers";
+import { COOKIE_DO_TEMA, lerTema } from "@/lib/site/tema-aluno";
 
 // ============================================================================
 // MOLDURA DAS PÁGINAS AVULSAS DO ALUNO (itens 10 e 11)
 //
-// Raio-X e Desempenho são rotas próprias do Next, fora do app imersivo
-// (decola-app.tsx), e por isso cresceram sem moldura nenhuma: fundo branco
-// herdado do body, título colado no topo, emoji no lugar de ícone e um
-// "Voltar ao painel" que era só um link de texto. Ao lado do resto da
-// plataforma — toda em azul navy — pareciam páginas de outro produto.
-//
-// Este componente dá a elas a mesma casca: fundo #01395E, título centralizado
-// com respiro, laranja #F36C21 nos elementos de ação e Montserrat (que já é a
-// fonte de toda a plataforma, via --font-baloo / --font-nunito no layout raiz).
+// Rotas próprias do Next (Atividades, sessão do cronograma, simulado, revisão),
+// fora do app imersivo (decola-app.tsx). A casca é a mesma das telas de lá:
+// botão de voltar à esquerda, título na mesma linha, cartões arredondados e o
+// tema claro ou escuro que o aluno escolheu.
 //
 // É só moldura. Nada aqui sabe o que as páginas calculam ou mostram — a
 // estrutura, a lógica e o conteúdo delas continuam exatamente como estavam.
@@ -33,40 +30,30 @@ export function PaginaAluno({
   rotuloVoltar?: string;
 }) {
   return (
-    // `bg-app-bg` é exatamente o fundo do app imersivo (decola-app.tsx). Estas
-    // rotas ficavam num azul um pouco diferente, e as telas de questão — que
-    // agora usam as caixas azuis do Banco de Questões — precisam do MESMO
-    // fundo, senão as caixas somem contra ele.
-    <div className="min-h-screen bg-app-bg">
-      {/* Cabeçalho: o botão de voltar fica numa linha própria, e o título
-          ganha espaço acima e abaixo — antes ele nascia colado no canto
-          superior, disputando lugar com o link de voltar. */}
-      <header className="mx-auto w-full max-w-4xl px-5 pb-2 pt-6 sm:px-8 sm:pt-8">
+    <div data-tema-aluno={lerTema(cookies().get(COOKIE_DO_TEMA)?.value) ?? "dark"} className="min-h-screen bg-app-bg text-app-txt">
+      <header className="mx-auto flex w-full max-w-3xl items-center gap-3 px-[18px] pb-2.5 pt-3.5 sm:pt-6">
         <Link
           href={voltarPara}
-          className="inline-flex items-center gap-1.5 rounded-full border border-white/20 px-3.5 py-1.5 text-xs font-bold text-white/80 transition hover:border-orange hover:bg-orange hover:text-white"
+          aria-label={rotuloVoltar}
+          title={rotuloVoltar}
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[13px] bg-app-chip text-app-txt"
         >
-          <span aria-hidden>←</span> {rotuloVoltar}
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M19 12H5M12 19l-7-7 7-7" />
+          </svg>
         </Link>
-
-        <div className="mt-6 text-center sm:mt-8">
-          <h1 className="font-display text-3xl font-black tracking-tight text-white sm:text-4xl">{titulo}</h1>
-          {descricao && (
-            <p className="mx-auto mt-2.5 max-w-2xl text-sm leading-relaxed text-white/65">{descricao}</p>
-          )}
-          <div className="mx-auto mt-5 h-1 w-14 rounded-full bg-orange" />
-        </div>
+        <h1 className="min-w-0 flex-1 font-display text-lg font-extrabold leading-snug sm:text-xl">{titulo}</h1>
       </header>
 
-      <main className="mx-auto w-full max-w-4xl px-5 pb-16 pt-6 sm:px-8">{children}</main>
+      <main className="mx-auto w-full max-w-3xl px-[18px] pb-16 pt-1">
+        {descricao && <p className="mb-4 text-[13px] font-semibold leading-relaxed text-app-sub">{descricao}</p>}
+        {children}
+      </main>
     </div>
   );
 }
 
-/**
- * Cartão branco sobre o fundo navy. Mesmo arredondamento e sombra dos
- * cartões do app, para as duas telas não parecerem de produtos diferentes.
- */
+/** O mesmo cartão das telas do app. */
 export function CartaoAluno({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-2xl bg-white p-6 shadow-lg shadow-black/10 ${className}`}>{children}</div>;
+  return <div className={`rounded-[20px] border border-app-line bg-app-card p-5 ${className}`}>{children}</div>;
 }

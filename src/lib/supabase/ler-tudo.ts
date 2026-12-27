@@ -20,7 +20,7 @@ interface Resposta<T> {
   error: { message: string } | null;
 }
 
-export async function lerTudo<T>(
+export async function lerTudo<T = any>(
   consultar: () => { range: (de: number, ate: number) => PromiseLike<Resposta<any>> }
 ): Promise<Resposta<T>> {
   const linhas: T[] = [];

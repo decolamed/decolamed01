@@ -44,22 +44,24 @@ const config: Config = {
         // existe `green-500` nem `red-50` neste tema — para os estados de
         // acerto/erro das telas do aluno, use `app-green`/`app-red`.
         // ------------------------------------------------------------------
+        // Os valores moram em globals.css (`:root` = escuro, `[data-tema-aluno
+        // ="light"]` = claro): as telas de prova acompanham o tema escolhido.
         app: {
-          bg: "#07223a",
-          card: "#0c3557",
-          card2: "#123f66",
-          line: "rgba(191,221,242,0.14)",
-          txt: "#F4F9FD",
-          sub: "rgba(191,221,242,0.66)",
-          faint: "rgba(191,221,242,0.38)",
-          chip: "rgba(191,221,242,0.09)",
-          green: "#3dd68c",
-          "green-soft": "rgba(61,214,140,0.15)",
-          "green-deep": "#7fe8b5",
-          red: "#ff6b5e",
-          "red-soft": "rgba(255,107,94,0.15)",
-          "orange-soft": "rgba(243,108,33,0.16)",
-          "orange-txt": "#ffc9a3"
+          bg: "rgb(var(--app-bg) / <alpha-value>)",
+          card: "rgb(var(--app-card) / <alpha-value>)",
+          card2: "rgb(var(--app-card2) / <alpha-value>)",
+          line: "var(--app-line)",
+          txt: "rgb(var(--app-txt) / <alpha-value>)",
+          sub: "var(--app-sub)",
+          faint: "var(--app-faint)",
+          chip: "var(--app-chip)",
+          green: "rgb(var(--app-green) / <alpha-value>)",
+          "green-soft": "var(--app-green-soft)",
+          "green-deep": "rgb(var(--app-green-deep) / <alpha-value>)",
+          red: "rgb(var(--app-red) / <alpha-value>)",
+          "red-soft": "var(--app-red-soft)",
+          "orange-soft": "var(--app-orange-soft)",
+          "orange-txt": "rgb(var(--app-orange-txt) / <alpha-value>)"
         }
       },
       fontFamily: {

@@ -1,3 +1,4 @@
+import { lerTudo } from "@/lib/supabase/ler-tudo";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { requireAcessoAluno } from "@/lib/auth/permissions";
@@ -68,12 +69,12 @@ export default async function RevisaoPage({ params }: { params: { id: string } }
       return (
         <PaginaAluno titulo={rec.titulo as string} descricao={contexto} voltarPara="/aluno" rotuloVoltar="Voltar ao painel">
           <CartaoAluno className="p-6">
-            <p className="text-xs font-extrabold uppercase tracking-widest text-navy-dark/45">Aula em vídeo</p>
-            <p className="mt-1 font-display text-lg font-bold text-navy-dark">{video.titulo}</p>
-            {rec.motivo && <p className="mt-2 text-sm text-navy-dark/60">{rec.motivo as string}</p>}
+            <p className="text-[13px] font-bold text-app-faint">Aula em vídeo</p>
+            <p className="mt-1 font-display text-lg font-bold text-app-txt">{video.titulo}</p>
+            {rec.motivo && <p className="mt-2 text-sm text-app-sub">{rec.motivo as string}</p>}
             <Link
               href={`/aluno?aula=${encodeURIComponent(video.id)}`}
-              className="mt-5 inline-block rounded-full bg-orange px-6 py-3 font-display font-bold text-white hover:bg-orange-dark"
+              className="mt-5 inline-block rounded-2xl bg-orange shadow-[0_4px_0_#b84a0e] px-6 py-3 font-display font-bold text-white hover:bg-orange-dark"
             >
               Assistir agora
             </Link>
@@ -92,7 +93,7 @@ export default async function RevisaoPage({ params }: { params: { id: string } }
   }
 
   // ---- Revisão em flashcards --------------------------------------------
-  const todos = listaOuVazio(await supabase.from("flashcards").select("*").eq("ativo", true), "flashcards da revisão");
+  const todos = listaOuVazio(await lerTudo(() => supabase.from("flashcards").select("*").eq("ativo", true).order("id")), "flashcards da revisão");
   const doAssunto = porAfinidadeDeAssunto((todos as Flashcard[]) ?? [], { materia, assunto });
   const cards = doAssunto.slice(0, CARDS_POR_REVISAO);
 
@@ -103,11 +104,12 @@ export default async function RevisaoPage({ params }: { params: { id: string } }
     return (
       <PaginaAluno titulo={rec.titulo as string} descricao={contexto} voltarPara="/aluno" rotuloVoltar="Voltar ao painel">
         <CartaoAluno className="py-10 text-center">
-          <span className="text-4xl">📭</span>
-          <p className="mt-3 font-display text-lg font-bold text-navy-dark">
+          {/* eslint-disable-next-line @next/next/no-img-element -- arquivo estático */}
+          <img src="/assets/mascote/copiloto-pensando.png" alt="" width={88} height={88} className="mx-auto h-[88px] w-[88px] object-contain" />
+          <p className="mt-3 font-display text-lg font-bold text-app-txt">
             Ainda não há flashcards deste assunto
           </p>
-          <p className="mt-2 text-sm text-navy-dark/60">
+          <p className="mt-2 text-sm text-app-sub">
             {assunto
               ? `Não encontramos flashcards sobre "${assunto}". Você pode revisar ${materia} de forma geral ou praticar questões da matéria.`
               : `Não encontramos flashcards de ${materia}.`}
@@ -115,13 +117,13 @@ export default async function RevisaoPage({ params }: { params: { id: string } }
           <div className="mt-5 flex flex-wrap justify-center gap-3">
             <Link
               href={`/aluno/questoes?materia=${encodeURIComponent(materia)}`}
-              className="rounded-full bg-orange px-6 py-3 font-display font-bold text-white hover:bg-orange-dark"
+              className="rounded-2xl bg-orange shadow-[0_4px_0_#b84a0e] px-6 py-3 font-display font-bold text-white hover:bg-orange-dark"
             >
               Praticar questões de {materia}
             </Link>
             <Link
               href={`/aluno/flashcards?materia=${encodeURIComponent(materia)}`}
-              className="rounded-full bg-navy/5 px-6 py-3 font-display font-bold text-navy-dark"
+              className="rounded-2xl bg-app-chip px-6 py-3 font-display font-bold text-app-txt"
             >
               Flashcards de {materia}
             </Link>

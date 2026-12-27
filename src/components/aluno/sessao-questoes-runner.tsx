@@ -1,5 +1,6 @@
 "use client";
 
+import { RecadoDoCopiloto } from "@/components/aluno/recado-do-copiloto";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { registrarResposta, revisaoCriadaApos } from "@/app/(aluno)/aluno/questoes/actions";
@@ -42,6 +43,8 @@ export function SessaoQuestoesRunner({
   >(null);
   const [revisaoCriada, setRevisaoCriada] = useState(false);
   const [acertos, setAcertos] = useState(0);
+  const [falhou, setFalhou] = useState(false);
+  const [semMarca, setSemMarca] = useState(false);
   const [pending, startTransition] = useTransition();
 
   const total = questoes.length;
@@ -61,8 +64,9 @@ export function SessaoQuestoesRunner({
     if (resultado || !questao || !escolha || pending) return;
     const desde = new Date().toISOString();
     startTransition(async () => {
-      const resposta = await registrarResposta(questao.id, escolha);
-      if (!resposta.ok) return;
+      const resposta = await registrarResposta(questao.id, escolha).catch(() => null);
+      setFalhou(!resposta?.ok);
+      if (!resposta?.ok) return;
       setResultado(resposta);
       if (resposta.correta) {
         setAcertos((a) => a + 1);
@@ -77,6 +81,15 @@ export function SessaoQuestoesRunner({
     });
   }
 
+  // As respostas já estão gravadas; falta a marca no cronograma. Uma oscilação
+  // da rede não pode deixar a atividade como pendente para sempre.
+  async function concluir(tentativa = 1) {
+    const salvo = await alternarConclusaoItem(chave, true).then((r) => r.ok, () => false);
+    if (salvo) return setSemMarca(false);
+    if (tentativa < 3) setTimeout(() => concluir(tentativa + 1), 2000 * tentativa);
+    else setSemMarca(true);
+  }
+
   function proxima() {
     setEscolha(null);
     setResultado(null);
@@ -86,33 +99,37 @@ export function SessaoQuestoesRunner({
     // A atividade só conta como concluída depois da ÚLTIMA questão. Em 3/5
     // ela continua pendente no cronograma, como pede a regra.
     if (seguinte >= total) {
-      alternarConclusaoItem(chave, true).catch(() => {
-        /* a nota já foi registrada; a marca de conclusão tenta de novo depois */
-      });
+      concluir();
     }
   }
 
-  if (terminou) {
+  if (total > 0 && terminou) {
     return (
-      <div className="rounded-2xl border border-app-line bg-app-card p-8 text-center">
-        <span className="text-4xl">🏁</span>
-        <h2 className="mt-3 font-display text-xl font-bold text-app-txt">Atividade concluída!</h2>
+      <RecadoDoCopiloto pose="orgulhoso" titulo="Atividade concluída!">
         <p className="mt-2 text-app-sub">
           Você acertou {acertos} de {total} {total === 1 ? "questão" : "questões"} de {materia}.
         </p>
-        <p className="mt-1 text-sm text-app-faint">
-          Na próxima atividade de {materia}, você recebe questões novas — estas não se repetem.
+        {semMarca && (
+          <p role="alert" className="mt-3 rounded-2xl bg-app-red-soft px-4 py-3 text-sm font-semibold text-app-red">
+            Suas respostas foram salvas, mas a atividade não foi marcada como concluída.{" "}
+            <button onClick={() => concluir()} className="font-extrabold underline">
+              Tentar de novo
+            </button>
+          </p>
+        )}
+        <p className="mt-2 text-sm text-app-sub">
+          Na próxima atividade de {materia}, você recebe questões novas. Estas não se repetem.
         </p>
         {/* O rótulo tem de dizer para onde o botão VAI. Ele leva ao painel do
             aluno (`voltarPara`), não a uma tela de cronograma — dizer
             "cronograma" aqui era a mesma promessa quebrada do botão do topo. */}
         <Link
           href={voltarPara}
-          className="mt-5 inline-block rounded-full bg-orange px-6 py-3 font-display font-bold text-white hover:bg-orange-dark"
+          className="mt-5 inline-block rounded-2xl bg-orange shadow-[0_4px_0_#b84a0e] px-6 py-3 font-display font-bold text-white hover:bg-orange-dark"
         >
           Voltar ao painel
         </Link>
-      </div>
+      </RecadoDoCopiloto>
     );
   }
 
@@ -120,29 +137,25 @@ export function SessaoQuestoesRunner({
     // Sem questões inéditas: a atividade não vira "o banco inteiro". O aluno
     // recebe a explicação e o caminho para revisar por conta própria.
     return (
-      <div className="rounded-2xl border border-app-line bg-app-card p-8 text-center">
-        <span className="text-4xl">✅</span>
-        <h2 className="mt-3 font-display text-xl font-bold text-app-txt">
-          Você já respondeu todas as questões de {materia}
-        </h2>
+      <RecadoDoCopiloto pose="comemorando" titulo={`Você já respondeu todas as questões de ${materia}`}>
         <p className="mt-2 text-app-sub">
           Não há questões inéditas para montar esta atividade. Você pode revisar as que já fez no Banco de Questões.
         </p>
         <div className="mt-5 flex flex-wrap justify-center gap-3">
           <Link
             href={`/aluno/questoes?materia=${encodeURIComponent(materia)}`}
-            className="rounded-full bg-orange px-6 py-3 font-display font-bold text-white hover:bg-orange-dark"
+            className="rounded-2xl bg-orange shadow-[0_4px_0_#b84a0e] px-6 py-3 font-display font-bold text-white hover:bg-orange-dark"
           >
             Revisar no Banco de Questões
           </Link>
           <Link
             href={voltarPara}
-            className="rounded-full border border-app-line bg-app-chip px-6 py-3 font-display font-bold text-app-txt"
+            className="rounded-2xl border border-app-line bg-app-chip px-6 py-3 font-display font-bold text-app-txt"
           >
             Voltar ao painel
           </Link>
         </div>
-      </div>
+      </RecadoDoCopiloto>
     );
   }
 
@@ -160,6 +173,7 @@ export function SessaoQuestoesRunner({
       desabilitado={pending || !!resultado}
       onConfirmar={confirmar}
       confirmando={pending}
+      aviso={falhou ? "Sua resposta não foi enviada. Confira a internet e confirme de novo." : null}
     >
       {resultado && (
         <ResultadoDaResposta
@@ -170,7 +184,7 @@ export function SessaoQuestoesRunner({
         >
           <button
             onClick={proxima}
-            className="w-full rounded-full bg-orange px-6 py-3 font-display font-bold text-white hover:bg-orange-dark"
+            className="w-full rounded-2xl bg-orange shadow-[0_4px_0_#b84a0e] px-6 py-3 font-display font-bold text-white hover:bg-orange-dark"
           >
             {indice + 1 >= total ? "Concluir atividade" : "Próxima questão →"}
           </button>

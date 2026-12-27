@@ -42,6 +42,7 @@ export function AtividadeRunner({
   const [respostas, setRespostas] = useState<Record<string, string>>({});
   const [segundosRestantes, setSegundosRestantes] = useState(tempoLimiteMinutos ? tempoLimiteMinutos * 60 : null);
   const [enviando, setEnviando] = useState(false);
+  const [falhou, setFalhou] = useState(false);
   const [resultado, setResultado] = useState<ResultadoAtividade | null>(null);
   const [feedbackImediato, setFeedbackImediato] = useState<Record<string, { correta: boolean; respostaCorreta: string; explicacao: string | null }>>({});
   const [corrigindo, setCorrigindo] = useState(false);
@@ -52,8 +53,13 @@ export function AtividadeRunner({
   async function enviar() {
     if (enviando || resultado) return;
     setEnviando(true);
-    const res = await submeterAtividade(atividadeId, respostas);
-    setResultado(res);
+    setFalhou(false);
+    try {
+      setResultado(await submeterAtividade(atividadeId, respostas));
+    } catch (e) {
+      console.error("Falha ao enviar:", e);
+      setFalhou(true);
+    }
     setEnviando(false);
   }
 
@@ -128,7 +134,7 @@ export function AtividadeRunner({
           )}
           <Link
             href="/aluno/atividades"
-            className="mt-6 inline-block rounded-full border border-app-line bg-app-chip px-6 py-3 font-display font-semibold text-app-txt"
+            className="mt-6 inline-block rounded-2xl border border-app-line bg-app-chip px-6 py-3 font-display font-semibold text-app-txt"
           >
             Voltar às atividades
           </Link>
@@ -189,6 +195,12 @@ export function AtividadeRunner({
         )}
       </div>
 
+      {falhou && (
+        <p role="alert" className="mt-4 rounded-2xl bg-app-red-soft px-4 py-3 text-sm font-semibold text-app-red">
+          Não foi possível enviar agora. Suas respostas continuam aqui: confira a internet e toque em enviar de novo.
+        </p>
+      )}
+
       <div className="mt-4 flex flex-wrap gap-2">
         {questoes.map((q, i) => (
           <button
@@ -237,7 +249,7 @@ export function AtividadeRunner({
           <button
             onClick={() => setIndice((i) => Math.max(0, i - 1))}
             disabled={indice === 0}
-            className="rounded-full border border-app-line px-5 py-2.5 font-semibold text-app-sub disabled:opacity-30"
+            className="rounded-2xl border border-app-line px-5 py-2.5 font-semibold text-app-sub disabled:opacity-30"
           >
             ← Anterior
           </button>
@@ -247,7 +259,7 @@ export function AtividadeRunner({
             // mesmo peso do "Próxima questão" do Banco de Questões.
             <button
               onClick={() => setIndice((i) => i + 1)}
-              className="rounded-full bg-orange px-6 py-2.5 font-display font-bold text-white hover:bg-orange-dark"
+              className="rounded-2xl bg-orange shadow-[0_4px_0_#b84a0e] px-6 py-2.5 font-display font-bold text-white hover:bg-orange-dark"
             >
               Próxima questão →
             </button>
@@ -257,7 +269,7 @@ export function AtividadeRunner({
                 if (confirm(`Enviar a atividade? Você respondeu ${respondidas} de ${questoes.length} questões.`)) enviar();
               }}
               disabled={enviando}
-              className="rounded-full bg-orange px-6 py-2.5 font-display font-bold text-white hover:bg-orange-dark disabled:opacity-60"
+              className="rounded-2xl bg-orange shadow-[0_4px_0_#b84a0e] px-6 py-2.5 font-display font-bold text-white hover:bg-orange-dark disabled:opacity-60"
             >
               {enviando ? "Enviando..." : "Enviar atividade"}
             </button>

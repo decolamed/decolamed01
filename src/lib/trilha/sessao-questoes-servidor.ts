@@ -1,3 +1,4 @@
+import { lerTudo } from "@/lib/supabase/ler-tudo";
 import { createClient } from "@/lib/supabase/server";
 import { materiaCanonica, mesmaMateria } from "@/lib/site/materia-canonica";
 import { selecionarQuestoes, type SelecaoDeQuestoes } from "@/lib/trilha/sessao-questoes";
@@ -63,7 +64,7 @@ export async function carregarOuCriarSessao(p: {
   // Pool da matéria. A comparação é canônica: uma questão gravada como
   // "Português" entra numa atividade de "Linguagens", e Inglês nunca entra
   // numa de Espanhol.
-  const rBanco = await supabase.from("questoes").select("id, materia").eq("ativo", true);
+  const rBanco = await lerTudo(() => supabase.from("questoes").select("id, materia").eq("ativo", true).order("id"));
   // Falha aqui deixa o aluno sem questão nenhuma na atividade. Continua sendo
   // vazio na tela, mas agora com motivo no log em vez de "o banco está vazio".
   const doBanco = listaOuVazio(rBanco, "banco de questões da atividade");

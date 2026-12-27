@@ -1,3 +1,5 @@
+import { lerTudo } from "@/lib/supabase/ler-tudo";
+import { RecadoDoCopiloto } from "@/components/aluno/recado-do-copiloto";
 import Link from "next/link";
 import { requireAcessoAluno } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
@@ -53,7 +55,7 @@ export default async function AlunoAtividadesPage() {
     supabase.from("atividade_questoes").select("atividade_id"),
     supabase.from("simulados").select("*").eq("ativo", true).order("created_at", { ascending: false }),
     supabase.from("simulado_tentativas").select("simulado_id, nota, finalizado_em").eq("aluno_id", profile.id),
-    supabase.from("simulado_questoes").select("simulado_id")
+    lerTudo(() => supabase.from("simulado_questoes").select("simulado_id").order("id"))
   ]);
 
   const contar = (linhas: unknown[] | null, campo: string) => {
@@ -126,11 +128,8 @@ export default async function AlunoAtividadesPage() {
           <CartaoAluno key={item.href} className="p-5">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="min-w-0">
-                <p className="font-display text-base font-bold text-navy-dark">{item.titulo}</p>
+                <p className="font-display text-base font-extrabold text-app-txt">{item.titulo}</p>
 
-                {/* Etiquetas em vez de uma linha corrida de texto: no cartão
-                    branco sobre o navy, blocos separados leem melhor e
-                    acompanham o padrão de "chips" usado no resto do app. */}
                 <div className="mt-2 flex flex-wrap items-center gap-1.5">
                   <Etiqueta>
                     {item.totalQuestoes > 0
@@ -141,7 +140,7 @@ export default async function AlunoAtividadesPage() {
                   {item.minutos != null && <Etiqueta>{item.minutos} min</Etiqueta>}
                   {item.materia && <Etiqueta>{item.materia}</Etiqueta>}
                   {item.ultimaNota != null && (
-                    <span className="rounded-full bg-green/10 px-2.5 py-1 text-[11px] font-extrabold text-green">
+                    <span className="rounded-full bg-app-green-soft px-2.5 py-1 text-xs font-extrabold text-app-green-deep">
                       Última nota: {item.ultimaNota}%
                     </span>
                   )}
@@ -150,7 +149,7 @@ export default async function AlunoAtividadesPage() {
 
               <Link
                 href={item.href}
-                className="shrink-0 rounded-full bg-orange px-6 py-2.5 text-sm font-extrabold uppercase tracking-wide text-white transition hover:bg-orange-dark"
+                className="shrink-0 w-full rounded-2xl bg-orange px-6 py-3 text-center text-sm font-extrabold text-white shadow-[0_4px_0_#b84a0e] transition sm:w-auto hover:bg-orange-dark"
               >
                 {item.ultimaNota != null ? "Refazer" : "Começar"}
               </Link>
@@ -159,9 +158,9 @@ export default async function AlunoAtividadesPage() {
         ))}
 
         {disponiveis.length === 0 && (
-          <CartaoAluno className="py-10 text-center">
-            <p className="text-sm font-semibold text-navy-dark/50">Nenhuma atividade disponível ainda.</p>
-          </CartaoAluno>
+          <RecadoDoCopiloto pose="pensando" titulo="Nenhuma atividade por aqui ainda">
+            <p className="mt-2 text-sm text-app-sub">Assim que um simulado ou uma atividade for publicado, ele aparece nesta lista.</p>
+          </RecadoDoCopiloto>
         )}
       </div>
     </PaginaAluno>
@@ -171,6 +170,6 @@ export default async function AlunoAtividadesPage() {
 /** Etiqueta neutra de metadado do cartão (quantidade, tempo, matéria). */
 function Etiqueta({ children }: { children: React.ReactNode }) {
   return (
-    <span className="rounded-full bg-navy/5 px-2.5 py-1 text-[11px] font-bold text-navy-dark/60">{children}</span>
+    <span className="rounded-full bg-app-chip px-2.5 py-1 text-xs font-bold text-app-sub">{children}</span>
   );
 }

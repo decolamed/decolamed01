@@ -509,6 +509,7 @@ export interface AlunoBriefing {
   observacoes: string | null;
   created_at: string;
   updated_at: string;
+  idioma_prova?: string | null;
 }
 
 export interface Banner {

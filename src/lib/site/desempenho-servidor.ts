@@ -43,11 +43,12 @@ export async function carregarDesempenho(
   alunoId: string
 ): Promise<DesempenhoCompleto> {
   const [{ data: respostas }, { data: revisoes }, { data: tentativas }] = await Promise.all([
-    supabase
+    lerTudo(() => supabase
       .from("respostas_aluno")
       .select("correta, created_at, questoes(materia, assunto)")
-      .eq("aluno_id", alunoId),
-    supabase.from("flashcard_revisoes").select("lembrou, created_at").eq("aluno_id", alunoId),
+      .eq("aluno_id", alunoId)
+      .order("id")),
+    lerTudo(() => supabase.from("flashcard_revisoes").select("lembrou, created_at").eq("aluno_id", alunoId).order("id")),
     supabase
       .from("simulado_tentativas")
       .select("nota, acertos, total, created_at, simulados(titulo)")
