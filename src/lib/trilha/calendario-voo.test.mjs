@@ -20,7 +20,10 @@ test("bloco extra não conta como matéria nem segura a conclusão", () => {
 
 test("título genérico dá lugar às matérias; título próprio é mantido", () => {
   const v = cal.montarDiasDoVoo([dia(1, [item("aula", "Biologia"), item("aula", "Física")]), dia(2, [item("aula", "Biologia")], { titulo: "Citologia do zero" }), dia(3, [item("simulado", null)])], nada, () => null);
-  assert.deepEqual(v.map((d) => d.titulo), ["Biologia e Física", "Citologia do zero", "Simulado"]);
+  assert.deepEqual(v.map((d) => d.titulo), ["Missão 1", "Citologia do zero", "Simulado"]);
+  // Com datas (rota do Voo Guiado), o título são as matérias do dia.
+  const [comData] = cal.montarDiasDoVoo([dia(1, [item("aula", "Biologia"), item("aula", "Física")])], nada, () => "2026-12-28");
+  assert.equal(comData.titulo, "Biologia e Física");
 });
 
 test("título da rota que só lista matérias vira a lista por extenso", () => {

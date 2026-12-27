@@ -59,7 +59,7 @@ function Picote({ C, fundo }: { C: Cores; fundo: string }) {
  * quatro matérias passavam da borda nos celulares de 360 px e a última parada
  * aparecia cortada.
  */
-function RotaDoDia({ materias, fracao, pousou }: { materias: string[]; fracao: number; pousou: boolean }) {
+function RotaDoDia({ materias, nome, fracao, pousou }: { materias: string[]; nome: string | null; fracao: number; pousou: boolean }) {
   // Dias agrupados podem reunir muitas matérias; a passagem mostra até quatro
   // paradas e resume o resto, senão as siglas se atropelam no celular.
   const paradas = materias.length > 4 ? [...materias.slice(0, 3), "mais " + (materias.length - 3)] : materias;
@@ -80,8 +80,8 @@ function RotaDoDia({ materias, fracao, pousou }: { materias: string[]; fracao: n
 
   const ponta = (m: string, lado: "left" | "right") => (
     <div style={{ flexShrink: 0, minWidth: 62, textAlign: lado }}>
-      <div style={{ fontSize: 31, fontWeight: 900, lineHeight: 1 }}>{sigla(m)}</div>
-      <div style={{ fontSize: 12, fontWeight: 600, color: legenda, marginTop: 4 }}>{m}</div>
+      <div style={{ fontSize: nome ? 24 : 31, fontWeight: 900, lineHeight: 1, whiteSpace: "nowrap" }}>{nome ?? sigla(m)}</div>
+      {nome ? null : <div style={{ fontSize: 12, fontWeight: 600, color: legenda, marginTop: 4 }}>{m}</div>}
     </div>
   );
 
@@ -247,6 +247,9 @@ export function CartaoDoDia({ C, fundo, dia, totalDeDias, atual, hoje, passos, i
   const fim = dia.concluido;
   const proximo = passos.findIndex((p) => !p.done);
   const rota = dia.tipo === "estudo" && dia.materias.length > 0;
+  // No cronograma padrão, uma sigla sozinha diria que o dia é só daquela
+  // matéria: entra o nome da missão no lugar dela.
+  const semMateria = dia.data === null && dia.materias.length === 1 && dia.titulo === "Missão " + dia.numero;
   const icone = dia.tipo === "simulado" ? "prova" : dia.tipo === "descanso" ? "lua" : dia.tipo === "revisao" ? "revisao" : "sol";
   return (
     <div style={cartao(C)}>
@@ -261,7 +264,7 @@ export function CartaoDoDia({ C, fundo, dia, totalDeDias, atual, hoje, passos, i
             {fim ? <Carimbo animar /> : dia.total ? <span style={{ flexShrink: 0, fontSize: 13, fontWeight: 800, color: "#F8935A" }}>{atual || dia.feitos ? `${dia.feitos} de ${dia.total}` : "Previsto"}</span> : null}
           </div>
           {rota ? (
-            <RotaDoDia materias={dia.materias} fracao={dia.total ? dia.feitos / dia.total : 0} pousou={fim} />
+            <RotaDoDia materias={dia.materias} nome={semMateria ? dia.titulo : null} fracao={dia.total ? dia.feitos / dia.total : 0} pousou={fim} />
           ) : (
             <div style={{ display: "flex", alignItems: "center", gap: 13, marginTop: 8 }}>
               <span style={{ flexShrink: 0, width: 48, height: 48, borderRadius: 15, background: "rgba(255,255,255,.14)", display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -274,7 +277,7 @@ export function CartaoDoDia({ C, fundo, dia, totalDeDias, atual, hoje, passos, i
       </div>
       <Picote C={C} fundo={fundo} />
       <div style={{ padding: "13px 18px 16px" }}>
-        {dia.total ? <Metas C={C} itens={[["Passos", String(dia.total)], ["Tempo", duracaoCurta(dia.minutos)], ["Matérias", String(dia.materias.length || "–")]]} /> : null}
+        {dia.total ? <Metas C={C} itens={[["Passos", String(dia.total)], ["Tempo", duracaoCurta(dia.minutos)], ...(semMateria ? [] : [["Matérias", String(dia.materias.length || "–")] as [string, string]])]} /> : null}
         {dia.tipo === "descanso" ? (
           <p style={{ margin: 0, fontSize: 14, fontWeight: 600, lineHeight: 1.5 }}>Nada de conteúdo novo hoje. Durma bem, separe documento e caneta e confira o local da prova.</p>
         ) : passos.length === 0 ? (

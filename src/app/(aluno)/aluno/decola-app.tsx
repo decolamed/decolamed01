@@ -2376,7 +2376,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
                 // Agora vêm da rota ativa, pela mesma fonte que o cronograma.
                 h("div", { key: "a", style: { fontSize: 12, fontWeight: 700, color: completo ? "#d9f7e7" : "#b9d3e6" } }, this.rotuloMissaoDoDia()),
                 h("div", { key: "b", style: { fontSize: 18, fontWeight: 900, lineHeight: 1.2, marginTop: 1 } }, this.tituloMissaoDoDia()),
-                h("div", { key: "c", style: { fontSize: 12, color: completo ? "#d9f7e7" : "#b9d3e6", fontWeight: 600, marginTop: 3 } }, seq.length + (seq.length === 1 ? " passo" : " passos") + " · ver as próximas missões")
+                h("div", { key: "c", style: { fontSize: 12, color: completo ? "#d9f7e7" : "#b9d3e6", fontWeight: 600, marginTop: 3 } }, seq.length + (seq.length === 1 ? " passo" : " passos") + (completo ? "" : " · ver as próximas"))
               ]),
               h("div", { key: "p", style: { textAlign: "right", display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 2 } }, [
                 completo ? h(Carimbo, { key: "v", animar: true }) : h("div", { key: "v", style: { fontSize: 18, fontWeight: 900, color: "#F8935A" } }, pct + "%"),
@@ -2653,7 +2653,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
   // os dias, sem intervalo, desde a matrícula.
 
   /**
-   * "Missão do Dia · Dia 2 de 19" — rótulo do cartão da tela inicial.
+   * "Dia 2 de 19" — rótulo do cartão da tela inicial.
    *
    * Fonte única: o dia atual da rota, o mesmo número que o cronograma mostra.
    * Sem rota (Plano Decolando), fica só "Missão do Dia".
@@ -2689,7 +2689,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
     const dia = this.props.dados.trilhaHoje?.dia_numero ?? this.props.dados.diaTrilhaHoje;
     const total = this.props.dados.totalDiasCronograma;
     if (!dia) return "Missão do Dia";
-    return "Missão do Dia · Dia " + dia + (total ? " de " + total : "");
+    return "Dia " + dia + (total ? " de " + total : "");
   }
 
   /** "Biologia · Videoaula" — o que o aluno precisa saber antes de abrir o item. */
@@ -2820,7 +2820,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
         key: "festa",
         titulo: pagina.titulo,
         dias: missoes.map((d) => (d.data ? CURTOS[diaDaSemana(d.data)] : String(d.numero))),
-        proxima: proxima ? (proxima.data ? nomeDoDiaDaSemana(proxima.data).toLowerCase() : "dia " + proxima.numero) + ", " + proxima.titulo : null,
+        proxima: proxima ? (proxima.data ? nomeDoDiaDaSemana(proxima.data).toLowerCase() + ", " : "") + proxima.titulo : null,
         fechar
       });
     }
@@ -2850,9 +2850,6 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
   /** Título do dia atual da rota — nunca um tema escrito no código. */
   tituloMissaoDoDia(): string {
     const voo = this.vooDeHoje();
-    // No Decolando os blocos são fixos e misturam assuntos: o nome de uma
-    // matéria no alto dava a entender que o dia inteiro era só dela.
-    if (voo && this.plan() === "decolando" && voo.tipo === "estudo") return "Sua missão de hoje";
     if (voo) return voo.titulo;
     const dia = this.props.dados.trilhaHoje;
     if (dia?.titulo) return dia.titulo;

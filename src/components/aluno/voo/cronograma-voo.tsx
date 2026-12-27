@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import type React from "react";
-import { diasDeMissao, paginasDaSemana, paginasDoMes, rotaTemDatas, type CelulaDoCalendario, type DiaDoVoo, type PaginaDoCalendario } from "@/lib/trilha/calendario-voo";
+import { listar, diasDeMissao, paginasDaSemana, paginasDoMes, rotaTemDatas, type CelulaDoCalendario, type DiaDoVoo, type PaginaDoCalendario } from "@/lib/trilha/calendario-voo";
 import { dataBR, diaDaSemana } from "@/lib/site/data";
 import { CartaoDaProva, CartaoDiaLivre, CartaoDoDia, dataPorExtenso, type PassoDoVoo } from "./cartao-do-dia";
 import { Brilho, Estrela, LARANJA, limpo, NOITE, OURO, Traco, VERDE, type Cores } from "./pecas";
@@ -163,6 +163,8 @@ export function CronogramaVoo({ C, fundo, dias, diaAtual, prova: provaInformada,
               <span style={{ display: "block", fontSize: 12, fontWeight: 700, color: C.sub }}>
                 {d.data ? "Dia " + d.numero + " · " : ""}
                 {d.total} {d.total === 1 ? "passo" : "passos"}
+                {/* "Missão 2" não diz o que cai no dia; as matérias vêm aqui. */}
+                {!d.data && d.materias.length > 1 ? " · " + listar(d.materias) : ""}
               </span>
               <span style={{ display: "block", fontSize: 15, fontWeight: 800, lineHeight: 1.25, overflowWrap: "anywhere" }}>{d.titulo}</span>
             </span>

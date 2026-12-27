@@ -140,11 +140,16 @@ export function montarDiasDoVoo(
       }).length;
       const materias = materiasDoDia(itens);
       const tipo: TipoDoDia = d.tipo_rota ?? (contam[0]?.item.tipo === "simulado" && contam.length === 1 ? "simulado" : "estudo");
+      const data = dataDoDia(d.dia_numero);
+      // Cronograma padrão (sem datas, em qualquer plano): os blocos misturam
+      // assuntos, e a lista de matérias no lugar do nome fazia o dia parecer de
+      // uma matéria só. Um título escrito pelo admin continua valendo.
+      const padrao = data === null && tipo === "estudo" && materias.length > 0 && (!d.titulo?.trim() || /^dia\s+\d+$/i.test(d.titulo.trim()));
       return {
         numero: d.dia_numero,
-        data: dataDoDia(d.dia_numero),
+        data,
         tipo,
-        titulo: tituloDoDia(d.titulo, materias, tipo, itens),
+        titulo: padrao ? "Missão " + d.dia_numero : tituloDoDia(d.titulo, materias, tipo, itens),
         materias,
         minutos: contam.reduce((s, { item }) => s + minutosDoItem(item), 0),
         total: contam.length,
