@@ -75,7 +75,7 @@ export async function buscarVideoAulas(
     searchUrl.searchParams.set("safeSearch", "strict");
     searchUrl.searchParams.set("key", apiKey);
 
-    const searchRes = await fetch(searchUrl.toString(), { cache: "no-store" });
+    const searchRes = await fetch(searchUrl.toString(), { cache: "no-store", signal: AbortSignal.timeout(10000) });
     if (!searchRes.ok) {
       console.error(`[youtube] busca falhou ${searchRes.status}:`, await searchRes.text());
       return [];
@@ -92,11 +92,11 @@ export async function buscarVideoAulas(
     const [videosRes, canaisRes] = await Promise.all([
       fetch(
         `https://www.googleapis.com/youtube/v3/videos?part=contentDetails,statistics&id=${videoIds}&key=${apiKey}`,
-        { cache: "no-store" }
+        { cache: "no-store", signal: AbortSignal.timeout(10000) }
       ),
       fetch(
         `https://www.googleapis.com/youtube/v3/channels?part=statistics&id=${channelIds}&key=${apiKey}`,
-        { cache: "no-store" }
+        { cache: "no-store", signal: AbortSignal.timeout(10000) }
       )
     ]);
 

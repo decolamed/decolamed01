@@ -46,12 +46,12 @@ export async function removerGeminiApiKey() {
 // falha — todo lugar que usa isso precisa ter um fallback sem IA, porque
 // o Copiloto não pode travar a experiência do aluno por causa de uma
 // chave ausente/inválida ou uma instabilidade da API do Google.
-export async function gerarTextoGemini(prompt: string, temperatura = 0.7): Promise<string | null> {
+export async function gerarTextoGemini(prompt: string, temperatura = 0.7, prazoMs?: number): Promise<string | null> {
   const apiKey = await getGeminiApiKey();
   if (!apiKey) return null;
 
   try {
-    return await chamarGemini(apiKey, prompt, temperatura, TOKENS_TEXTO, "texto");
+    return await chamarGemini(apiKey, prompt, temperatura, TOKENS_TEXTO, "texto", prazoMs);
   } catch (e) {
     console.error("[gemini] falha na chamada:", e);
     return null;
@@ -101,7 +101,7 @@ Responda APENAS com um JSON válido neste formato exato, sem markdown, sem comen
 [{"frente":"...","verso":"..."},{"frente":"...","verso":"..."}]`;
 
   try {
-    const texto = await chamarGemini(apiKey, prompt, 0.4, TOKENS_FLASHCARDS, "flashcards");
+    const texto = await chamarGemini(apiKey, prompt, 0.4, TOKENS_FLASHCARDS, "flashcards", 35_000);
     if (typeof texto !== "string") return [];
 
     // Remove possíveis cercas de código markdown (```json ... ```)

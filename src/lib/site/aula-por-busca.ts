@@ -1,4 +1,5 @@
-import { MATERIAS_OFICIAIS, type MateriaOficial } from "@/lib/site/classificar-materia";
+import { classificarMateria, MATERIAS_OFICIAIS, type MateriaOficial } from "@/lib/site/classificar-materia";
+import { normalizar } from "@/lib/trilha/catalogo";
 
 // ============================================================================
 // AULA PEDIDA PELA BUSCA
@@ -8,7 +9,8 @@ import { MATERIAS_OFICIAIS, type MateriaOficial } from "@/lib/site/classificar-m
 // o que é um termo aceitável, o que se pergunta ao Gemini e — principalmente —
 // o que se aceita de volta. A aula encontrada vai para o banco e passa a ser
 // vista por TODOS os alunos, então nada que o aluno digitou é gravado como
-// assunto: só o que o Gemini normalizou e estas funções validaram.
+// assunto sem conferência: ou o Gemini normalizou, ou (com a IA fora do ar)
+// todas as palavras digitadas estão no título de um vídeo de ensino.
 // ============================================================================
 
 export const MINIMO_DO_TERMO = 3;
@@ -98,4 +100,45 @@ Responda APENAS com o ID escolhido. Se nenhum servir, responda NENHUM.`;
 export function lerEscolha<T extends CandidatoDaBusca>(resposta: string | null, candidatos: T[]): T | null {
   if (!resposta || /\bNENHUM\b/i.test(resposta)) return null;
   return candidatos.find((c) => resposta.includes(c.videoId)) ?? null;
+}
+
+// ---------------------------------------------------------------------------
+// Sem a IA
+//
+// O Gemini gratuito falha com frequência, e a busca não pode parar junto. Sem
+// ele não há quem julgue o termo nem o vídeo, então a régua é mais dura: só
+// serve vídeo com cara de aula cujo título traga TODAS as palavras digitadas.
+// Isso também impede que um texto impróprio vire nome de assunto.
+// ---------------------------------------------------------------------------
+
+const PALAVRAS_DE_LIGACAO = new Set(["a", "o", "e", "as", "os", "de", "da", "do", "das", "dos", "em", "no", "na", "nos", "nas", "um", "uma", "com", "para", "por", "sobre", "aula", "aulas"]);
+const TEM_CARA_DE_AULA = /\b(aulas?|aulao|videoaula|prof|profa|professora?|enem|vestibular(es)?|revisao|resumo|curso|cursinho|ensino|escola|descomplica|me salva|stoodi|biologia|fisica|quimica|matematica|historia|geografia|portugues|medicina|enfermagem|anatomia|fisiologia)\b/;
+const NAO_E_AULA = /\b(noticias?|ao vivo|podcast|podcut|cortes?|react|reagindo|polemica|debate|entrevista|jornal|shorts?|trailer|filme|cura|milagre|urgente|bolsonaro|lula)\b/;
+
+const palavras = (texto: string) => normalizar(texto).split(/[^a-z0-9]+/).filter(Boolean);
+/** "leis" e "lei" são a mesma palavra para esta conferência. */
+const semPlural = (p: string) => (p.length > 3 ? p.replace(/s$/, "") : p);
+
+/** O assunto como o aluno escreveu, quando a IA não pôde arrumá-lo. */
+export function assuntoSemIA(termo: string): { assunto: string; materia: MateriaOficial | null } {
+  return { assunto: termo.charAt(0).toLocaleUpperCase("pt-BR") + termo.slice(1), materia: classificarMateria(termo).materia };
+}
+
+/** O melhor vídeo por critérios fixos, com a matéria dele. `null` = nenhum é seguro. */
+export function escolherSemIA<T extends CandidatoDaBusca>(
+  candidatos: T[],
+  assuntos: string[],
+  materia: MateriaOficial | null
+): { video: T; materia: MateriaOficial } | null {
+  const buscas = assuntos.map((a) => palavras(a).filter((p) => !PALAVRAS_DE_LIGACAO.has(p)).map(semPlural)).filter((b) => b.length > 0);
+  const servem = candidatos.flatMap((video) => {
+    const titulo = new Set(palavras(video.titulo).map(semPlural));
+    const texto = palavras(`${video.titulo} ${video.canal}`).join(" ");
+    const daAula = materia ?? classificarMateria(video.titulo, video.canal).materia;
+    if (!daAula || !TEM_CARA_DE_AULA.test(texto) || NAO_E_AULA.test(texto)) return [];
+    return buscas.some((b) => b.every((p) => titulo.has(p))) ? [{ video, materia: daAula }] : [];
+  });
+  const longo = (v: T) => (v.duracaoSegundos > 3600 ? 1 : 0);
+  servem.sort((a, b) => longo(a.video) - longo(b.video) || b.video.visualizacoes - a.video.visualizacoes);
+  return servem[0] ?? null;
 }

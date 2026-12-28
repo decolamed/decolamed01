@@ -4,7 +4,7 @@ import { requireAcessoAluno } from "@/lib/auth/permissions";
 import { createAdminClient } from "@/lib/supabase/server";
 import { gerarTextoGemini } from "@/lib/gemini/client";
 import { buscarVideoAulas, estadoDosVideos } from "@/lib/youtube/client";
-import { BUSCAS_POR_ALUNO, BUSCAS_POR_DIA, lerAssunto, lerEscolha, limparTermo, MOTIVO_DA_BUSCA, promptDaEscolha, promptDoAssunto } from "@/lib/site/aula-por-busca";
+import { assuntoSemIA, BUSCAS_POR_ALUNO, BUSCAS_POR_DIA, escolherSemIA, lerAssunto, lerEscolha, limparTermo, MOTIVO_DA_BUSCA, promptDaEscolha, promptDoAssunto } from "@/lib/site/aula-por-busca";
 import type { ConteudoBiblioteca } from "@/types/database";
 
 export type AulaDaBusca = { ok: true; aula: ConteudoBiblioteca } | { ok: false; mensagem: string };
@@ -12,6 +12,12 @@ export type AulaDaBusca = { ok: true; aula: ConteudoBiblioteca } | { ok: false; 
 const falha = (mensagem: string): AulaDaBusca => ({ ok: false, mensagem });
 const SEM_AULA = "Não achei uma aula boa o suficiente sobre isso. Tente escrever o assunto de outro jeito.";
 const FORA_DO_AR = "Não consegui procurar agora. Tente de novo em alguns minutos.";
+
+// A página inteira tem 60 segundos (maxDuration em page.tsx). A IA fica com no
+// máximo metade disso; o resto é do YouTube e do banco.
+const PRAZO_DA_IA_MS = 28_000;
+const PRAZO_POR_PERGUNTA_MS = 14_000;
+const LIMITE_PARA_NOVA_RODADA_MS = 35_000;
 
 /**
  * Procura no YouTube uma aula que a plataforma ainda não tem e a cadastra na
@@ -26,6 +32,17 @@ export async function procurarAulaNova(termoDigitado: string): Promise<AulaDaBus
   const profile = await requireAcessoAluno();
   const termo = limparTermo(termoDigitado);
   if (!termo) return falha("Escreva o assunto com pelo menos 3 letras.");
+
+  const inicio = Date.now();
+  let gastoComIA = 0;
+  const perguntar = async (prompt: string): Promise<string | null> => {
+    const resta = Math.min(PRAZO_POR_PERGUNTA_MS, PRAZO_DA_IA_MS - gastoComIA);
+    if (resta < 3000) return null;
+    const antes = Date.now();
+    const resposta = await gerarTextoGemini(prompt, 0.1, resta);
+    gastoComIA += Date.now() - antes;
+    return resposta;
+  };
 
   try {
     const supabase = createAdminClient();
@@ -46,26 +63,24 @@ export async function procurarAulaNova(termoDigitado: string): Promise<AulaDaBus
       .single();
     if (erroDoRegistro || !registro) return falha(FORA_DO_AR);
 
-    // A IA não respondeu. A tentativa sai da conta das cinco do dia: o aluno não
-    // recebeu nada, e "volte amanhã" seria mentira.
-    const semIA = async (): Promise<AulaDaBusca> => {
-      await supabase.from("copiloto_producoes_ia").update({ motivo: `Busca sem resposta da IA: ${termo}` }).eq("id", registro.id);
-      return falha(FORA_DO_AR);
-    };
+    const lido = lerAssunto(await perguntar(promptDoAssunto(termo)));
+    if (lido === "invalido") return falha("Não reconheci isso como um assunto de estudo. Confira a escrita e tente de novo.");
 
-    const alvo = lerAssunto(await gerarTextoGemini(promptDoAssunto(termo), 0.1));
-    if (alvo === null) return await semIA();
-    if (alvo === "invalido") return falha("Não reconheci isso como um assunto de estudo. Confira a escrita e tente de novo.");
+    // Com a IA fora do ar, a busca segue com o que o aluno escreveu e escolhe o
+    // vídeo por critérios fixos (ver "Sem a IA" em aula-por-busca.ts).
+    const alvo = lido ?? assuntoSemIA(termo);
+    if (!lido) console.warn("[busca] seguindo sem a IA.");
 
     const concluir = async (aula: ConteudoBiblioteca): Promise<AulaDaBusca> => {
       await supabase.from("copiloto_producoes_ia").update({ materia: aula.materia, assunto: alvo.assunto, video_encontrado: true }).eq("id", registro.id);
       return { ok: true, aula };
     };
-    const jaCadastrada = async () => {
+    const jaCadastrada = async (materia: string | null) => {
+      if (!materia) return null;
       const { data } = await supabase
         .from("conteudos_biblioteca")
         .select("*")
-        .eq("materia", alvo.materia)
+        .eq("materia", materia)
         .eq("assunto", alvo.assunto)
         .in("tipo", ["aula", "video_externo"])
         .eq("ativo", true)
@@ -77,11 +92,12 @@ export async function procurarAulaNova(termoDigitado: string): Promise<AulaDaBus
     };
 
     // Outro aluno pode ter pedido o mesmo assunto com outra palavra.
-    const existente = await jaCadastrada();
+    const existente = await jaCadastrada(alvo.materia);
     if (existente) return await concluir(existente);
 
     for (const duracao of ["long", "medium"] as const) {
-      const achados = await buscarVideoAulas(alvo.assunto, alvo.materia, duracao);
+      if (Date.now() - inicio > LIMITE_PARA_NOVA_RODADA_MS) break;
+      const achados = await buscarVideoAulas(alvo.assunto, alvo.materia ?? "", duracao);
       if (achados.length === 0) continue;
 
       const [{ estados, erro }, { data: conhecidos, error: erroDosConhecidos }] = await Promise.all([
@@ -103,12 +119,17 @@ export async function procurarAulaNova(termoDigitado: string): Promise<AulaDaBus
       });
       if (candidatos.length === 0) continue;
 
-      const resposta = await gerarTextoGemini(promptDaEscolha(candidatos, alvo), 0.1);
-      // Sem resposta não é "nenhum vídeo serve": é falha. E sem a escolha da IA
-      // nada é cadastrado, porque a aula aparece para todos os alunos. Aqui a
-      // busca no YouTube já foi gasta, então a tentativa conta.
-      if (resposta === null) return falha(FORA_DO_AR);
-      const escolhido = lerEscolha(resposta, candidatos);
+      const resposta = lido ? await perguntar(promptDaEscolha(candidatos, lido)) : null;
+      let escolhido, materia: string;
+      if (lido && resposta !== null) {
+        escolhido = lerEscolha(resposta, candidatos);
+        materia = lido.materia;
+      } else {
+        const seguro = escolherSemIA(candidatos, [termo, alvo.assunto], alvo.materia);
+        if (!seguro) continue;
+        escolhido = seguro.video;
+        materia = seguro.materia;
+      }
       if (!escolhido) continue;
 
       const repetida = doVideo(escolhido.videoId).find((c) => c.ativo);
@@ -119,7 +140,7 @@ export async function procurarAulaNova(termoDigitado: string): Promise<AulaDaBus
         .insert({
           tipo: "aula",
           titulo: estados.get(escolhido.videoId)?.titulo ?? escolhido.titulo,
-          materia: alvo.materia,
+          materia,
           assunto: alvo.assunto,
           url: escolhido.url,
           duracao_minutos: Math.max(1, Math.round(escolhido.duracaoSegundos / 60)),
@@ -142,7 +163,7 @@ export async function procurarAulaNova(termoDigitado: string): Promise<AulaDaBus
 
       // Dois alunos pediram o mesmo assunto no mesmo instante: vale a que ficou
       // (`conteudo_ia_unico_por_assunto`, migração 051).
-      const vencedora = error?.code === "23505" ? await jaCadastrada() : null;
+      const vencedora = error?.code === "23505" ? await jaCadastrada(materia) : null;
       if (vencedora) return await concluir(vencedora);
       console.error("[busca] aula não cadastrada:", error?.code, error?.message);
       return falha(FORA_DO_AR);

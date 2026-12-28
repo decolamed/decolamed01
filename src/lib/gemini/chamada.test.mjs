@@ -41,3 +41,40 @@ test("chave recusada não gasta o reserva", async () => {
   assert.equal(r.texto, null);
   assert.equal(r.modelos.length, 1);
 });
+
+test("principal mudo: desiste no prazo e passa para o reserva", async () => {
+  const original = globalThis.fetch, aviso = console.warn, modelos = [];
+  console.warn = () => {};
+  globalThis.fetch = (url, { signal }) => {
+    modelos.push(/models\/([^:]+):/.exec(String(url))[1]);
+    if (modelos.length === 2) return Promise.resolve(ok("pronto"));
+    return new Promise((_, rejeitar) => signal.addEventListener("abort", () => rejeitar(signal.reason)));
+  };
+  const trava = setInterval(() => {}, 50);
+  try {
+    const antes = Date.now();
+    assert.equal(await chamarGemini("chave", "oi", 0.1, 100, "teste", 3000), "pronto");
+    assert.ok(Date.now() - antes < 2600);
+    assert.equal(modelos.length, 2);
+  } finally {
+    clearInterval(trava);
+    globalThis.fetch = original;
+    console.warn = aviso;
+  }
+});
+
+test("os dois mudos: devolve null dentro do prazo", async () => {
+  const original = globalThis.fetch, aviso = console.warn;
+  console.warn = () => {};
+  globalThis.fetch = (_url, { signal }) => new Promise((_, rejeitar) => signal.addEventListener("abort", () => rejeitar(signal.reason)));
+  const trava = setInterval(() => {}, 50);
+  try {
+    const antes = Date.now();
+    assert.equal(await chamarGemini("chave", "oi", 0.1, 100, "teste", 3000), null);
+    assert.ok(Date.now() - antes < 3600);
+  } finally {
+    clearInterval(trava);
+    globalThis.fetch = original;
+    console.warn = aviso;
+  }
+});

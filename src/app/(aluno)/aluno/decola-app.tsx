@@ -3025,7 +3025,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
       const r = await procurarAulaNova(termo);
       pedido = r.ok ? { termo, aula: r.aula } : { termo, erro: r.mensagem };
     } catch {
-      pedido = { termo, erro: "Sua conexão caiu durante a busca. Tente de novo." };
+      pedido = { termo, erro: "A busca demorou demais ou a conexão caiu. Tente de novo." };
     }
     this.setState((s: any) => ({
       aulasDaBusca: pedido.aula ? [pedido.aula, ...s.aulasDaBusca.filter((c: ConteudoBiblioteca) => c.id !== pedido.aula!.id)] : s.aulasDaBusca,
