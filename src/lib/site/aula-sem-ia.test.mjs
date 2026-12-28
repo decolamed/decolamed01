@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { assuntoSemIA, escolherSemIA } from "./aula-por-busca.ts";
+import { andamentoDaBusca, assuntoSemIA, escolherSemIA } from "./aula-por-busca.ts";
 
 const v = (videoId, titulo, canal = "Débora Aladim", visualizacoes = 1000, min = 30) => ({ videoId, titulo, canal, visualizacoes, inscritosCanal: 9000, duracaoSegundos: min * 60 });
 
@@ -31,4 +31,13 @@ test("sem matéria no termo, vale a do título; sem nenhuma, não cadastra", () 
 
 test("texto que não está no título nunca vira assunto", () => {
   assert.equal(escolherSemIA([v("a", "Citologia: aula completa")], ["fulano feio citologia"], "Biologia"), null);
+});
+
+test("a barra da espera sempre anda e nunca chega ao fim sozinha", () => {
+  let antes = 0;
+  for (const s of [0, 3, 8, 15, 25, 40]) {
+    const { pct, etapa } = andamentoDaBusca(s);
+    assert.ok(pct > antes && pct < 100 && etapa);
+    antes = pct;
+  }
 });

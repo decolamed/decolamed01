@@ -23,6 +23,22 @@ const MAXIMO_DO_TERMO = 80;
 export const BUSCAS_POR_ALUNO = 5;
 export const BUSCAS_POR_DIA = 40;
 
+/** O app desiste aqui; o servidor já respondeu ou foi cortado bem antes. */
+export const ESPERA_MAXIMA_S = 60;
+
+/**
+ * O que mostrar enquanto a busca roda. O servidor só responde no fim, então a
+ * etapa e a barra são uma estimativa pelo tempo, na ordem em que ele trabalha.
+ * A barra anda sempre, cada vez mais devagar, e nunca finge que terminou.
+ */
+export function andamentoDaBusca(segundos: number): { pct: number; etapa: string } {
+  const pct = Math.round(4 + 91 * (1 - Math.exp(-segundos / 14)));
+  if (segundos < 6) return { pct, etapa: "Entendendo o assunto que você escreveu." };
+  if (segundos < 14) return { pct, etapa: "Procurando em canais de ensino." };
+  if (segundos < 30) return { pct, etapa: "Conferindo os vídeos para escolher a melhor aula." };
+  return { pct, etapa: "Está demorando mais que o normal, mas continuo procurando." };
+}
+
 /** Marca as linhas desta função em `copiloto_producoes_ia`. */
 export const MOTIVO_DA_BUSCA = "Busca do aluno";
 

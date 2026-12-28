@@ -4,7 +4,7 @@ import React from "react";
 import { createClient } from "@/lib/supabase/client";
 import { redefinirPerfilAluno } from "./redefinir-perfil-actions";
 import { formatarNota } from "@/lib/site/nota";
-import { limparTermo } from "@/lib/site/aula-por-busca";
+import { ESPERA_MAXIMA_S, limparTermo } from "@/lib/site/aula-por-busca";
 import { tituloDaAula } from "@/lib/trilha/titulo-da-aula";
 import { procurarAulaNova } from "./busca-actions";
 import { acervoPesquisavel, assuntoDaChave, buscarNosEstudos, MINIMO_PARA_BUSCAR } from "@/lib/site/busca-estudos";
@@ -3019,10 +3019,15 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
     const termo = this.state.buscaEstudos.trim();
     if (this.state.pedido?.termo === termo && !this.state.pedido.erro) return;
     if (this.props.demoMode) return this.avisar("Na demonstração, a busca de aulas novas fica desligada.", true);
-    this.setState({ pedido: { termo } });
+    this.setState({ pedido: { termo, inicio: Date.now() } });
     let pedido: { termo: string; aula?: ConteudoBiblioteca; erro?: string };
     try {
-      const r = await procurarAulaNova(termo);
+      // Sem este limite, uma resposta que se perde no caminho deixaria a tela
+      // procurando para sempre.
+      const r = await Promise.race([
+        procurarAulaNova(termo),
+        new Promise<never>((_, desistir) => setTimeout(() => desistir(new Error("tempo esgotado")), ESPERA_MAXIMA_S * 1000))
+      ]);
       pedido = r.ok ? { termo, aula: r.aula } : { termo, erro: r.mensagem };
     } catch {
       pedido = { termo, erro: "A busca demorou demais ou a conexão caiu. Tente de novo." };
@@ -3047,7 +3052,7 @@ export default class DecolaApp extends React.Component<DecolaAppProps, any> {
       nova
         ? this.bloco("nova", h(AulaEncontrada, { C, titulo: tituloDaAula(nova.titulo).titulo, materia: nova.materia, detalhe: [nova.assunto, nova.duracao_minutos + " min"].filter(Boolean).join(" · "), abrir: () => this.abrirAula(nova.id, nova.titulo, nova.url || "", "estudos") }), 14)
         : this.podePedirAula(resultados)
-        ? this.bloco("pedir", h(PedirAula, { C, termo, procurando: !!pedido && !pedido.erro, erro: pedido?.erro ?? null, pedir: () => this.pedirAula() }), 14)
+        ? this.bloco("pedir", h(PedirAula, { C, termo, procurando: !!pedido && !pedido.erro, inicio: pedido?.inicio ?? 0, erro: pedido?.erro ?? null, pedir: () => this.pedirAula() }), 14)
         : null,
       !nova && lista.length === 0 && !this.podePedirAula(resultados)
         ? this.bloco("vazio", card({ textAlign: "center", padding: 24 }, h("span", { style: { fontSize: 14, fontWeight: 600, color: C.sub } }, "Continue escrevendo o assunto.")), 14)

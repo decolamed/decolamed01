@@ -1,6 +1,8 @@
 "use client";
 
 import type React from "react";
+import { useEffect, useState } from "react";
+import { andamentoDaBusca, ESPERA_MAXIMA_S } from "@/lib/site/aula-por-busca";
 import { Barra, botaoLaranja, cartaoVoo, IconeMateria, LARANJA, limpo, Traco, visualDaMateria, type Cores } from "./pecas";
 
 // Estudos, Disciplina e a página de Questões (Decola MED 3.0).
@@ -254,13 +256,37 @@ export function QuestoesPorDisciplina({ C, itens, abrir }: { C: Cores; itens: { 
 }
 
 // ---- Busca -------------------------------------------------------------------
-export function PedirAula({ C, termo, procurando, erro, pedir }: { C: Cores; termo: string; procurando: boolean; erro: string | null; pedir: () => void }) {
+/** A espera com começo, meio e fim: etapa, barra que anda e segundos contados. */
+function EsperaDaBusca({ C, inicio }: { C: Cores; inicio: number }) {
+  const passou = () => Math.max(0, Math.floor((Date.now() - inicio) / 1000));
+  const [segundos, setSegundos] = useState(passou);
+  useEffect(() => {
+    const relogio = setInterval(() => setSegundos(passou()), 500);
+    return () => clearInterval(relogio);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `passou` só depende de `inicio`
+  }, [inicio]);
+  const { pct, etapa } = andamentoDaBusca(segundos);
+  return (
+    <>
+      <p role="status" style={{ margin: "6px auto 0", maxWidth: 300, minHeight: 41, fontSize: 14, fontWeight: 600, lineHeight: 1.45, color: C.sub }}>{etapa}</p>
+      <div role="progressbar" aria-label="Procurando a aula" style={{ height: 12, marginTop: 10, borderRadius: 12, background: C.chip, overflow: "hidden" }}>
+        <div className="barra-da-espera" style={{ width: pct + "%", height: "100%", borderRadius: 12, backgroundColor: LARANJA, transition: "width .6s linear" }} />
+      </div>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 10, marginTop: 9, fontSize: 13, fontWeight: 600, color: C.sub, fontVariantNumeric: "tabular-nums" }}>
+        <span style={{ fontWeight: 900, color: C.txt }}>{Math.min(segundos, ESPERA_MAXIMA_S)} s</span>
+        <span>no máximo {ESPERA_MAXIMA_S} s</span>
+      </div>
+    </>
+  );
+}
+
+export function PedirAula({ C, termo, procurando, inicio, erro, pedir }: { C: Cores; termo: string; procurando: boolean; inicio: number; erro: string | null; pedir: () => void }) {
   return (
     <div style={{ ...cartaoVoo(C), padding: "18px 18px 20px", textAlign: "center" }}>
       <img src={procurando ? "/assets/voo/copiloto-laptop.webp" : "/assets/voo/copiloto-ideia.webp"} alt="" style={{ height: 112, margin: "0 auto", display: "block", animation: procurando ? "voo-boia 1.6s ease-in-out infinite" : undefined }} />
-      <div role="status">
+      <div role={procurando ? undefined : "status"}>
         <h2 style={{ margin: "12px 0 0", fontSize: 17, fontWeight: 900, lineHeight: 1.25, overflowWrap: "anywhere" }}>{procurando ? "Procurando uma boa aula…" : erro ? "Não deu dessa vez" : `Ainda não temos aula sobre “${termo}”`}</h2>
-        <p style={{ margin: "6px auto 0", maxWidth: 300, fontSize: 14, fontWeight: 600, lineHeight: 1.45, color: C.sub }}>{procurando ? "Pode levar até um minuto. Fique nesta tela." : erro ?? "O Copiloto procura uma e deixa pronta aqui para você."}</p>
+        {procurando ? <EsperaDaBusca C={C} inicio={inicio} /> : <p style={{ margin: "6px auto 0", maxWidth: 300, fontSize: 14, fontWeight: 600, lineHeight: 1.45, color: C.sub }}>{erro ?? "O Copiloto procura uma e deixa pronta aqui para você."}</p>}
       </div>
       {procurando ? null : (
         <button type="button" onClick={pedir} style={{ ...botaoLaranja, marginTop: 16 }}>
